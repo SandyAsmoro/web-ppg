@@ -61,7 +61,11 @@
             @php
                 // Cek apakah salah satu sub-menu Profile sedang aktif
                 $isProfileActive =
-                    request()->routeIs('about') || request()->routeIs('location') || request()->routeIs('structure') || request()->routeIs('duties') || request()->routeIs('program');
+                    request()->routeIs('about') ||
+                    request()->routeIs('location') ||
+                    request()->routeIs('structure') ||
+                    request()->routeIs('duties') ||
+                    request()->routeIs('program');
             @endphp
             <div x-data="{ expanded: {{ $isProfileActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
@@ -116,12 +120,12 @@
                     </svg>
                 </button>
                 <div x-show="expanded" class="space-y-1 pl-4 mt-1">
-                    <a href="#galeri" @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition">
+                    <a href="{{ route('gallery') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('gallery') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
                         Galeri
                     </a>
-                    <a href="#video" @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition">
+                    <a href="{{ route('video') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('video') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
                         Video Tutorial
                     </a>
                     <a href="#kelas" @click="open = false"

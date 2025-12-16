@@ -20,6 +20,10 @@ Volt::route('/tugas', 'profile.duties')->name('duties');
 
 Volt::route('/program', 'profile.program')->name('program');
 
+Volt::route('/galeri', 'media.gallery')->name('gallery');
+
+Volt::route('/video', 'media.video')->name('video');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
