@@ -44,8 +44,8 @@
                                 @click="selectDate(date)"
                                 class="h-10 w-10 mx-auto flex items-center justify-center rounded-full cursor-pointer transition-all duration-200 relative group"
                                 :class="{
-                                    'bg-blue-600 text-white shadow-md': isSelected(date),
-                                    'text-blue-600 font-bold bg-blue-50': isToday(date) && !isSelected(date),
+                                    'bg-primary text-white shadow-md': isSelected(date),
+                                    'text-primary font-bold bg-blue-50': isToday(date) && !isSelected(date),
                                     'text-zinc-700 hover:bg-zinc-100': !isSelected(date) && !isToday(date)
                                 }">
                                 <span x-text="date"></span>
@@ -71,16 +71,16 @@
                     <h3 class="text-xl font-bold text-zinc-900">
                         Agenda: <span x-text="selectedDate ? (selectedDate + ' ' + monthNames[month] + ' ' + year) : 'Bulan Ini'"></span>
                     </h3>
-                    <button @click="selectedDate = null" x-show="selectedDate" class="text-sm text-blue-600 hover:underline">
+                    <button @click="selectedDate = null" x-show="selectedDate" class="text-sm text-primary hover:underline">
                         Tampilkan Semua
                     </button>
                 </div>
 
                 <div class="space-y-4">
                     <template x-for="event in filteredEvents" :key="event.id">
-                        <div class="flex group bg-white border border-zinc-200 rounded-xl p-4 hover:border-blue-400 hover:shadow-lg hover:shadow-blue-900/5 transition-all duration-300">
+                        <div class="flex group bg-white border border-zinc-200 rounded-xl p-4 hover:border-primary hover:shadow-lg hover:shadow-blue-900/5 transition-all duration-300">
 
-                            <div class="flex-shrink-0 mr-4 flex flex-col items-center justify-center w-16 h-16 bg-zinc-50 rounded-lg border border-zinc-100 group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors">
+                            <div class="flex-shrink-0 mr-4 flex flex-col items-center justify-center w-16 h-16 bg-zinc-50 rounded-lg border border-zinc-100 group-hover:bg-blue-50 group-hover:text-primary transition-colors">
                                 <span class="text-xs font-bold uppercase text-zinc-500 group-hover:text-blue-500" x-text="monthNames[new Date(event.date).getMonth()].substring(0,3)"></span>
                                 <span class="text-2xl font-bold text-zinc-800 group-hover:text-blue-700" x-text="new Date(event.date).getDate()"></span>
                             </div>
@@ -89,7 +89,7 @@
                                 <div class="flex justify-between items-start">
                                     <span
                                         class="text-[10px] font-bold px-2 py-1 rounded-full uppercase tracking-wider mb-2"
-                                        :class="event.type === 'pengumuman' ? 'bg-orange-100 text-orange-600' : 'bg-blue-100 text-blue-600'"
+                                        :class="event.type === 'pengumuman' ? 'bg-orange-100 text-orange-600' : 'bg-blue-100 text-primary'"
                                         x-text="event.type">
                                     </span>
                                     <span class="text-xs text-zinc-400 flex items-center gap-1">

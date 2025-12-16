@@ -31,14 +31,14 @@
 
         <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
             <div class="max-w-2xl">
-                <span class="text-blue-600 font-semibold tracking-wider uppercase text-sm">Update Terbaru</span>
+                <span class="text-primary font-semibold tracking-wider uppercase text-sm">Update Terbaru</span>
                 <h2 class="text-3xl md:text-4xl font-bold text-zinc-900 mt-2">Wawasan & Berita</h2>
                 <p class="text-zinc-500 mt-4 text-lg">
                     Dapatkan informasi terkini seputar teknologi, panduan bisnis, dan update dari tim kami.
                 </p>
             </div>
 
-            <a href="#" class="group flex items-center gap-2 text-zinc-900 font-semibold hover:text-blue-600 transition-colors">
+            <a href="#" class="group flex items-center gap-2 text-zinc-900 font-semibold hover:text-primary transition-colors">
                 Lihat Semua Artikel
                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4 transition-transform group-hover:translate-x-1">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
@@ -71,7 +71,7 @@
                             {{ $item['date'] }}
                         </div>
 
-                        <h3 class="text-xl font-bold text-zinc-900 mb-3 leading-snug group-hover:text-blue-600 transition-colors">
+                        <h3 class="text-xl font-bold text-zinc-900 mb-3 leading-snug group-hover:text-primary transition-colors">
                             <a href="#">
                                 {{ $item['title'] }}
                             </a>
@@ -82,7 +82,7 @@
                         </p>
 
                         <div class="mt-auto pt-6 border-t border-zinc-100 flex items-center justify-between">
-                            <span class="text-sm font-semibold text-blue-600 group-hover:underline cursor-pointer">
+                            <span class="text-sm font-semibold text-primary group-hover:underline cursor-pointer">
                                 Baca Selengkapnya
                             </span>
                             <div class="w-8 h-8 rounded-full bg-zinc-100 flex items-center justify-center text-xs font-bold text-zinc-400">
