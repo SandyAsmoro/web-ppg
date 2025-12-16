@@ -24,6 +24,8 @@ Volt::route('/galeri', 'media.gallery')->name('gallery');
 
 Volt::route('/video', 'media.video')->name('video');
 
+Volt::route('/download', 'download')->name('download');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');

@@ -135,8 +135,8 @@
                 </div>
             </div>
 
-            <a href="#download" @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium text-gray-300 hover:text-white hover:bg-white/5 transition">
+            <a href="{{ route('download') }}" wire:navigate @click="open = false"
+                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
                 Download
             </a>
             <a href="#berita" @click="open = false"
