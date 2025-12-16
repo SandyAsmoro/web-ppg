@@ -26,6 +26,10 @@ Volt::route('/video', 'media.video')->name('video');
 
 Volt::route('/download', 'download')->name('download');
 
+Volt::route('/berita', 'news.index')->name('news.index');
+
+Volt::route('/berita/{slug}', 'news.show')->name('news.show');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
