@@ -10,6 +10,16 @@ use Livewire\Volt\Volt;
 
 Volt::route('/', 'home')->name('home');
 
+Volt::route('/tentang', 'profile.about')->name('about');
+
+Volt::route('/lokasi', 'profile.location')->name('location');
+
+Volt::route('/struktur', 'profile.structure')->name('structure');
+
+Volt::route('/tugas', 'profile.duties')->name('duties');
+
+Volt::route('/program', 'profile.program')->name('program');
+
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
