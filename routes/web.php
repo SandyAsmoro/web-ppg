@@ -4,10 +4,13 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
 use Livewire\Volt\Volt;
 
+use App\Livewire\Users\UserManagement;
+
 // Route::get('/', function () {
 //     return view('welcome');
 // })->name('home');
 
+// Route Landing Page
 Volt::route('/', 'home')->name('home');
 
 Volt::route('/tentang', 'profile.about')->name('about');
@@ -29,6 +32,11 @@ Volt::route('/download', 'download')->name('download');
 Volt::route('/berita', 'news.index')->name('news.index');
 
 Volt::route('/berita/{slug}', 'news.show')->name('news.show');
+
+// Route Super Admin
+Route::middleware(['role:super-admin'])->group(function () {
+    Route::get('/users', UserManagement::class)->name('users.index');
+});
 
 Route::view('dashboard', 'dashboard')
     ->middleware(['auth', 'verified'])

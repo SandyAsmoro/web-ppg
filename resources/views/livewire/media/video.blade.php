@@ -17,7 +17,7 @@ class extends Component {
             'title' => 'Tutorial Manajemen Kelas Cabe Rawit',
             'category' => 'Metode Mengajar',
             'date' => '10 Jan 2024',
-            'url' => 'https://www.youtube.com/embed/ScMzIvxBSi4',
+            'url' => 'https://www.youtube.com/embed/K-1VopKTRIY?si=3emPWH4-awK_KN18',
             'desc' => 'Teknik mengondisikan kelas agar santri usia dini tetap fokus dan semangat belajar.'
         ],
         [

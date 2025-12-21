@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
 
+use Illuminate\Support\Facades\URL;
+
 class AppServiceProvider extends ServiceProvider
 {
     /**
@@ -19,6 +21,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        //Ngrok (testing) dihapus saat sudah masuk server
+        if (str_contains(request()->getHttpHost(), 'ngrok-free.app')) {
+            URL::forceScheme('https');
+        }
     }
 }

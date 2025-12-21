@@ -17,11 +17,11 @@ class extends Component {
 
     <x-landing.visi />
 
+    <x-landing.generus />
+
     <x-landing.news />
 
     <x-landing.agenda />
-
-    <x-landing.generus />
 
     <x-landing.contact />
 

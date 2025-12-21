@@ -2,7 +2,7 @@
     open: false,
     scrolled: false
 }" @scroll.window="scrolled = (window.pageYOffset > 20)"
-    :class="scrolled ? 'bg-[#0B1120] border-b border-white/10 shadow-lg' : 'bg-transparent border-transparent'"
+    :class="scrolled ? 'bg-[#14539a] border-b border-white/10 shadow-lg' : 'bg-transparent border-transparent'"
     class="fixed w-full z-50 top-0 start-0 transition-all duration-300 ease-in-out">
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -38,12 +38,12 @@
         x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0"
         x-transition:leave-end="-translate-x-full"
-        class="fixed top-0 left-0 bottom-0 w-80 bg-[#0B1120] border-r border-white/10 z-50 shadow-2xl overflow-y-auto"
+        class="fixed top-0 left-0 bottom-0 w-80 bg-[#ffffff] border-r border-white/10 z-50 shadow-2xl overflow-y-auto"
         style="display: none;">
 
         <div class="px-6 py-4 flex items-center justify-between border-b border-white/10 h-16">
-            <span class="text-xl font-bold text-white">Menu</span>
-            <button @click="open = false" type="button" class="text-gray-400 hover:text-white transition">
+            <span class="text-xl font-bold text-gray-600">Menu</span>
+            <button @click="open = false" type="button" class="text-gray-600 hover:text-black transition">
                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
@@ -54,7 +54,7 @@
         <nav class="px-4 py-6 space-y-2">
 
             <a href="{{ route('home') }}" wire:navigate
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('home') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
+                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('home') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                 Home
             </a>
 
@@ -69,7 +69,7 @@
             @endphp
             <div x-data="{ expanded: {{ $isProfileActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
-                    class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isProfileActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
+                    class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isProfileActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                     <span>Profile</span>
                     <svg :class="expanded ? 'rotate-180' : ''" class="w-4 h-4 transition-transform duration-200"
                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -79,27 +79,27 @@
                 <div x-show="expanded" class="space-y-1 pl-4 mt-1">
 
                     <a href="{{ route('about') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('about') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('about') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Tentang
                     </a>
 
                     <a href="{{ route('location') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('location') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('location') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Lokasi
                     </a>
 
                     <a href="{{ route('structure') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('structure') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('structure') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Struktur Pengurus
                     </a>
 
                     <a href="{{ route('duties') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('duties') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('duties') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Tugas Pengurus
                     </a>
 
                     <a href="{{ route('program') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('program') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('program') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Program Kerja
                     </a>
                 </div>
@@ -112,7 +112,7 @@
             @endphp
             <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
-                    class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isMediaActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
+                    class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isMediaActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                     <span>Media</span>
                     <svg :class="expanded ? 'rotate-180' : ''" class="w-4 h-4 transition-transform duration-200"
                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -121,12 +121,12 @@
                 </button>
                 <div x-show="expanded" class="space-y-1 pl-4 mt-1">
                     <a href="{{ route('gallery') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('gallery') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('gallery') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Galeri
                     </a>
                     <a href="{{ route('video') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('video') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-400 hover:text-white hover:bg-white/5' }}">
-                        Video Tutorial
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('video') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
+                        Video Pembelajaran
                     </a>
                     <a href="#kelas" @click="open = false"
                         class="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition">
@@ -136,17 +136,17 @@
             </div>
 
             <a href="{{ route('download') }}" wire:navigate @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
+                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                 Download
             </a>
             <a href="{{ route('news.index') }}" wire:navigate @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-300 hover:text-white hover:bg-white/5' }}">
+                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                 Berita
             </a>
 
             <div class="border-t border-white/10 my-4 pt-4">
                 <a href="{{ route('login') }}"
-                    class="block px-4 py-3 rounded-lg text-base font-medium text-gray-300 hover:text-white hover:bg-white/5 transition">
+                    class="block px-4 py-3 rounded-lg text-base font-medium text-gray-600 hover:text-black hover:bg-white/5 transition">
                     Sign In
                 </a>
             </div>
