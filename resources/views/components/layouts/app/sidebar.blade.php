@@ -101,7 +101,7 @@
                             Statistik Generus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="calendar-days" href="#" wire:navigate>
+                        <flux:navlist.item icon="calendar-days" :href="route('agendas.index')" :current="request()->routeIs('agendas.*')" wire:navigate>
                             Agenda & Pengumuman
                         </flux:navlist.item>
 

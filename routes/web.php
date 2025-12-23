@@ -8,6 +8,8 @@ use App\Livewire\Users\UserManagement;
 use App\Livewire\Roles\RoleManagement;
 use App\Livewire\Roles\PermissionManagement;
 
+use App\Livewire\Content\AgendaManagement;
+
 // Route::get('/', function () {
 //     return view('welcome');
 // })->name('home');
@@ -42,6 +44,8 @@ Route::middleware(['role:super-admin'])->group(function () {
     Route::get('/roles', RoleManagement::class)->name('roles.index');
 
     Route::get('/permissions', PermissionManagement::class)->name('permissions.index');
+
+    Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
 });
 
 Route::view('dashboard', 'dashboard')
