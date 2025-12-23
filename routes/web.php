@@ -5,6 +5,8 @@ use Laravel\Fortify\Features;
 use Livewire\Volt\Volt;
 
 use App\Livewire\Users\UserManagement;
+use App\Livewire\Roles\RoleManagement;
+use App\Livewire\Roles\PermissionManagement;
 
 // Route::get('/', function () {
 //     return view('welcome');
@@ -36,6 +38,10 @@ Volt::route('/berita/{slug}', 'news.show')->name('news.show');
 // Route Super Admin
 Route::middleware(['role:super-admin'])->group(function () {
     Route::get('/users', UserManagement::class)->name('users.index');
+
+    Route::get('/roles', RoleManagement::class)->name('roles.index');
+
+    Route::get('/permissions', PermissionManagement::class)->name('permissions.index');
 });
 
 Route::view('dashboard', 'dashboard')

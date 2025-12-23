@@ -6,4 +6,5 @@
 
 <x-layouts.app.sidebar :title="$title ?? null">
     {{ $slot }}
+    <x-toast />
 </x-layouts.app.sidebar>

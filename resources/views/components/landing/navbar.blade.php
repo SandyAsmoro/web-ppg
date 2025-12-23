@@ -124,16 +124,21 @@
                         class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('gallery') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Galeri
                     </a>
+                    <a href="#video" @click="open = false"
+                        class="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition">
+                        Video Kegiatan
+                    </a>
                     <a href="{{ route('video') }}" wire:navigate @click="open = false"
                         class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('video') ? 'text-primary bg-primary/10 border border-primary/20' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
                         Video Pembelajaran
                     </a>
-                    <a href="#kelas" @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium text-gray-400 hover:text-white hover:bg-white/5 transition">
-                        Daftar Kelas
-                    </a>
                 </div>
             </div>
+
+            <a href="#kelas" @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('kelas') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">
+                        Daftar Kelas
+                    </a>
 
             <a href="{{ route('download') }}" wire:navigate @click="open = false"
                 class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-gray-600 hover:text-black hover:bg-white/5' }}">

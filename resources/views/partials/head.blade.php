@@ -18,4 +18,18 @@
         --color-primary: #14539a;
     }
 </style> --}}
+
+<style>
+    html {
+        /* biar ruang scrollbar selalu “pesen tempat”, jadi layout gak goyang */
+        scrollbar-gutter: stable;
+    }
+
+    /* beberapa UI lib suka nambah padding waktu scroll lock */
+    body,
+    [data-scroll-locked] {
+        padding-right: 0 !important;
+    }
+</style>
+
 @fluxAppearance
