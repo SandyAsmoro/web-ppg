@@ -3,68 +3,54 @@
 use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\WithPagination;
+use App\Models\Gallery;
 
-new
-#[Layout('components.layouts.landing')]
-#[Title('Galeri Kegiatan - PPG Kediri Barat')]
-class extends Component {
-    // MOCK DATA: Daftar Foto Kegiatan
-    public $gallery = [
-        [
-            'title' => 'Festival Anak Sholeh 2024',
-            'category' => 'kegiatan',
-            'image' => 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?q=80&w=1000&auto=format&fit=crop',
-            'date' => '12 Januari 2024'
-        ],
-        [
-            'title' => 'Pengajian Akbar Daerah',
-            'category' => 'pengajian',
-            'image' => 'https://images.unsplash.com/photo-1609599006353-e629aaabfeae?q=80&w=1000&auto=format&fit=crop',
-            'date' => '20 Februari 2024'
-        ],
-        [
-            'title' => 'Bakti Sosial Pembagian Sembako',
-            'category' => 'sosial',
-            'image' => 'https://images.unsplash.com/photo-1593113598332-cd288d649433?q=80&w=1000&auto=format&fit=crop',
-            'date' => '15 Maret 2024'
-        ],
-        [
-            'title' => 'Keakraban Muda Mudi di Pantai',
-            'category' => 'kegiatan',
-            'image' => 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?q=80&w=1000&auto=format&fit=crop',
-            'date' => '05 April 2024'
-        ],
-        [
-            'title' => 'Gotong Royong Kebersihan Masjid',
-            'category' => 'sosial',
-            'image' => 'https://images.unsplash.com/photo-1584620583861-61d61d6e9773?q=80&w=1000&auto=format&fit=crop',
-            'date' => '10 Mei 2024'
-        ],
-        [
-            'title' => 'Musyawarah Daerah PPG',
-            'category' => 'kegiatan',
-            'image' => 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?q=80&w=1000&auto=format&fit=crop',
-            'date' => '25 Juni 2024'
-        ],
-        [
-            'title' => 'Asrama Al-Quran Liburan Sekolah',
-            'category' => 'pengajian',
-            'image' => 'https://images.unsplash.com/photo-1507434965515-61970f2bd7c6?q=80&w=1000&auto=format&fit=crop',
-            'date' => '01 Juli 2024'
-        ],
-        [
-            'title' => 'Pertandingan Futsal Persahabatan',
-            'category' => 'kegiatan',
-            'image' => 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?q=80&w=1000&auto=format&fit=crop',
-            'date' => '17 Agustus 2024'
-        ],
-    ];
+new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kediri Barat')] class extends Component {
+    use WithPagination;
+
+    public $filter = 'all';
+
+    public function setFilter($category)
+    {
+        $this->filter = $category;
+        $this->resetPage();
+    }
+
+    public function with(): array
+    {
+        // Query Dasar
+        $query = Gallery::with('images')
+            ->orderBy('date', 'desc')       // 1. Tanggal Acara
+            ->orderBy('created_at', 'desc'); // 2. Waktu Input (Secondary Sort)
+
+        // Terapkan Filter
+        if ($this->filter !== 'all') {
+            $query->where('category', $this->filter);
+        }
+
+        // Hitung total item per kategori
+        $counts = [
+            'all' => Gallery::count(),
+            'kegiatan' => Gallery::where('category', 'kegiatan')->count(),
+            'pengajian' => Gallery::where('category', 'pengajian')->count(),
+            'sosial' => Gallery::where('category', 'sosial')->count(),
+        ];
+
+        return [
+            'galleries' => $query->paginate(12),
+            'counts' => $counts
+        ];
+    }
 }; ?>
 
 <div>
+    {{-- Header Section --}}
     <div class="relative bg-[#0B1120] pt-32 pb-20 px-6 text-center text-white overflow-hidden">
         <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
-            <div class="absolute bottom-[10%] left-[30%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]"></div>
+            <div
+                class="absolute bottom-[10%] left-[30%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]">
+            </div>
         </div>
 
         <div class="relative z-10 max-w-4xl mx-auto">
@@ -76,64 +62,160 @@ class extends Component {
         </div>
     </div>
 
-    <section class="py-20 bg-zinc-50 min-h-screen" x-data="{ filter: 'all' }">
+    {{-- Gallery Grid Section --}}
+    <section class="py-20 bg-zinc-50 min-h-screen">
         <div class="container mx-auto px-6">
 
-            <div class="flex flex-wrap justify-center gap-4 mb-12">
-                <button @click="filter = 'all'"
-                    :class="filter === 'all' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'"
-                    class="px-6 py-2 rounded-full border font-medium transition-all duration-300">
-                    Semua
-                </button>
-                <button @click="filter = 'kegiatan'"
-                    :class="filter === 'kegiatan' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'"
-                    class="px-6 py-2 rounded-full border font-medium transition-all duration-300">
-                    Kegiatan
-                </button>
-                <button @click="filter = 'pengajian'"
-                    :class="filter === 'pengajian' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'"
-                    class="px-6 py-2 rounded-full border font-medium transition-all duration-300">
-                    Pengajian
-                </button>
-                <button @click="filter = 'sosial'"
-                    :class="filter === 'sosial' ? 'bg-primary text-white border-primary' : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'"
-                    class="px-6 py-2 rounded-full border font-medium transition-all duration-300">
-                    Sosial
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                @foreach($gallery as $item)
-                    <div x-show="filter === 'all' || filter === '{{ $item['category'] }}'"
-                         x-transition:enter="transition ease-out duration-300"
-                         x-transition:enter-start="opacity-0 scale-90"
-                         x-transition:enter-end="opacity-100 scale-100"
-                         class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500">
-
-                        <div class="aspect-[4/3] overflow-hidden">
-                            <img src="{{ $item['image'] }}"
-                                 alt="{{ $item['title'] }}"
-                                 class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
-                        </div>
-
-                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-end p-6">
-                            <span class="inline-block px-2 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded w-fit mb-2">
-                                {{ $item['category'] }}
-                            </span>
-                            <h3 class="text-white font-bold text-lg leading-tight mb-1">{{ $item['title'] }}</h3>
-                            <p class="text-zinc-300 text-xs">{{ $item['date'] }}</p>
-                        </div>
-
-                        <div class="p-4 md:hidden">
-                            <h3 class="font-bold text-zinc-900">{{ $item['title'] }}</h3>
-                            <p class="text-sm text-zinc-500">{{ $item['date'] }}</p>
-                        </div>
-                    </div>
+            {{-- Filter Buttons --}}
+            <div class="flex w-full gap-3 overflow-x-auto pb-4 mb-8 justify-start md:justify-center md:flex-wrap no-scrollbar px-1">
+                @foreach(['all' => 'Semua', 'kegiatan' => 'Kegiatan', 'pengajian' => 'Pengajian', 'sosial' => 'Sosial'] as $key => $label)
+                    <button wire:click="setFilter('{{ $key }}')"
+                        class="px-6 py-2 rounded-full border font-medium transition-all duration-300 relative overflow-hidden whitespace-nowrap flex-shrink-0
+                        {{ $filter === $key
+                            ? 'bg-primary text-white border-primary shadow-md shadow-blue-500/20'
+                            : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary' }}">
+                        {{ $label }}
+                    </button>
                 @endforeach
             </div>
 
-            <div x-show="$el.previousElementSibling.children.length === 0" style="display: none;" class="text-center py-20">
-                <p class="text-zinc-400">Belum ada dokumentasi untuk kategori ini.</p>
+            {{-- Loading State Wrapper (Hanya efek transparan pada Grid saat loading) --}}
+            <div wire:loading.class="opacity-50 pointer-events-none" class="transition-opacity duration-300">
+
+                {{-- Grid Cards --}}
+                @if ($galleries->count() > 0)
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
+                        @foreach ($galleries as $item)
+                            {{-- Card Item --}}
+                            <div class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-100"
+                                x-data="{ activeSlide: 0, totalSlides: {{ $item->images->count() }} }">
+
+                                {{-- Image Area --}}
+                                <div class="relative aspect-[4/3] overflow-hidden bg-zinc-200">
+
+                                    @if ($item->images->count() > 0)
+                                        @foreach ($item->images as $index => $img)
+                                            <img src="{{ Storage::url($img->image_path) }}" alt="{{ $item->title }}"
+                                                x-show="activeSlide === {{ $index }}"
+                                                x-transition:enter="transition ease-out duration-500"
+                                                x-transition:enter-start="opacity-0 transform scale-105"
+                                                x-transition:enter-end="opacity-100 transform scale-100"
+                                                x-transition:leave="transition ease-in duration-300 absolute"
+                                                x-transition:leave-start="opacity-100"
+                                                x-transition:leave-end="opacity-0"
+                                                class="w-full h-full object-cover absolute inset-0">
+                                        @endforeach
+
+                                        {{-- Navigation --}}
+                                        @if ($item->images->count() > 1)
+                                            <button
+                                                @click.stop="activeSlide = (activeSlide === 0 ? totalSlides - 1 : activeSlide - 1)"
+                                                class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
+                                                    class="size-4">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="M15.75 19.5 8.25 12l7.5-7.5" />
+                                                </svg>
+                                            </button>
+                                            <button
+                                                @click.stop="activeSlide = (activeSlide === totalSlides - 1 ? 0 : activeSlide + 1)"
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                    viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
+                                                    class="size-4">
+                                                    <path stroke-linecap="round" stroke-linejoin="round"
+                                                        d="m8.25 4.5 7.5 7.5-7.5 7.5" />
+                                                </svg>
+                                            </button>
+
+                                            {{-- Dots --}}
+                                            <div
+                                                class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20">
+                                                @foreach ($item->images as $index => $img)
+                                                    <div class="h-1.5 rounded-full transition-all duration-300 shadow-sm"
+                                                        :class="activeSlide === {{ $index }} ? 'w-4 bg-white' :
+                                                            'w-1.5 bg-white/50'">
+                                                    </div>
+                                                @endforeach
+                                            </div>
+
+                                            {{-- Icon Multiple --}}
+                                            <div
+                                                class="absolute top-3 right-3 bg-black/40 p-1 rounded-md backdrop-blur-sm z-20">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
+                                                    fill="currentColor" class="size-4 text-white/90">
+                                                    <path fill-rule="evenodd"
+                                                        d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 0 0 .75-.75v-2.69l-2.22-2.219a.75.75 0 0 0-1.06 0l-1.91 1.909.47.47a.75.75 0 1 1-1.06 1.06L6.53 8.091a.75.75 0 0 0-1.06 0l-2.97 2.97ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
+                                                        clip-rule="evenodd" />
+                                                </svg>
+                                            </div>
+                                        @endif
+                                    @else
+                                        <div
+                                            class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                                stroke-width="1.5" stroke="currentColor" class="size-10">
+                                                <path stroke-linecap="round" stroke-linejoin="round"
+                                                    d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                                            </svg>
+                                        </div>
+                                    @endif
+
+                                    {{-- Gradient & Content --}}
+                                    <div
+                                        class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 pointer-events-none">
+                                    </div>
+                                    <div
+                                        class="absolute bottom-0 left-0 right-0 p-6 translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 flex flex-col justify-end">
+                                        <span
+                                            class="inline-block px-2 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded w-fit mb-2">
+                                            {{ $item->category }}
+                                        </span>
+                                        <h3 class="text-white font-bold text-lg leading-tight mb-1">{{ $item->title }}
+                                        </h3>
+                                        <p class="text-zinc-300 text-xs">{{ $item->date->format('d F Y') }}</p>
+                                    </div>
+                                </div>
+
+                                {{-- Content Mobile --}}
+                                <div class="p-4 md:hidden border-t border-zinc-100">
+                                    <div class="flex items-center justify-between mb-1">
+                                        <span
+                                            class="text-[10px] font-bold uppercase tracking-wider text-primary bg-blue-50 px-2 py-0.5 rounded">
+                                            {{ $item->category }}
+                                        </span>
+                                        <span class="text-xs text-zinc-400">{{ $item->date->format('d M Y') }}</span>
+                                    </div>
+                                    <h3 class="font-bold text-zinc-900 leading-tight">{{ $item->title }}</h3>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+
+                    {{-- Pagination --}}
+                    <div class="mt-8">
+                        {{ $galleries->links() }}
+                    </div>
+                @else
+                    {{-- Empty State --}}
+                    <div class="text-center py-20 bg-zinc-50 rounded-2xl border border-dashed border-zinc-200">
+                        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-zinc-100 mb-4">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                stroke-width="1.5" stroke="currentColor" class="size-8 text-zinc-400">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                            </svg>
+                        </div>
+                        <p class="text-zinc-500 text-lg">Belum ada dokumentasi untuk kategori
+                            <strong>{{ $filter == 'all' ? 'ini' : ucfirst($filter) }}</strong>.
+                        </p>
+                        @if ($filter !== 'all')
+                            <button wire:click="setFilter('all')"
+                                class="mt-4 text-primary hover:underline text-sm">Tampilkan Semua</button>
+                        @endif
+                    </div>
+                @endif
             </div>
 
         </div>

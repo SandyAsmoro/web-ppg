@@ -4,8 +4,12 @@ namespace App\Livewire\Content;
 
 use App\Models\Agenda;
 use Livewire\Component;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\WithPagination;
 
+#[Layout('components.layouts.app')]
+#[Title('Agenda Management')]
 class AgendaManagement extends Component
 {
     use WithPagination;
@@ -34,7 +38,11 @@ class AgendaManagement extends Component
     public function render()
     {
         return view('livewire.content.agenda-management', [
-            'agendas' => Agenda::orderBy('date', 'desc')->paginate(10)
+            // Urutkan Tanggal (Terbaru ke Terlama),
+            // Jika tanggal sama, urutkan Waktu (Pagi ke Malam)
+            'agendas' => Agenda::orderBy('date', 'desc')
+                ->orderBy('time', 'asc')
+                ->paginate(10)
         ]);
     }
 

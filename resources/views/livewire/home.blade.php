@@ -15,13 +15,14 @@ class extends Component {
     {
         return [
             'events' => Agenda::orderBy('date', 'asc')
-                ->whereDate('date', '>=', now()->subMonths(1)) // Opsional: Ambil data mulai 1 bulan lalu agar kalender tidak kosong melompong
+                ->orderBy('time', 'asc') // TAMBAHKAN INI (Secondary Sort)
+                ->whereDate('date', '>=', now()->subMonths(1))
                 ->get()
                 ->map(function($item) {
                     return [
                         'id' => $item->id,
                         'title' => $item->title,
-                        'date' => $item->date->format('Y-m-d'), // Format wajib YYYY-MM-DD untuk JS
+                        'date' => $item->date->format('Y-m-d'),
                         'time' => $item->time,
                         'type' => $item->type,
                         'description' => $item->description

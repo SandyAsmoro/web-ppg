@@ -101,7 +101,8 @@
                             Statistik Generus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="calendar-days" :href="route('agendas.index')" :current="request()->routeIs('agendas.*')" wire:navigate>
+                        <flux:navlist.item icon="calendar-days" :href="route('agendas.index')"
+                            :current="request()->routeIs('agendas.*')" wire:navigate>
                             Agenda & Pengumuman
                         </flux:navlist.item>
 
@@ -116,12 +117,17 @@
                             Berita & Artikel
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="photo" href="#" wire:navigate>
+                        <flux:navlist.item icon="photo" :href="route('gallery-management.index')"
+                            :current="request()->routeIs('gallery-management.*')" wire:navigate>
                             Galeri Kegiatan
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="arrow-down-tray" href="#" wire:navigate>
                             Download Area
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="video-camera" href="#" wire:navigate>
+                            Video Kegiatan
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="video-camera" href="#" wire:navigate>

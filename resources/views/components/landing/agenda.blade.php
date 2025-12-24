@@ -55,7 +55,20 @@
                     }
                     return isSameMonth;
                 });
-                return filtered.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+                // PERBAIKAN SORTING (TANGGAL + WAKTU)
+                return filtered.sort((a, b) => {
+                    // 1. Bandingkan Tanggal Dulu
+                    const dateA = new Date(a.date);
+                    const dateB = new Date(b.date);
+
+                    if (dateA.getTime() !== dateB.getTime()) {
+                        return dateA - dateB;
+                    }
+
+                    // 2. Jika Tanggal Sama, Bandingkan String Waktu (Format HH:MM bisa dilogika string)
+                    return a.time.localeCompare(b.time);
+                });
             },
 
             changeMonth(val) {

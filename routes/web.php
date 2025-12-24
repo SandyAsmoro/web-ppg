@@ -9,6 +9,7 @@ use App\Livewire\Roles\RoleManagement;
 use App\Livewire\Roles\PermissionManagement;
 
 use App\Livewire\Content\AgendaManagement;
+use App\Livewire\Content\GalleryManagement;
 
 // Route::get('/', function () {
 //     return view('welcome');
@@ -46,6 +47,8 @@ Route::middleware(['role:super-admin'])->group(function () {
     Route::get('/permissions', PermissionManagement::class)->name('permissions.index');
 
     Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
+
+    Route::get('/gallery-management', GalleryManagement::class)->name('gallery-management.index');
 });
 
 Route::view('dashboard', 'dashboard')

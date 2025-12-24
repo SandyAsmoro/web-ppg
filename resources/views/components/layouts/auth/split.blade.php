@@ -15,14 +15,14 @@
                 </div>
 
                 <a href="{{ route('home') }}" class="relative z-10 flex items-center gap-3 w-fit" wire:navigate>
-                    {{-- <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/30">
-                        <x-app-logo-icon class="w-6 h-6 fill-current" />
-                    </div> --}}
+                    <div class="flex items-center justify-center w-10 h-10 rounded-xl bg-primary text-white font-bold shadow-lg shadow-primary/30">
+                        <x-app-logo class="w-6 h-6 fill-current" />
+                    </div>
 
-                    <div class="flex items-center">
+                    {{-- <div class="flex items-center">
                         <img src="{{ asset('images/logo.svg') }}" alt="Logo" class="h-8 w-auto">
                     </div>
-                    <span class="text-xl font-bold tracking-wide">PPG Kediri Barat</span>
+                    <span class="text-xl font-bold tracking-wide">PPG Kediri Barat</span> --}}
                 </a>
 
                 <div class="relative z-10 my-auto py-12">
