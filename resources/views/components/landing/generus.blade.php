@@ -3,32 +3,32 @@
     $stats = [
         [
             'label' => 'Caberawit',
-            'count' => 1250, // Jumlah Target
+            'count' => 404,
             'icon'  => 'smile',
             'desc'  => 'Usia PAUD - SD'
         ],
         [
             'label' => 'Pra-Remaja',
-            'count' => 840,
+            'count' => 131,
             'icon'  => 'school',
             'desc'  => 'Usia SMP'
         ],
         [
             'label' => 'Remaja',
-            'count' => 620,
+            'count' => 164,
             'icon'  => 'users',
             'desc'  => 'Usia SMA'
         ],
         [
             'label' => 'Pra-Nikah',
-            'count' => 350,
+            'count' => 315,
             'icon'  => 'heart',
-            'desc'  => 'Siap Membina Rumah Tangga'
+            'desc'  => 'Usia Mandiri & Mahasiswa'
         ]
     ];
 @endphp
 
-<section class="py-20 bg-[#0B1120] relative overflow-hidden text-white">
+<section class="py-20 bg-zinc-500 relative overflow-hidden text-white">
 
     <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
         <div class="absolute top-[-10%] right-[-5%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]"></div>
@@ -38,9 +38,9 @@
     <div class="container mx-auto px-6 relative z-10">
 
         <div class="text-center mb-12">
-            <h2 class="text-3xl font-bold mb-4">Statistik Generus Kediri Barat</h2>
-            <p class="text-zinc-400 max-w-2xl mx-auto">
-                Data pertumbuhan generasi penerus yang terus kami bina untuk mewujudkan insan yang profesional religius.
+            <h2 class="text-3xl font-bold mb-4">Statistik Jumlah Generus Kediri Barat</h2>
+            <p class="text-white max-w-2xl mx-auto">
+                Berikut data generasi penerus yang terus kami bina untuk mewujudkan insan yang profesional religius.
             </p>
         </div>
 
@@ -62,7 +62,7 @@
                     "
                     class="p-6 bg-white/5 border border-white/10 rounded-2xl hover:bg-white/10 transition-all duration-300 group"
                 >
-                    <div class="w-14 h-14 mx-auto mb-4 bg-primary/20 text-primary rounded-xl flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-300">
+                    <div class="w-14 h-14 mx-auto mb-4 bg-primary/20 text-white rounded-xl flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-all duration-300">
                         @if($stat['icon'] == 'smile')
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-8 h-8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.414-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" />
@@ -87,7 +87,7 @@
                     </div>
 
                     <h3 class="text-lg font-semibold text-white">{{ $stat['label'] }}</h3>
-                    <p class="text-xs text-zinc-400 mt-1">{{ $stat['desc'] }}</p>
+                    <p class="text-xs text-white mt-1">{{ $stat['desc'] }}</p>
                 </div>
             @endforeach
         </div>

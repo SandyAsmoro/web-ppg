@@ -73,6 +73,7 @@ class extends Component {
 }; ?>
 
 <div>
+    {{-- Scroll Progress: bg-zinc-200 --}}
     <div class="fixed top-0 left-0 w-full h-1 z-50 bg-zinc-200">
         <div class="h-full bg-primary" style="width: 0%" id="scroll-progress"></div>
     </div>
@@ -114,13 +115,15 @@ class extends Component {
     <div class="container mx-auto px-6 max-w-6xl -mt-10 relative z-10 grid grid-cols-1 lg:grid-cols-3 gap-12 pb-20">
 
         <div class="lg:col-span-2">
-            <div class="bg-white rounded-2xl p-8 md:p-12 shadow-xl border border-zinc-100">
-                <article class="prose prose-lg prose-zinc max-w-none prose-headings:font-bold prose-headings:text-zinc-900 prose-p:text-zinc-600 prose-a:text-primary hover:prose-a:text-primary-dark prose-img:rounded-xl">
+            {{-- Content Container: Border zinc-200 --}}
+            <div class="bg-white rounded-2xl p-8 md:p-12 shadow-xl border border-zinc-200">
+                {{-- Typography: headings text-zinc-700, body text-zinc-600 (Primary Blue Dark) --}}
+                <article class="prose prose-lg prose-zinc max-w-none prose-headings:font-bold prose-headings:text-zinc-700 prose-p:text-zinc-600 prose-a:text-primary hover:prose-a:text-primary-dark prose-img:rounded-xl">
                     {!! $this->article['content'] !!}
                 </article>
 
-                <div class="mt-12 pt-8 border-t border-zinc-100">
-                    <h3 class="text-sm font-bold text-zinc-900 uppercase mb-4">Bagikan Artikel</h3>
+                <div class="mt-12 pt-8 border-t border-zinc-200">
+                    <h3 class="text-sm font-bold text-zinc-700 uppercase mb-4">Bagikan Artikel</h3>
                     <div class="flex gap-3">
                         <button class="px-4 py-2 bg-[#1877F2] text-white rounded-lg text-sm font-medium hover:opacity-90 transition">Facebook</button>
                         <button class="px-4 py-2 bg-[#1DA1F2] text-white rounded-lg text-sm font-medium hover:opacity-90 transition">Twitter</button>
@@ -132,11 +135,12 @@ class extends Component {
 
         <div class="lg:col-span-1 space-y-8">
 
-            <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-100">
-                <h3 class="text-lg font-bold text-zinc-900 mb-4">Cari Berita</h3>
+            {{-- Sidebar Search: Border zinc-200 --}}
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-200">
+                <h3 class="text-lg font-bold text-zinc-700 mb-4">Cari Berita</h3>
                 <form action="{{ route('news.index') }}" method="GET">
                     <div class="relative">
-                        <input type="text" name="search" placeholder="Kata kunci..." class="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:bg-white transition">
+                        <input type="text" name="search" placeholder="Kata kunci..." class="w-full px-4 py-3 bg-zinc-50 border border-zinc-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary focus:bg-white transition text-zinc-700">
                         <button type="submit" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-primary">
                             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                         </button>
@@ -144,8 +148,8 @@ class extends Component {
                 </form>
             </div>
 
-            <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-100">
-                <h3 class="text-lg font-bold text-zinc-900 mb-6 flex items-center gap-2">
+            <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-200">
+                <h3 class="text-lg font-bold text-zinc-700 mb-6 flex items-center gap-2">
                     <span class="w-1 h-6 bg-primary rounded-full"></span>
                     Berita Lainnya
                 </h3>
@@ -158,7 +162,8 @@ class extends Component {
                                 </div>
                                 <div>
                                     <span class="text-[10px] font-bold text-primary uppercase tracking-wide">{{ $item['category'] }}</span>
-                                    <h4 class="text-sm font-bold text-zinc-900 leading-snug group-hover:text-primary transition-colors mt-1 line-clamp-2">
+                                    {{-- Title: text-zinc-700 --}}
+                                    <h4 class="text-sm font-bold text-zinc-700 leading-snug group-hover:text-primary transition-colors mt-1 line-clamp-2">
                                         {{ $item['title'] }}
                                     </h4>
                                     <span class="text-xs text-zinc-400 mt-2 block">{{ $item['date'] }}</span>

@@ -1,7 +1,7 @@
 <x-layouts.auth.split>
 
     <div class="flex flex-col gap-2 mb-2 text-center lg:text-left">
-        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+        <h1 class="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-900">
             Selamat Datang
         </h1>
         <p class="text-sm text-zinc-500 dark:text-zinc-400">
@@ -51,14 +51,5 @@
             {{ __('Masuk Sekarang') }}
         </flux:button>
     </form>
-
-    @if (Route::has('register'))
-        <div class="text-center text-sm text-zinc-500 dark:text-zinc-400 pt-2">
-            Belum punya akun?
-            <flux:link :href="route('register')" wire:navigate class="font-bold text-primary hover:underline ml-1">
-                Daftar disini
-            </flux:link>
-        </div>
-    @endif
 
 </x-layouts.auth.split>

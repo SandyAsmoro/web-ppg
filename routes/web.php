@@ -30,7 +30,11 @@ Volt::route('/program', 'profile.program')->name('program');
 
 Volt::route('/galeri', 'media.gallery')->name('gallery');
 
+Volt::route('/video-kegiatan', 'media.activity')->name('activity');
+
 Volt::route('/video', 'media.video')->name('video');
+
+Volt::route('/kelas', 'classes')->name('classes');
 
 Volt::route('/download', 'download')->name('download');
 

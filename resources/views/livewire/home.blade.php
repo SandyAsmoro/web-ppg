@@ -32,7 +32,7 @@ class extends Component {
     }
 }; ?>
 
-<div>
+<div class="w-full overflow-x-hidden">
     <x-landing.hero />
 
     <x-landing.visi />
@@ -41,7 +41,6 @@ class extends Component {
 
     <x-landing.news />
 
-    {{-- Kirim data $events ke component agenda --}}
     <x-landing.agenda :events="$events" />
 
     <x-landing.contact />

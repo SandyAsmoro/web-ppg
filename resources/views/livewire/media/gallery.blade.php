@@ -6,7 +6,8 @@ use Livewire\Attributes\Title;
 use Livewire\WithPagination;
 use App\Models\Gallery;
 
-new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kediri Barat')] class extends Component {
+new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kediri Barat')]
+class extends Component {
     use WithPagination;
 
     public $filter = 'all';
@@ -45,28 +46,34 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
 }; ?>
 
 <div>
-    {{-- Header Section --}}
-    <div class="relative bg-[#0B1120] pt-32 pb-20 px-6 text-center text-white overflow-hidden">
+    {{-- Header: bg-zinc-700 --}}
+    <div class="relative bg-zinc-700 pt-32 pb-20 px-6 text-center text-white overflow-hidden">
         <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
             <div
                 class="absolute bottom-[10%] left-[30%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]">
             </div>
         </div>
 
+        <div class="mb-6 animate-fade-in-up">
+            <span
+                class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Media</span>
+        </div>
+
         <div class="relative z-10 max-w-4xl mx-auto">
-            <span class="text-primary font-semibold tracking-wider uppercase text-sm mb-4 block">Media</span>
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Galeri Kegiatan</h1>
-            <p class="text-zinc-400 text-lg leading-relaxed max-w-2xl mx-auto">
-                Rekam jejak momen kebersamaan dan kegiatan positif generus Kediri Barat.
+            {{-- Text: zinc-200 --}}
+            <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
+                Galeri visual yang merekam jejak kebersamaan serta semangat <br class="hidden md:block">
+                dalam setiap kegiatan positif generus Kediri Barat.
             </p>
         </div>
     </div>
 
-    {{-- Gallery Grid Section --}}
+    {{-- Gallery Grid Section: bg-zinc-50 --}}
     <section class="py-20 bg-zinc-50 min-h-screen">
         <div class="container mx-auto px-6">
 
-            {{-- Filter Buttons --}}
+            {{-- Filter Buttons: Border zinc-200 --}}
             <div class="flex w-full gap-3 overflow-x-auto pb-4 mb-8 justify-start md:justify-center md:flex-wrap no-scrollbar px-1">
                 @foreach(['all' => 'Semua', 'kegiatan' => 'Kegiatan', 'pengajian' => 'Pengajian', 'sosial' => 'Sosial'] as $key => $label)
                     <button wire:click="setFilter('{{ $key }}')"
@@ -79,20 +86,17 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                 @endforeach
             </div>
 
-            {{-- Loading State Wrapper (Hanya efek transparan pada Grid saat loading) --}}
             <div wire:loading.class="opacity-50 pointer-events-none" class="transition-opacity duration-300">
 
-                {{-- Grid Cards --}}
                 @if ($galleries->count() > 0)
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
                         @foreach ($galleries as $item)
-                            {{-- Card Item --}}
-                            <div class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-100"
+                            {{-- Card: Border zinc-200 --}}
+                            <div class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-200"
                                 x-data="{ activeSlide: 0, totalSlides: {{ $item->images->count() }} }">
 
                                 {{-- Image Area --}}
                                 <div class="relative aspect-[4/3] overflow-hidden bg-zinc-200">
-
                                     @if ($item->images->count() > 0)
                                         @foreach ($item->images as $index => $img)
                                             <img src="{{ Storage::url($img->image_path) }}" alt="{{ $item->title }}"
@@ -105,95 +109,46 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                                                 x-transition:leave-end="opacity-0"
                                                 class="w-full h-full object-cover absolute inset-0">
                                         @endforeach
-
-                                        {{-- Navigation --}}
+                                        {{-- ... (Navigation & Dots Logic tetap sama) ... --}}
                                         @if ($item->images->count() > 1)
-                                            <button
-                                                @click.stop="activeSlide = (activeSlide === 0 ? totalSlides - 1 : activeSlide - 1)"
-                                                class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
-                                                    class="size-4">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="M15.75 19.5 8.25 12l7.5-7.5" />
-                                                </svg>
-                                            </button>
-                                            <button
-                                                @click.stop="activeSlide = (activeSlide === totalSlides - 1 ? 0 : activeSlide + 1)"
-                                                class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20">
-                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
-                                                    viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
-                                                    class="size-4">
-                                                    <path stroke-linecap="round" stroke-linejoin="round"
-                                                        d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                                                </svg>
-                                            </button>
-
-                                            {{-- Dots --}}
-                                            <div
-                                                class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20">
+                                            <button @click.stop="activeSlide = (activeSlide === 0 ? totalSlides - 1 : activeSlide - 1)" class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5 8.25 12l7.5-7.5" /></svg></button>
+                                            <button @click.stop="activeSlide = (activeSlide === totalSlides - 1 ? 0 : activeSlide + 1)" class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"><svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-4"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg></button>
+                                            <div class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20">
                                                 @foreach ($item->images as $index => $img)
-                                                    <div class="h-1.5 rounded-full transition-all duration-300 shadow-sm"
-                                                        :class="activeSlide === {{ $index }} ? 'w-4 bg-white' :
-                                                            'w-1.5 bg-white/50'">
-                                                    </div>
+                                                    <div class="h-1.5 rounded-full transition-all duration-300 shadow-sm" :class="activeSlide === {{ $index }} ? 'w-4 bg-white' : 'w-1.5 bg-white/50'"></div>
                                                 @endforeach
                                             </div>
-
-                                            {{-- Icon Multiple --}}
-                                            <div
-                                                class="absolute top-3 right-3 bg-black/40 p-1 rounded-md backdrop-blur-sm z-20">
-                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
-                                                    fill="currentColor" class="size-4 text-white/90">
-                                                    <path fill-rule="evenodd"
-                                                        d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 0 0 .75-.75v-2.69l-2.22-2.219a.75.75 0 0 0-1.06 0l-1.91 1.909.47.47a.75.75 0 1 1-1.06 1.06L6.53 8.091a.75.75 0 0 0-1.06 0l-2.97 2.97ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
-                                                        clip-rule="evenodd" />
-                                                </svg>
+                                            <div class="absolute top-3 right-3 bg-black/40 p-1 rounded-md backdrop-blur-sm z-20">
+                                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" class="size-4 text-white/90"><path fill-rule="evenodd" d="M1 5.25A2.25 2.25 0 0 1 3.25 3h13.5A2.25 2.25 0 0 1 19 5.25v9.5A2.25 2.25 0 0 1 16.75 17H3.25A2.25 2.25 0 0 1 1 14.75v-9.5Zm1.5 5.81v3.69c0 .414.336.75.75.75h13.5a.75.75 0 0 0 .75-.75v-2.69l-2.22-2.219a.75.75 0 0 0-1.06 0l-1.91 1.909.47.47a.75.75 0 1 1-1.06 1.06L6.53 8.091a.75.75 0 0 0-1.06 0l-2.97 2.97ZM12 7a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z" clip-rule="evenodd" /></svg>
                                             </div>
                                         @endif
                                     @else
-                                        <div
-                                            class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
-                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                                stroke-width="1.5" stroke="currentColor" class="size-10">
-                                                <path stroke-linecap="round" stroke-linejoin="round"
-                                                    d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
-                                            </svg>
+                                        <div class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
+                                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-10"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" /></svg>
                                         </div>
                                     @endif
 
-                                    {{-- Gradient & Content --}}
-                                    <div
-                                        class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 pointer-events-none">
-                                    </div>
-                                    <div
-                                        class="absolute bottom-0 left-0 right-0 p-6 translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 flex flex-col justify-end">
-                                        <span
-                                            class="inline-block px-2 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded w-fit mb-2">
-                                            {{ $item->category }}
-                                        </span>
-                                        <h3 class="text-white font-bold text-lg leading-tight mb-1">{{ $item->title }}
-                                        </h3>
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 pointer-events-none"></div>
+                                    <div class="absolute bottom-0 left-0 right-0 p-6 translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 flex flex-col justify-end">
+                                        <span class="inline-block px-2 py-1 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded w-fit mb-2">{{ $item->category }}</span>
+                                        <h3 class="text-white font-bold text-lg leading-tight mb-1">{{ $item->title }}</h3>
                                         <p class="text-zinc-300 text-xs">{{ $item->date->format('d F Y') }}</p>
                                     </div>
                                 </div>
 
-                                {{-- Content Mobile --}}
-                                <div class="p-4 md:hidden border-t border-zinc-100">
+                                {{-- Content Mobile: Border zinc-200 --}}
+                                <div class="p-4 md:hidden border-t border-zinc-200">
                                     <div class="flex items-center justify-between mb-1">
-                                        <span
-                                            class="text-[10px] font-bold uppercase tracking-wider text-primary bg-blue-50 px-2 py-0.5 rounded">
-                                            {{ $item->category }}
-                                        </span>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-primary bg-blue-50 px-2 py-0.5 rounded">{{ $item->category }}</span>
                                         <span class="text-xs text-zinc-400">{{ $item->date->format('d M Y') }}</span>
                                     </div>
-                                    <h3 class="font-bold text-zinc-900 leading-tight">{{ $item->title }}</h3>
+                                    {{-- Title: zinc-700 --}}
+                                    <h3 class="font-bold text-zinc-700 leading-tight">{{ $item->title }}</h3>
                                 </div>
                             </div>
                         @endforeach
                     </div>
 
-                    {{-- Pagination --}}
                     <div class="mt-8">
                         {{ $galleries->links() }}
                     </div>
@@ -201,18 +156,15 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                     {{-- Empty State --}}
                     <div class="text-center py-20 bg-zinc-50 rounded-2xl border border-dashed border-zinc-200">
                         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-zinc-100 mb-4">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
-                                stroke-width="1.5" stroke="currentColor" class="size-8 text-zinc-400">
-                                <path stroke-linecap="round" stroke-linejoin="round"
-                                    d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 text-zinc-400">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
                             </svg>
                         </div>
                         <p class="text-zinc-500 text-lg">Belum ada dokumentasi untuk kategori
                             <strong>{{ $filter == 'all' ? 'ini' : ucfirst($filter) }}</strong>.
                         </p>
                         @if ($filter !== 'all')
-                            <button wire:click="setFilter('all')"
-                                class="mt-4 text-primary hover:underline text-sm">Tampilkan Semua</button>
+                            <button wire:click="setFilter('all')" class="mt-4 text-primary hover:underline text-sm">Tampilkan Semua</button>
                         @endif
                     </div>
                 @endif

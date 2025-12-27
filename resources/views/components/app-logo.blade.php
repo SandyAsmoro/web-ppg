@@ -1,6 +1,13 @@
-<div class="flex aspect-square size-8 items-center justify-center rounded-md text-accent-foreground">
-    <img src="{{ asset('images/logo.svg') }}" alt="Logo" class="h-8 w-auto">
-</div>
-<div class="ms-1 grid flex-1 text-start text-sm">
-    <span class="mb-0.5 truncate leading-tight font-semibold">PPG KEDIRI BARAT</span>
+<div class="flex items-center gap-3 px-1">
+    {{-- Logo Container --}}
+    <div class="flex aspect-square size-9 items-center justify-center rounded-lg">
+        <img src="{{ asset('images/logo.svg') }}" alt="Logo" class="size-9 object-contain">
+    </div>
+
+    {{-- Text Container --}}
+    <div class="grid flex-1 text-left text-xl leading-tight">
+        <span class="truncate font-bold text-white dark:text-white tracking-tight">
+            PPG KEDIRI BARAT
+        </span>
+    </div>
 </div>
