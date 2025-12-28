@@ -53,6 +53,10 @@ Route::middleware(['role:super-admin'])->group(function () {
     Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
 
     Route::get('/gallery-management', GalleryManagement::class)->name('gallery-management.index');
+
+    // Route::get('/structure-management', 'profile.structure-management')->name('structure-management.index');
+
+    Volt::route('/structure-management', 'profile.structure-management')->name('structure-management.index');
 });
 
 Route::view('dashboard', 'dashboard')

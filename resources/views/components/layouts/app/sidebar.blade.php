@@ -141,7 +141,8 @@
                             Tentang Kami
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="identification" href="#" wire:navigate>
+                        <flux:navlist.item icon="identification" :href="route('structure-management.index')"
+                            :current="request()->routeIs('structure-management.*')" wire:navigate>
                             Struktur Pengurus
                         </flux:navlist.item>
 
