@@ -57,6 +57,8 @@ Route::middleware(['role:super-admin'])->group(function () {
     // Route::get('/structure-management', 'profile.structure-management')->name('structure-management.index');
 
     Volt::route('/structure-management', 'profile.structure-management')->name('structure-management.index');
+
+    Volt::route('/video-management', 'media.video-management')->name('video-management.index');
 });
 
 Route::view('dashboard', 'dashboard')

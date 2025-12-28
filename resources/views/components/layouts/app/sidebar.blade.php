@@ -130,9 +130,13 @@
                             Video Kegiatan
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="video-camera" href="#" wire:navigate>
-                            Video Tutorial
-                        </flux:navlist.item>
+<flux:navlist.item
+        icon="academic-cap"
+        :href="route('video-management.index')"
+        :current="request()->routeIs('video-management.*')"
+        wire:navigate>
+        Video Tutorial
+    </flux:navlist.item>
                     </flux:navlist.group>
 
                     {{-- PROFILE MANAGEMENT --}}
