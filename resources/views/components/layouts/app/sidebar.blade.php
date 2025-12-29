@@ -114,7 +114,7 @@
                     {{-- CMS --}}
                     <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         <flux:navlist.item icon="newspaper" href="#" wire:navigate>
-                            Berita & Artikel
+                            Artikel
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="photo" :href="route('gallery-management.index')"
@@ -126,17 +126,15 @@
                             Download Area
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="video-camera" href="#" wire:navigate>
+                        <flux:navlist.item icon="video-camera" :href="route('activity-management.index')"
+                            :current="request()->routeIs('activity-management.*')" wire:navigate>
                             Video Kegiatan
                         </flux:navlist.item>
 
-<flux:navlist.item
-        icon="academic-cap"
-        :href="route('video-management.index')"
-        :current="request()->routeIs('video-management.*')"
-        wire:navigate>
-        Video Tutorial
-    </flux:navlist.item>
+                        <flux:navlist.item icon="academic-cap" :href="route('video-management.index')"
+                            :current="request()->routeIs('video-management.*')" wire:navigate>
+                            Video Tutorial
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     {{-- PROFILE MANAGEMENT --}}

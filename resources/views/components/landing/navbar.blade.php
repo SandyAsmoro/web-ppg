@@ -5,6 +5,22 @@
     :class="scrolled ? 'bg-zinc-600 border-b border-white/10 shadow-lg' : 'bg-transparent border-transparent'"
     class="fixed w-full z-50 top-0 start-0 transition-all duration-300 ease-in-out">
 
+    {{-- 1. Tambahkan Style Custom untuk Hide Scrollbar --}}
+    <style>
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            /* IE and Edge */
+            scrollbar-width: none;
+            /* Firefox */
+        }
+    </style>
+
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16">
             <a href="{{ route('home') }}">
@@ -34,11 +50,12 @@
     </div>
 
     {{-- Sidebar Mobile --}}
+    {{-- 2. Tambahkan class 'no-scrollbar' di sini --}}
     <div x-show="open" x-transition:enter="transition ease-in-out duration-300 transform"
         x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0"
-        x-transition:leave-end="-translate-x-full" {{-- Menggunakan bg-zinc-50 (F6F6F6) sesuai tema background --}}
-        class="fixed top-0 left-0 bottom-0 w-80 bg-zinc-50 border-r border-zinc-200 z-50 shadow-2xl overflow-y-auto"
+        x-transition:leave-end="-translate-x-full"
+        class="fixed top-0 left-0 bottom-0 w-80 bg-zinc-50 border-r border-zinc-200 z-50 shadow-2xl overflow-y-auto no-scrollbar"
         style="display: none;">
 
         <div class="px-6 py-4 flex items-center justify-between border-b border-zinc-200 h-16">
@@ -135,26 +152,49 @@
                 </div>
             </div>
 
-            <a href="{{ route('classes') }}" wire:navigate @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
-                Daftar Kelas
-            </a>
+            @php
+                $isMediaActive =
+                    request()->routeIs('classes') || request()->routeIs('gun') || request()->routeIs('tahfidz');
+            @endphp
+            <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
+                <button @click="expanded = !expanded"
+                    class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isMediaActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                    <span>Daftar Kelas</span>
+                    <svg :class="expanded ? 'rotate-180' : ''" class="w-4 h-4 transition-transform duration-200"
+                        xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                </button>
+                <div x-show="expanded" class="space-y-1 pl-4 mt-1">
+                    <a href="{{ route('classes') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                        Data Generus
+                    </a>
+                    <a href="{{ route('classes') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                        Generus Unggulan
+                    </a>
+                    <a href="{{ route('classes') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                        Generus Tahfidz
+                    </a>
+                </div>
 
-            <a href="{{ route('download') }}" wire:navigate @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
-                Download
-            </a>
-            <a href="{{ route('news.index') }}" wire:navigate @click="open = false"
-                class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
-                Artikel Kegiatan
-            </a>
-
-            <div class="border-t border-zinc-200 my-4 pt-4">
-                <a href="{{ route('login') }}"
-                    class="block px-4 py-3 rounded-lg text-base font-medium text-zinc-700 hover:text-primary hover:bg-zinc-100 transition">
-                    Sign In
+                <a href="{{ route('download') }}" wire:navigate @click="open = false"
+                    class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                    Download
                 </a>
-            </div>
+                <a href="{{ route('news.index') }}" wire:navigate @click="open = false"
+                    class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                    Artikel Kegiatan
+                </a>
+
+                <div class="border-t border-zinc-200 my-4 pt-4">
+                    <a href="{{ route('login') }}"
+                        class="block px-4 py-3 rounded-lg text-base font-medium text-zinc-700 hover:text-primary hover:bg-zinc-100 transition">
+                        Sign In
+                    </a>
+                </div>
         </nav>
     </div>
 </nav>

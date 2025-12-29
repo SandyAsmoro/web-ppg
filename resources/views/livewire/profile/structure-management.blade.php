@@ -15,7 +15,7 @@ new
 class extends Component {
     use WithFileUploads, WithPagination;
 
-    // State untuk Form
+    // State untuk Form Create/Edit
     public $name = '';
     public $whatsapp = '';
     public $role = '';
@@ -25,7 +25,11 @@ class extends Component {
     public $existingPhoto;
     public $editId = null;
 
-    // State UI
+    // State untuk Delete Confirmation
+    public $deleteId = null;
+    public $deleteModalOpen = false;
+
+    // State UI Umum
     public $modalOpen = false;
     public $search = '';
 
@@ -55,10 +59,10 @@ class extends Component {
     }
 
     public function groups() {
-        return ['Banyakan', 'Pojok', 'Bandar', 'Maesan', 'Pulosari', 'Pojok Barat', 'Muning', 'Templek', 'Bujel', 'Brojoguno', 'Pojok Raya', 'Bagol 1', 'Bagol 2', 'Pilangbangu', 'Bandar Anyar', 'PPUQ', 'PPNHA'];
+        return ['Brojoguno', 'Bandar Anyar', 'Bandar Lor', 'Wakhid Hasyim', 'Ploso', 'Maesan', 'Muning', 'Pulosari', 'Campurejo Barat', 'Campurejo Timur', 'Bujel', 'Mrican', 'Templek', 'Banyakan', 'Bagol 1', 'Bagol 2', 'Combre', 'Pojok Timur', 'Pojok Barat', 'Pojok Utara', 'Pojok Raya', 'Bedrek', 'Pilangbango', 'Sarasehan', 'Gambyok', 'Sagi', 'PPNHA', 'PPUQ'];
     }
 
-    // Actions
+    // Actions: Create / Edit
     public function create()
     {
         $this->reset(['name', 'whatsapp', 'role', 'group', 'category', 'photo', 'existingPhoto', 'editId']);
@@ -123,18 +127,42 @@ class extends Component {
         $this->modalOpen = false;
     }
 
-    public function delete($id)
-    {
-        $structure = Structure::find($id);
+    // Actions: Delete Logic (Dipecah menjadi 2 tahap)
 
-        if ($structure) {
-            if ($structure->photo) {
-                Storage::disk('public')->delete($structure->photo);
-            }
-            $structure->delete();
-            Flux::toast(text: 'Data pengurus berhasil dihapus.', variant: 'success');
-        }
+    // Tahap 1: Konfirmasi (Buka Modal)
+    public function confirmDelete($id)
+    {
+        $this->deleteId = $id;
+        $this->deleteModalOpen = true;
     }
+
+    // Tahap 2: Eksekusi Hapus
+    public function destroy()
+    {
+        if ($this->deleteId) {
+            $structure = Structure::find($this->deleteId);
+
+            if ($structure) {
+                if ($structure->photo) {
+                    Storage::disk('public')->delete($structure->photo);
+                }
+                $structure->delete();
+                Flux::toast(text: 'Data pengurus berhasil dihapus.', variant: 'success');
+            }
+        }
+
+        // Reset state
+        $this->deleteModalOpen = false;
+        $this->deleteId = null;
+    }
+
+    // Membatalkan hapus
+    public function cancelDelete()
+    {
+        $this->deleteModalOpen = false;
+        $this->deleteId = null;
+    }
+
 }; ?>
 
 <div class="flex flex-col gap-6">
@@ -196,7 +224,8 @@ class extends Component {
                             <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
                                 <div class="flex justify-end gap-2">
                                     <flux:button wire:click="edit({{ $member->id }})" size="sm" icon="pencil-square" variant="ghost" />
-                                    <flux:button wire:click="delete({{ $member->id }})" size="sm" icon="trash" variant="ghost" class="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" />
+                                    {{-- Update Button: Menggunakan confirmDelete --}}
+                                    <flux:button wire:click="confirmDelete({{ $member->id }})" size="sm" icon="trash" variant="ghost" class="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" />
                                 </div>
                             </td>
                         </tr>
@@ -210,7 +239,7 @@ class extends Component {
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->members() as $member)
             <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-4">
-                {{-- Header Card: Foto, Nama, Kategori --}}
+                {{-- Header Card --}}
                 <div class="flex items-start gap-4 border-b border-zinc-100 dark:border-zinc-800 pb-3">
                     <div class="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-700">
                         <img class="h-full w-full object-cover" src="{{ $member->photo_url }}" alt="{{ $member->name }}">
@@ -223,7 +252,7 @@ class extends Component {
                     </div>
                 </div>
 
-                {{-- Body Card: Detail Info --}}
+                {{-- Body Card --}}
                 <div class="grid grid-cols-2 gap-3 text-sm">
                     <div class="flex flex-col">
                         <span class="text-xs text-zinc-400 mb-0.5">Jabatan</span>
@@ -248,7 +277,8 @@ class extends Component {
                         <flux:icon.pencil-square class="size-4" />
                         Edit
                     </button>
-                    <button wire:click="delete({{ $member->id }})" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 text-sm font-medium rounded-lg transition-colors">
+                    {{-- Update Button: Menggunakan confirmDelete --}}
+                    <button wire:click="confirmDelete({{ $member->id }})" class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 text-sm font-medium rounded-lg transition-colors">
                         <flux:icon.trash class="size-4" />
                         Hapus
                     </button>
@@ -257,7 +287,7 @@ class extends Component {
         @endforeach
     </div>
 
-    {{-- State Kosong (Berlaku untuk Desktop & Mobile) --}}
+    {{-- State Kosong --}}
     @if($this->members()->isEmpty())
         <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
             <div class="flex flex-col items-center justify-center gap-3">
@@ -277,7 +307,7 @@ class extends Component {
         {{ $this->members()->links() }}
     </div>
 
-    {{-- Modal Form --}}
+    {{-- Modal Form (Create/Edit) --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
         <form wire:submit="save" class="space-y-6">
             <div>
@@ -315,7 +345,6 @@ class extends Component {
                     </div>
                 </div>
 
-                {{-- Input Fields --}}
                 <flux:input wire:model="name" label="Nama Lengkap" placeholder="Contoh: H. Fiklul Choir" required />
                 <flux:input wire:model="whatsapp" label="No. WhatsApp" placeholder="0812xxxxxxx" type="tel" required />
 
@@ -348,4 +377,25 @@ class extends Component {
             </div>
         </form>
     </flux:modal>
+
+    {{-- Modal Konfirmasi Hapus (BARU) --}}
+    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="flex items-center justify-center w-10 h-10 rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400 shrink-0">
+                    <flux:icon.exclamation-triangle class="size-5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Data Pengurus?</h3>
+                    <p class="text-sm text-zinc-500">Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 mt-6">
+                <flux:button wire:click="cancelDelete" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus Data</flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
 </div>
