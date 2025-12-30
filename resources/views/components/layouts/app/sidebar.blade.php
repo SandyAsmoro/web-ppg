@@ -153,7 +153,8 @@
                             Tugas & Tanggung Jawab
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="briefcase" href="#" wire:navigate>
+                        <flux:navlist.item icon="briefcase" :href="route('program-management.index')"
+                            :current="request()->routeIs('program-management.*')" wire:navigate>
                             Program Kerja
                         </flux:navlist.item>
 
