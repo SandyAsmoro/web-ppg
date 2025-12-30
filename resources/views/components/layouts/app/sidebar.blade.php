@@ -113,7 +113,8 @@
 
                     {{-- CMS --}}
                     <flux:navlist.group heading="Content Management" expandable class="mt-4">
-                        <flux:navlist.item icon="newspaper" href="#" wire:navigate>
+                        <flux:navlist.item icon="newspaper" :href="route('article-management.index')"
+                            :current="request()->routeIs('article-management.*')" wire:navigate>
                             Artikel
                         </flux:navlist.item>
 
