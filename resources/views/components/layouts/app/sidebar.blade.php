@@ -135,7 +135,8 @@
                             Struktur Pengurus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="clipboard-document-list" href="#" wire:navigate>
+                        <flux:navlist.item icon="clipboard-document-list" :href="route('duty-management.index')"
+                            :current="request()->routeIs('duty-management.*')" wire:navigate>
                             Tugas & Tanggung Jawab
                         </flux:navlist.item>
 
