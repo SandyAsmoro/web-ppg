@@ -145,7 +145,8 @@
                             Program Kerja
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="map" href="#" wire:navigate>
+                        <flux:navlist.item icon="map" :href="route('location-management.index')"
+                            :current="request()->routeIs('location-management.*')" wire:navigate>
                             Lokasi & Peta
                         </flux:navlist.item>
                     </flux:navlist.group>

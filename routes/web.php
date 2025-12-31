@@ -66,6 +66,8 @@ Route::middleware(['role:super-admin'])->group(function () {
 
     Volt::route('/program-management', 'profile.program-management')->name('program-management.index');
 
+    Volt::route('/location-management', 'profile.location-management')->name('location-management.index');
+
     Volt::route('/activity-management', 'media.activity-management')->name('activity-management.index');
 
     Volt::route('/video-management', 'media.video-management')->name('video-management.index');
