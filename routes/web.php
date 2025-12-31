@@ -11,6 +11,10 @@ use App\Livewire\Roles\PermissionManagement;
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
 
+use App\Models\Document;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
 // Route::get('/', function () {
 //     return view('welcome');
 // })->name('home');
@@ -65,6 +69,8 @@ Route::middleware(['role:super-admin'])->group(function () {
     Volt::route('/video-management', 'media.video-management')->name('video-management.index');
 
     Volt::route('/article-management', 'news.article-management')->name('article-management.index');
+
+    Volt::route('/file-management', 'media.file-management')->name('file-management.index');
 });
 
 Route::view('dashboard', 'dashboard')
@@ -89,3 +95,21 @@ Route::middleware(['auth'])->group(function () {
         )
         ->name('two-factor.show');
 });
+
+// ROUTE KHUSUS DOWNLOAD (Agar nama file sesuai Title)
+Route::get('/download-file/{id}', function ($id) {
+    $document = Document::findOrFail($id);
+
+    // Cek: Jika belum publish DAN user bukan admin, tolak akses
+    if (!$document->is_published && !auth()->check()) {
+        abort(404);
+    }
+
+    // Buat nama file baru: "Judul-Dokumen.pdf"
+    // Str::slug() digunakan agar nama file aman dari karakter aneh
+    $filename = Str::slug($document->title) . '.' . $document->file_type;
+
+    // Paksa download dengan nama baru
+    return Storage::disk('public')->download($document->file_path, $filename);
+
+})->name('download.file');

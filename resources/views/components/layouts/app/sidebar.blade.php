@@ -91,28 +91,13 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
-                    {{-- LANDING PAGE --}}
-                    <flux:navlist.group heading="Landing Page" expandable class="mt-4">
-                        <flux:navlist.item icon="megaphone" href="#" wire:navigate>
-                            Hero & Banner
-                        </flux:navlist.item>
-
-                        <flux:navlist.item icon="chart-bar" href="#" wire:navigate>
-                            Statistik Generus
-                        </flux:navlist.item>
-
+                    {{-- CMS --}}
+                    <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         <flux:navlist.item icon="calendar-days" :href="route('agendas.index')"
                             :current="request()->routeIs('agendas.*')" wire:navigate>
                             Agenda & Pengumuman
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="phone" href="#" wire:navigate>
-                            Kontak & Peta
-                        </flux:navlist.item>
-                    </flux:navlist.group>
-
-                    {{-- CMS --}}
-                    <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         <flux:navlist.item icon="newspaper" :href="route('article-management.index')"
                             :current="request()->routeIs('article-management.*')" wire:navigate>
                             Artikel
@@ -123,7 +108,8 @@
                             Galeri Kegiatan
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="arrow-down-tray" href="#" wire:navigate>
+                        <flux:navlist.item icon="arrow-down-tray" :href="route('file-management.index')"
+                            :current="request()->routeIs('file-management.*')" wire:navigate>
                             Download Area
                         </flux:navlist.item>
 
@@ -140,9 +126,9 @@
 
                     {{-- PROFILE MANAGEMENT --}}
                     <flux:navlist.group heading="Profile Management" expandable class="mt-4">
-                        <flux:navlist.item icon="information-circle" href="#" wire:navigate>
+                        {{-- <flux:navlist.item icon="information-circle" href="#" wire:navigate>
                             Tentang Kami
-                        </flux:navlist.item>
+                        </flux:navlist.item> --}}
 
                         <flux:navlist.item icon="identification" :href="route('structure-management.index')"
                             :current="request()->routeIs('structure-management.*')" wire:navigate>
@@ -160,6 +146,21 @@
 
                         <flux:navlist.item icon="map" href="#" wire:navigate>
                             Lokasi & Peta
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
+                    {{-- GENERUS MANAGEMENT --}}
+                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                        <flux:navlist.item icon="users" href="#" wire:navigate>
+                            Data Generus
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="user-plus" href="#" wire:navigate>
+                            Generus Unggulan
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="book-open" href="#" wire:navigate>
+                            Generus Tahfidz
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
