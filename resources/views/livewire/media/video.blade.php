@@ -43,12 +43,11 @@ class extends Component {
                         ->orWhere('description', 'like', '%'.$this->search.'%');
                 });
             })
-            // Tambahkan logika filter kategori di sini
             ->when($this->category, function($q) {
                 $q->where('category', $this->category);
             })
             ->orderBy('published_at', 'desc')
-            ->get();
+            ->paginate(12);
     }
 
     // 4. Fungsi untuk mengubah kategori saat tombol diklik
@@ -85,7 +84,8 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Video Pembelajaran</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Kumpulan video panduan, materi pembelajaran, dan 29 Karakter Luhur.
+                Kumpulan video panduan, materi pembelajaran, dan 29 Karakter Luhur. <br>
+                Temukan wawasan baru melalui konten video yang informatif dan menarik.
             </p>
         </div>
     </div>
@@ -94,18 +94,17 @@ class extends Component {
     <section class="py-12 bg-zinc-50 min-h-screen">
         <div class="container mx-auto px-6">
 
-            <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-8 gap-4">
-                <h2 class="text-2xl font-bold text-zinc-700">Materi Terbaru</h2>
-
-                {{-- Search Box --}}
-                <div class="w-full md:w-auto">
-                    <input
-                        wire:model.live.debounce.300ms="search"
-                        type="text"
-                        placeholder="Cari video..."
-                        class="w-full md:w-64 px-4 py-2 border border-zinc-200 rounded-lg text-sm focus:outline-none focus:border-primary/30 focus:ring-1 focus:ring-primary/30 bg-white text-zinc-700 shadow-sm"
-                    >
-                </div>
+            {{-- Search Bar --}}
+            <div class="max-w-xl mx-auto mb-8 relative">
+                <input
+                    wire:model.live.debounce.300ms="search"
+                    type="text"
+                    placeholder="Cari judul video..."
+                    class="w-full pl-12 pr-4 py-4 rounded-xl border border-zinc-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
             </div>
 
             {{--
@@ -115,7 +114,7 @@ class extends Component {
                 - no-scrollbar: Class custom (di atas) untuk menyembunyikan bar scroll
             --}}
             <div class="mb-10 relative">
-                <div class="flex overflow-x-auto flex-nowrap gap-3 pb-2 no-scrollbar mask-linear-fade">
+                <div class="flex overflow-x-auto flex-nowrap gap-3 pb-2 no-scrollbar mask-linear-fade justify-start md:justify-center">
 
                     {{-- Tombol "Semua" --}}
                     <button
@@ -123,7 +122,7 @@ class extends Component {
                         class="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap border
                         {{ $category === ''
                             ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary/50 hover:text-primary'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                         }}">
                         Semua
                     </button>
@@ -135,7 +134,7 @@ class extends Component {
                             class="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap border
                             {{ $category === $cat
                                 ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
-                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary/50 hover:text-primary'
+                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                             }}">
                             {{ $cat }}
                         </button>
@@ -207,6 +206,13 @@ class extends Component {
                     </div>
                 @endforelse
             </div>
+
+            {{-- Pagination --}}
+            @if (method_exists($this->videos(), 'links'))
+                <div class="mt-8 flex justify-center">
+                    {{ $this->videos()->links('vendor.pagination.tailwind') }}
+                </div>
+            @endif
 
         </div>
     </section>

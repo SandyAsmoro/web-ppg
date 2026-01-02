@@ -4,17 +4,23 @@ use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Computed;
-use Livewire\Attributes\Url;
 use App\Models\ActivityVideo;
+
+use Livewire\Attributes\Url;
 
 new
 #[Layout('components.layouts.landing')]
-#[Title('Video Kegiatan (Shorts) - PPG Kediri Barat')]
+#[Title('Video Kegiatan - PPG Kediri Barat')]
 class extends Component {
+
 
     // Menyimpan state filter kategori di URL
     #[Url]
     public $category = '';
+
+    // Menyimpan state search di URL
+    #[Url]
+    public $search = '';
 
     // Mengambil daftar kategori unik dari database untuk tombol filter
     #[Computed]
@@ -28,15 +34,19 @@ class extends Component {
     }
 
     // Mengambil data video berdasarkan filter
+
     #[Computed]
     public function shorts()
     {
         return ActivityVideo::query()
+            ->when($this->search, function($q) {
+                $q->where('title', 'like', '%' . $this->search . '%');
+            })
             ->when($this->category, function($q) {
                 $q->where('category', $this->category);
             })
             ->orderBy('date', 'desc')
-            ->get();
+            ->paginate(12);
     }
 
     // Fungsi untuk mengubah kategori aktif
@@ -51,6 +61,17 @@ class extends Component {
     <style>
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* .filter-active {
+            background: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
+            color: #fff !important;
+            border-color: #2563eb !important;
+            box-shadow: 0 2px 8px 0 #2563eb22;
+        }
+        .filter-inactive {
+            background: #fff;
+            color: #334155;
+            border-color: #e5e7eb;
+        } */
     </style>
 
     {{-- Header: bg-zinc-700 --}}
@@ -66,7 +87,8 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Video Kegiatan</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Cuplikan momen seru dan inspiratif dari berbagai kegiatan generus dalam format video singkat.
+                Cuplikan momen seru dan inspiratif dari berbagai kegiatan generus dalam format <br>
+                video singkat.
             </p>
         </div>
     </div>
@@ -75,37 +97,45 @@ class extends Component {
     <section class="py-12 bg-zinc-50 min-h-screen">
         <div class="container mx-auto px-6">
 
+            {{-- Search Bar --}}
+            <div class="max-w-xl mx-auto mb-8 relative">
+                <input
+                    wire:model.live.debounce.300ms="search"
+                    type="text"
+                    placeholder="Cari judul video..."
+                    class="w-full pl-12 pr-4 py-4 rounded-xl border border-zinc-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                >
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+            </div>
+
             {{-- FILTER KATEGORI (Horizontal Scroll) --}}
             <div class="mb-10 relative">
                 <div class="flex overflow-x-auto flex-nowrap gap-3 pb-2 no-scrollbar mask-linear-fade justify-start md:justify-center">
-
                     {{-- Tombol "Semua" --}}
                     <button
                         wire:click="setCategory('')"
                         class="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap border
-                        {{ $category === ''
-                            ? 'bg-zinc-800 text-white border-zinc-800 shadow-lg shadow-zinc-500/20'
-                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
+                        {{ $category === '' ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                         }}">
                         Semua
                     </button>
-
                     {{-- Loop Kategori --}}
                     @foreach($this->categories as $cat)
                         <button
                             wire:click="setCategory('{{ $cat }}')"
-                            class="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap border
-                            {{ $category === $cat
-                                ? 'bg-zinc-800 text-white border-zinc-800 shadow-lg shadow-zinc-500/20'
-                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 hover:text-zinc-900'
+                            class="px-5 py-2 rounded-full text-sm font-medium transition-all duration-300 whitespace-nowrap border {{ $category === $cat
+                                ? 'bg-primary text-white border-primary shadow-md shadow-primary/20'
+                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                             }}">
                             {{ $cat }}
                         </button>
                     @endforeach
                 </div>
-
-                {{-- Indikator gradasi untuk mobile (opsional) --}}
-                <div class="absolute right-0 top-0 h-full w-12 bg-gradient-to-l from-zinc-50 to-transparent pointer-events-none md:hidden"></div>
+                {{-- Indikator gradasi untuk mobile (opsional)
+                <div class="absolute right-0 top-0 h-full w-12 bg-gradient-to-l from-zinc-50 to-transparent pointer-events-none md:hidden"></div> --}}
             </div>
 
             {{-- Grid Video Shorts --}}
@@ -146,14 +176,6 @@ class extends Component {
                             <h3 class="text-base font-bold text-zinc-700 mb-1 line-clamp-2 group-hover:text-primary transition-colors">
                                 {{ $video->title }}
                             </h3>
-
-                            <div class="flex items-center gap-1 text-xs text-zinc-500 mt-auto pt-3">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                                </svg>
-                                {{ number_format($video->views) }} Ditonton
-                            </div>
                         </div>
                     </div>
                 @empty
@@ -163,16 +185,30 @@ class extends Component {
                         </div>
                         <h3 class="text-lg font-bold text-zinc-700">Tidak ada video ditemukan</h3>
                         <p class="text-zinc-500">
-                            @if($this->category)
+                            @if($search)
+                                Tidak ada video yang cocok dengan kata kunci "<strong>{{ $search }}</strong>".
+                            @elseif($this->category)
                                 Belum ada video untuk kategori <strong>{{ $this->category }}</strong>.
                                 <button wire:click="setCategory('')" class="text-primary hover:underline font-semibold ml-1">Lihat semua</button>
                             @else
                                 Belum ada data video kegiatan yang diunggah.
                             @endif
                         </p>
+                        @if($this->category || $search)
+                            <button wire:click="$set('category', ''); $set('search', '');" class="mt-4 px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition">
+                                Reset Filter
+                            </button>
+                        @endif
                     </div>
                 @endforelse
             </div>
+
+            {{-- Pagination --}}
+            @if (method_exists($this->shorts(), 'links'))
+                <div class="mt-8 flex justify-center">
+                    {{ $this->shorts()->links('vendor.pagination.tailwind') }}
+                </div>
+            @endif
 
         </div>
     </section>

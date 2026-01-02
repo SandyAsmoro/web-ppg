@@ -39,7 +39,7 @@ class extends Component {
                 $q->where('category', $this->category);
             })
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->paginate(12);
     }
 
     public function setCategory($cat)
@@ -58,7 +58,7 @@ class extends Component {
     {{-- Header --}}
     <div class="relative bg-zinc-700 pt-32 pb-20 px-6 text-center text-white overflow-hidden">
         <div class="absolute top-0 left-0 w-full h-full overflow-hidden opacity-20 pointer-events-none">
-            <div class="absolute bottom-[20%] left-[40%] w-96 h-96 bg-green-500 rounded-full mix-blend-screen filter blur-[100px]"></div>
+            <div class="absolute bottom-[20%] left-[40%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]"></div>
         </div>
         <div class="mb-6 animate-fade-in-up">
             <span class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Dokumen</span>
@@ -66,13 +66,14 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Download Area</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Unduh berbagai dokumen resmi, formulir, panduan, dan materi pembelajaran untuk kebutuhan organisasi.
+                Unduh berbagai dokumen resmi, formulir, panduan, dan materi pembelajaran <br>
+                untuk kebutuhan organisasi.
             </p>
         </div>
     </div>
 
     {{-- Section Content --}}
-    <section class="py-20 bg-zinc-50 min-h-screen">
+    <section class="py-12 bg-zinc-50 min-h-screen">
         <div class="container mx-auto px-6">
 
             {{-- 1. Search Bar --}}
@@ -97,7 +98,7 @@ class extends Component {
                         class="flex-shrink-0 snap-center px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 border
                         {{ $category === ''
                             ? 'bg-primary text-white border-primary shadow-lg shadow-primary/30'
-                            : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'
+                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                         }}">
                         Semua
                     </button>
@@ -109,7 +110,7 @@ class extends Component {
                             class="flex-shrink-0 snap-center px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 border
                             {{ $category === $cat
                                 ? 'bg-primary text-white border-primary shadow-lg shadow-primary/30'
-                                : 'bg-white text-zinc-500 border-zinc-200 hover:border-primary hover:text-primary'
+                                : 'bg-white text-zinc-600 border-zinc-200 hover:border-primary hover:text-primary'
                             }}">
                             {{ $cat }}
                         </button>
@@ -195,6 +196,13 @@ class extends Component {
                     </div>
                 @endforelse
             </div>
+
+            {{-- Pagination --}}
+            @if (method_exists($this->files(), 'links'))
+                <div class="mt-8 flex justify-center">
+                    {{ $this->files()->links('vendor.pagination.tailwind') }}
+                </div>
+            @endif
 
         </div>
     </section>
