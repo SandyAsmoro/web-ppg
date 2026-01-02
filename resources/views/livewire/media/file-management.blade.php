@@ -17,7 +17,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
     public $title = '';
     public $category = '';
     public $file; // Temporary file
-    public $is_published = false;
+    public $status = 'new';
     public $editId = null;
 
     // UI State
@@ -78,24 +78,24 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
     // --- Actions ---
 
+    // FUNGSI INI YANG HILANG SEBELUMNYA
     public function create()
     {
-        $this->reset(['title', 'category', 'file', 'is_published', 'editId']);
+        $this->reset(['title', 'category', 'file', 'status', 'editId']);
         $this->resetValidation();
         $this->modalOpen = true;
     }
 
-    // Toggle Publish (Khusus Super Admin)
-    public function togglePublish($id)
+    public function updateStatus($id, $newStatus)
     {
         if (!Auth::user()->hasRole('super-admin')) {
             return;
         }
 
         $doc = Document::findOrFail($id);
-        $doc->update(['is_published' => !$doc->is_published]);
+        $doc->update(['status' => $newStatus]);
 
-        Flux::toast(text: $doc->is_published ? 'Dokumen dipublikasikan.' : 'Dokumen ditarik (Unpublish).', variant: 'success');
+        Flux::toast(text: 'Status dokumen diubah menjadi ' . ucfirst($newStatus), variant: 'success');
     }
 
     public function save()
@@ -103,15 +103,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
         $this->validate([
             'title' => 'required|string|max:255',
             'category' => 'required|string',
-            'file' => 'required|file|max:10240', // Max 10MB
+            'file' => 'required|file|max:10240',
         ]);
 
         $path = $this->file->store('documents', 'public');
         $size = $this->formatSize($this->file->getSize());
         $ext = $this->file->getClientOriginalExtension();
 
-        // Default: Jika super admin upload, langsung publish. User biasa harus approval.
-        $defaultPublish = Auth::user()->hasRole('super-admin') ? true : false;
+        // PERBAIKAN DI SINI:
+        // Hapus logika pengecekan Super Admin.
+        // Semua upload baru dipaksa menjadi status 'new'.
 
         Document::create([
             'title' => $this->title,
@@ -119,11 +120,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
             'file_path' => $path,
             'file_type' => $ext,
             'file_size' => $size,
-            'is_published' => $defaultPublish,
+            'status' => 'new',
             'user_id' => Auth::id(),
         ]);
 
-        Flux::toast(text: 'Dokumen berhasil diunggah.', variant: 'success');
+        // TAMBAHKAN INI: Kirim sinyal agar badge di sidebar update seketika
+        $this->dispatch('document-created');
+
+        Flux::toast(text: 'Dokumen berhasil diunggah. Menunggu konfirmasi publish.', variant: 'success');
         $this->modalOpen = false;
     }
 
@@ -226,16 +230,36 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @role('super-admin')
-                                    {{-- Super Admin bisa toggle --}}
-                                    <button wire:click="togglePublish({{ $doc->id }})"
-                                        class="px-2.5 py-1 rounded-full text-xs font-bold transition-all {{ $doc->is_published ? 'bg-green-100 text-green-700 hover:bg-green-200' : 'bg-yellow-100 text-yellow-700 hover:bg-yellow-200' }}">
-                                        {{ $doc->is_published ? 'Published' : 'Unpublished' }}
-                                    </button>
+                                    <flux:dropdown>
+                                        <button
+                                            class="px-2.5 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1
+                {{ $doc->status === 'published'
+                    ? 'bg-green-100 text-green-700'
+                    : ($doc->status === 'pending'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-blue-100 text-blue-700') }}">
+                                            {{ ucfirst($doc->status) }}
+                                            <flux:icon.chevron-down class="size-3" />
+                                        </button>
+
+                                        <flux:menu>
+                                            <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'published')">
+                                                Published</flux:menu.item>
+                                            <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'pending')">
+                                                Pending</flux:menu.item>
+                                            <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'new')">New
+                                            </flux:menu.item>
+                                        </flux:menu>
+                                    </flux:dropdown>
                                 @else
-                                    {{-- User biasa hanya lihat status --}}
                                     <span
-                                        class="px-2.5 py-1 rounded-full text-xs font-bold {{ $doc->is_published ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500' }}">
-                                        {{ $doc->is_published ? 'Published' : 'Unpublished' }}
+                                        class="px-2.5 py-1 rounded-full text-xs font-bold
+            {{ $doc->status === 'published'
+                ? 'bg-green-100 text-green-700'
+                : ($doc->status === 'pending'
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : 'bg-blue-100 text-blue-700') }}">
+                                        {{ ucfirst($doc->status) }}
                                     </span>
                                 @endrole
                             </td>
@@ -266,15 +290,38 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                 <div class="flex justify-between items-start">
                     <span
                         class="text-[10px] font-bold uppercase bg-zinc-100 px-2 py-1 rounded">{{ $doc->category }}</span>
+
                     @role('super-admin')
-                        <button wire:click="togglePublish({{ $doc->id }})"
-                            class="text-[10px] font-bold px-2 py-1 rounded {{ $doc->is_published ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' }}">
-                            {{ $doc->is_published ? 'Published' : 'Draft' }}
-                        </button>
+                        <flux:dropdown>
+                            <button
+                                class="text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1
+                {{ $doc->status === 'published'
+                    ? 'bg-green-100 text-green-700'
+                    : ($doc->status === 'pending'
+                        ? 'bg-yellow-100 text-yellow-700'
+                        : 'bg-blue-100 text-blue-700') }}">
+                                {{ ucfirst($doc->status) }}
+                                <flux:icon.chevron-down class="size-3" />
+                            </button>
+
+                            <flux:menu>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'published')">Set Published
+                                </flux:menu.item>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'pending')">Set Pending
+                                </flux:menu.item>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'new')">Set New
+                                </flux:menu.item>
+                            </flux:menu>
+                        </flux:dropdown>
                     @else
                         <span
-                            class="text-[10px] font-bold px-2 py-1 rounded {{ $doc->is_published ? 'bg-green-100 text-green-700' : 'bg-zinc-100 text-zinc-500' }}">
-                            {{ $doc->is_published ? 'Published' : 'Pending' }}
+                            class="text-[10px] font-bold px-2 py-1 rounded
+            {{ $doc->status === 'published'
+                ? 'bg-green-100 text-green-700'
+                : ($doc->status === 'pending'
+                    ? 'bg-yellow-100 text-yellow-700'
+                    : 'bg-blue-100 text-blue-700') }}">
+                            {{ ucfirst($doc->status) }}
                         </span>
                     @endrole
                 </div>

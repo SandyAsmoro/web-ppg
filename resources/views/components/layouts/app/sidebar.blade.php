@@ -110,7 +110,14 @@
 
                         <flux:navlist.item icon="arrow-down-tray" :href="route('file-management.index')"
                             :current="request()->routeIs('file-management.*')" wire:navigate>
-                            Download Area
+
+                            <div class="flex w-full items-center justify-between">
+                                <span>Download Area</span>
+
+                                {{-- Panggil Komponen Badge Real-time di sini --}}
+                                <livewire:layout.download-badge />
+                            </div>
+
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="video-camera" :href="route('activity-management.index')"

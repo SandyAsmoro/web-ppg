@@ -104,8 +104,8 @@ Route::middleware(['auth'])->group(function () {
 Route::get('/download-file/{id}', function ($id) {
     $document = Document::findOrFail($id);
 
-    // Cek: Jika belum publish DAN user bukan admin, tolak akses
-    if (!$document->is_published && !auth()->check()) {
+    // Cek status 'published'
+    if ($document->status !== 'published' && !auth()->check()) {
         abort(404);
     }
 

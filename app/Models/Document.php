@@ -11,7 +11,7 @@ class Document extends Model
 
     protected $fillable = [
         'title', 'category', 'file_path',
-        'file_type', 'file_size', 'is_published', 'user_id'
+        'file_type', 'file_size', 'status', 'user_id', // Ubah is_published jadi status
     ];
 
     public function uploader()
