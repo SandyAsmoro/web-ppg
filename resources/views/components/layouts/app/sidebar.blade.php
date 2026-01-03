@@ -160,7 +160,8 @@
 
                     {{-- GENERUS MANAGEMENT --}}
                     <flux:navlist.group heading="Generus Management" expandable class="mt-4">
-                        <flux:navlist.item icon="users" href="#" wire:navigate>
+                        <flux:navlist.item icon="users" :href="route('generus-management.index')"
+                            :current="request()->routeIs('generus-management.*')" wire:navigate>
                             Data Generus
                         </flux:navlist.item>
 
