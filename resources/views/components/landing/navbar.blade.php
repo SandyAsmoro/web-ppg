@@ -125,7 +125,7 @@
 
             @php
                 $isMediaActive =
-                    request()->routeIs('gallery') || request()->routeIs('video') || request()->routeIs('activity');
+                    request()->routeIs('gallery') || request()->routeIs('activity') || request()->routeIs('video');
             @endphp
             <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
@@ -142,7 +142,7 @@
                         Galeri
                     </a>
                     <a href="{{ route('activity') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('video-activity') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
+                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('activity') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
                         Video Kegiatan
                     </a>
                     <a href="{{ route('video') }}" wire:navigate @click="open = false"

@@ -20,31 +20,31 @@ use Illuminate\Support\Str;
 // })->name('home');
 
 // Route Landing Page
-Volt::route('/', 'home')->name('home');
+Volt::route('/', 'view.home')->name('home');
 
-Volt::route('/tentang', 'profile.about')->name('about');
+// Volt::route('/tentang', 'view.about')->name('about');
 
-Volt::route('/lokasi', 'profile.location')->name('location');
+Volt::route('/lokasi', 'view.location')->name('location');
 
-Volt::route('/struktur', 'profile.structure')->name('structure');
+Volt::route('/struktur', 'view.structure')->name('structure');
 
-Volt::route('/tugas', 'profile.duties')->name('duties');
+Volt::route('/tugas', 'view.duties')->name('duties');
 
-Volt::route('/program', 'profile.program')->name('program');
+Volt::route('/program', 'view.program')->name('program');
 
-Volt::route('/galeri', 'media.gallery')->name('gallery');
+Volt::route('/galeri', 'view.gallery')->name('gallery');
 
-Volt::route('/video-kegiatan', 'media.activity')->name('activity');
+Volt::route('/activity', 'view.activity')->name('activity');
 
-Volt::route('/video', 'media.video')->name('video');
+Volt::route('/video', 'view.video')->name('video');
 
-Volt::route('/kelas', 'classes')->name('classes');
+Volt::route('/kelas', 'view.classes')->name('classes');
 
-Volt::route('/download', 'download')->name('download');
+Volt::route('/download', 'view.download')->name('download');
 
-Volt::route('/berita', 'news.index')->name('news.index');
+Volt::route('/berita', 'view.index')->name('news.index');
 
-Volt::route('/berita/{slug}', 'news.show')->name('news.show');
+Volt::route('/berita/{slug}', 'view.show')->name('news.show');
 
 // Route Super Admin
 Route::middleware(['role:super-admin'])->group(function () {
@@ -100,6 +100,16 @@ Route::middleware(['auth'])->group(function () {
             ),
         )
         ->name('two-factor.show');
+
+    // ROUTE ADMIN BIDANG
+    // Mengarah ke file: resources/views/livewire/profile/duties.blade.php
+    Volt::route('/internal/tugas', 'admin_bidang.duties')->name('internal.duties');
+
+    Volt::route('/internal/struktur', 'admin_bidang.structure')->name('internal.structure');
+
+    Volt::route('/internal/program', 'admin_bidang.program')->name('internal.program');
+
+    Volt::route('/internal/lokasi', 'admin_bidang.location')->name('internal.location');
 });
 
 // ROUTE KHUSUS DOWNLOAD (Agar nama file sesuai Title)
