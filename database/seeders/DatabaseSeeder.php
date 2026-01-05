@@ -2,8 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
@@ -13,15 +11,17 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $this->call([
+            // 1. Role & Permission harus paling dulu
+            // (Gunakan RbacSeeder atau RoleSeeder sesuai nama file Anda)
+            RoleSeeder::class,
 
-        User::firstOrCreate(
-            ['email' => 'test@example.com'],
-            [
-                'name' => 'Test User',
-                'password' => 'password',
-                'email_verified_at' => now(),
-            ]
-        );
+            // 2. Location harus dijalankan SEBELUM UserSeeder
+            // agar saat User dibuat, ID lokasi (foreign key) sudah ada di database.
+            LocationSeeder::class,
+
+            // 3. UserSeeder dijalankan terakhir
+            UserSeeder::class,
+        ]);
     }
 }

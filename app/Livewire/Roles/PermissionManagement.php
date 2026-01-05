@@ -107,6 +107,6 @@ class PermissionManagement extends Component
 
     public function render()
     {
-        return view('livewire.roles.permission-management');
+        return view('livewire.super_admin.users.permission-management');
     }
 }

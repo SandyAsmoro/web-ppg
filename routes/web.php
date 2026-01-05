@@ -60,23 +60,23 @@ Route::middleware(['role:super-admin'])->group(function () {
 
     // Route::get('/structure-management', 'profile.structure-management')->name('structure-management.index');
 
-    Volt::route('/structure-management', 'profile.structure-management')->name('structure-management.index');
+    Volt::route('/structure-management', 'super_admin.profile.structure-management')->name('structure-management.index');
 
-    Volt::route('/duty-management', 'profile.duty-management')->name('duty-management.index');
+    Volt::route('/duty-management', 'super_admin.profile.duty-management')->name('duty-management.index');
 
-    Volt::route('/program-management', 'profile.program-management')->name('program-management.index');
+    Volt::route('/program-management', 'super_admin.profile.program-management')->name('program-management.index');
 
-    Volt::route('/location-management', 'profile.location-management')->name('location-management.index');
+    Volt::route('/location-management', 'super_admin.profile.location-management')->name('location-management.index');
 
-    Volt::route('/activity-management', 'media.activity-management')->name('activity-management.index');
+    Volt::route('/activity-management', 'super_admin.content.activity-management')->name('activity-management.index');
 
-    Volt::route('/video-management', 'media.video-management')->name('video-management.index');
+    Volt::route('/video-management', 'super_admin.content.video-management')->name('video-management.index');
 
-    Volt::route('/article-management', 'news.article-management')->name('article-management.index');
+    Volt::route('/article-management', 'super_admin.content.article-management')->name('article-management.index');
 
-    Volt::route('/file-management', 'media.file-management')->name('file-management.index');
+    Volt::route('/file-management', 'super_admin.content.file-management')->name('file-management.index');
 
-    Volt::route('/generus-management', 'profile.generus-management')->name('generus-management.index');
+    Volt::route('/generus-management', 'super_admin.generus.generus-management')->name('generus-management.index');
 });
 
 Route::view('dashboard', 'dashboard')

@@ -85,6 +85,28 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
+                    <flux:navlist.group heading="Profile Management" expandable class="mt-4">
+                        <flux:navlist.item icon="identification" :href="route('structure-management.index')"
+                            :current="request()->routeIs('structure-management.*')" wire:navigate>
+                            Struktur Pengurus
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="clipboard-document-list" :href="route('duty-management.index')"
+                            :current="request()->routeIs('duty-management.*')" wire:navigate>
+                            Tugas & Tanggung Jawab
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="briefcase" :href="route('program-management.index')"
+                            :current="request()->routeIs('program-management.*')" wire:navigate>
+                            Program Kerja
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="map" :href="route('location-management.index')"
+                            :current="request()->routeIs('location-management.*')" wire:navigate>
+                            Lokasi & Peta
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
                     <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         <flux:navlist.item icon="calendar-days" :href="route('agendas.index')"
                             :current="request()->routeIs('agendas.*')" wire:navigate>
@@ -120,32 +142,22 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
-                    <flux:navlist.group heading="Profile Management" expandable class="mt-4">
-                        <flux:navlist.item icon="identification" :href="route('structure-management.index')"
-                            :current="request()->routeIs('structure-management.*')" wire:navigate>
-                            Struktur Pengurus
-                        </flux:navlist.item>
-
-                        <flux:navlist.item icon="clipboard-document-list" :href="route('duty-management.index')"
-                            :current="request()->routeIs('duty-management.*')" wire:navigate>
-                            Tugas & Tanggung Jawab
-                        </flux:navlist.item>
-
-                        <flux:navlist.item icon="briefcase" :href="route('program-management.index')"
-                            :current="request()->routeIs('program-management.*')" wire:navigate>
-                            Program Kerja
-                        </flux:navlist.item>
-
-                        <flux:navlist.item icon="map" :href="route('location-management.index')"
-                            :current="request()->routeIs('location-management.*')" wire:navigate>
-                            Lokasi & Peta
-                        </flux:navlist.item>
-                    </flux:navlist.group>
-
                     <flux:navlist.group heading="Generus Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" :href="route('generus-management.index')"
                             :current="request()->routeIs('generus-management.*')" wire:navigate>
                             Data Generus
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
+                    <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
+                        <flux:navlist.item icon="document" :href="route('generus-management.index')"
+                            :current="request()->routeIs('muslimun-management.*')" wire:navigate>
+                            form Muslimun
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="document" :href="route('generus-management.index')"
+                            :current="request()->routeIs('muslimun-management.*')" wire:navigate>
+                            Data Muslimun
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole

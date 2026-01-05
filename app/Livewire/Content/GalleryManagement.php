@@ -79,7 +79,7 @@ class GalleryManagement extends Component
 
     public function render()
     {
-        return view('livewire.content.gallery-management', [
+        return view('livewire.super_admin.content.gallery-management', [
             'galleries' => Gallery::with('images')
                 ->orderBy('date', 'desc')       // Prioritas 1: Sesuai Tanggal Acara (Terbaru)
                 ->orderBy('created_at', 'desc') // Prioritas 2: Sesuai Waktu Upload (Jika tanggal sama)

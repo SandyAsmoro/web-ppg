@@ -3,40 +3,49 @@
     'title' => 'Form',
     'subtitle' => '',
     'action' => 'store',
-    'cancelAction' => 'cancel', // PROPS BARU: Nama fungsi cancel di parent
+    'cancelAction' => 'cancel',
     'submitText' => 'Simpan',
     'cancelText' => 'Batal'
 ])
 
-{{-- Gunakan $attributes->except agar props lain bisa masuk ke flux:modal --}}
-<flux:modal wire:model="{{ $show }}" class="min-w-[400px] md:min-w-[500px]" {{ $attributes }}>
-    <div class="space-y-6">
+{{-- Tambahkan style lokal untuk menyembunyikan scrollbar --}}
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+    }
+</style>
 
-        {{-- Header Modal --}}
-        <div>
-            <flux:heading size="lg">{{ $title }}</flux:heading>
-            @if($subtitle)
-                <flux:subheading>{{ $subtitle }}</flux:subheading>
-            @endif
-        </div>
+<flux:modal wire:model="{{ $show }}" class="min-w-[400px] md:min-w-[500px] max-h-[90vh] flex flex-col !p-0 overflow-hidden" {{ $attributes }}>
 
-        {{-- Form Body --}}
-        <form wire:submit.prevent="{{ $action }}" class="space-y-4">
+    {{-- Header (Fixed) --}}
+    <div class="px-6 pt-6 pb-4 border-b border-zinc-100 dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900 z-10">
+        <flux:heading size="lg">{{ $title }}</flux:heading>
+        @if($subtitle)
+            <flux:subheading>{{ $subtitle }}</flux:subheading>
+        @endif
+    </div>
 
-            {{-- Slot Input --}}
+    {{-- Form Body (Scrollable, No Scrollbar) --}}
+    <div class="flex-1 overflow-y-auto no-scrollbar px-6 py-4">
+        <form wire:submit.prevent="{{ $action }}" id="modalForm_{{ $action }}" class="space-y-4">
             {{ $slot }}
-
-            {{-- Footer / Action Buttons --}}
-            <div class="flex justify-end gap-2 mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                {{-- Panggil fungsi cancel dinamis --}}
-                <flux:button wire:click="{{ $cancelAction }}" variant="ghost">
-                    {{ $cancelText }}
-                </flux:button>
-
-                <flux:button type="submit" variant="primary">
-                    {{ $submitText }}
-                </flux:button>
-            </div>
         </form>
     </div>
+
+    {{-- Footer (Fixed) --}}
+    <div class="px-6 py-4 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 shrink-0 flex justify-end gap-2">
+        <flux:button wire:click="{{ $cancelAction }}" variant="ghost">
+            {{ $cancelText }}
+        </flux:button>
+
+        {{-- Tombol submit memicu form via ID --}}
+        <flux:button type="submit" form="modalForm_{{ $action }}" variant="primary">
+            {{ $submitText }}
+        </flux:button>
+    </div>
+
 </flux:modal>

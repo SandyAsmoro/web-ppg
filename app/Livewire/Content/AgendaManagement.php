@@ -37,7 +37,7 @@ class AgendaManagement extends Component
 
     public function render()
     {
-        return view('livewire.content.agenda-management', [
+        return view('livewire.super_admin.content.agenda-management', [
             // Urutkan Tanggal (Terbaru ke Terlama),
             // Jika tanggal sama, urutkan Waktu (Pagi ke Malam)
             'agendas' => Agenda::orderBy('date', 'desc')
