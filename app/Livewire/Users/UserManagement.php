@@ -241,7 +241,7 @@ class UserManagement extends Component
     {
         // 1. Definisikan Urutan Custom
         $urutanBidang = [
-            'Kurikulum', 'Tenaga Pendidik', 'Penggalang Dana', 'Sarana Prasarana',
+            'Pengurus Harian', 'Kurikulum', 'Tenaga Pendidik', 'Penggalang Dana', 'Sarana Prasarana',
             'KMM', 'Olahraga dan Seni', 'Kemandirian', 'Keputrian',
             'Bimbingan Konseling', 'Tahfidz',
         ];

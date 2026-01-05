@@ -191,6 +191,7 @@
         @if(in_array($role, ['admin-bidang', 'anggota-bidang']))
             <div class="p-3 bg-blue-50/50 rounded-lg border border-blue-100 dark:bg-blue-900/10 dark:border-blue-800">
                 <flux:select wire:model="scope_bidang" label="Pilih Bidang Tugas">
+                    <flux:select.option value="Pengurus Harian">Pengurus Harian</flux:select.option>
                     <flux:select.option value="Kurikulum">Kurikulum</flux:select.option>
                     <flux:select.option value="Tenaga Pendidik">Tenaga Pendidik</flux:select.option>
                     <flux:select.option value="Penggalang Dana">Penggalang Dana</flux:select.option>

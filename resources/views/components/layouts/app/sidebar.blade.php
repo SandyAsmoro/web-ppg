@@ -150,9 +150,9 @@
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
-                        <flux:navlist.item icon="document" :href="route('generus-management.index')"
-                            :current="request()->routeIs('muslimun-management.*')" wire:navigate>
-                            form Muslimun
+                        <flux:navlist.item icon="document" :href="route('muslimun-form.index')"
+                            :current="request()->routeIs('muslimun-form.*')" wire:navigate>
+                            Form Muslimun
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="document" :href="route('generus-management.index')"

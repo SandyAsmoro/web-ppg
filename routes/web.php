@@ -1,19 +1,16 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
-use Laravel\Fortify\Features;
-use Livewire\Volt\Volt;
-
-use App\Livewire\Users\UserManagement;
-use App\Livewire\Roles\RoleManagement;
-use App\Livewire\Roles\PermissionManagement;
-
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
-
+use App\Livewire\Roles\PermissionManagement;
+use App\Livewire\Roles\RoleManagement;
+use App\Livewire\Users\UserManagement;
 use App\Models\Document;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Laravel\Fortify\Features;
+use Livewire\Volt\Volt;
 
 // Route::get('/', function () {
 //     return view('welcome');
@@ -77,6 +74,9 @@ Route::middleware(['role:super-admin'])->group(function () {
     Volt::route('/file-management', 'super_admin.content.file-management')->name('file-management.index');
 
     Volt::route('/generus-management', 'super_admin.generus.generus-management')->name('generus-management.index');
+
+    Volt::route('/muslimun-form-management', 'super_admin.muslimun.form-management')
+        ->name('muslimun-form.index');
 });
 
 Route::view('dashboard', 'dashboard')
@@ -117,13 +117,13 @@ Route::get('/download-file/{id}', function ($id) {
     $document = Document::findOrFail($id);
 
     // Cek status 'published'
-    if ($document->status !== 'published' && !auth()->check()) {
+    if ($document->status !== 'published' && ! auth()->check()) {
         abort(404);
     }
 
     // Buat nama file baru: "Judul-Dokumen.pdf"
     // Str::slug() digunakan agar nama file aman dari karakter aneh
-    $filename = Str::slug($document->title) . '.' . $document->file_type;
+    $filename = Str::slug($document->title).'.'.$document->file_type;
 
     // Paksa download dengan nama baru
     return Storage::disk('public')->download($document->file_path, $filename);
