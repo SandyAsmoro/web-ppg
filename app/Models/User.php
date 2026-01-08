@@ -4,17 +4,18 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Spatie\Permission\Traits\HasRoles;
-use Illuminate\Database\Eloquent\Relations\BelongsTo; // <--- Import ini
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable, HasRoles;
+    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
     /**
      * The attributes that are mass assignable.
@@ -75,5 +76,21 @@ class User extends Authenticatable
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class, 'location_id');
+    }
+
+    /**
+     * Relasi ke tabel muslimun_responses
+     * User bisa memiliki banyak respon form
+     */
+    public function muslimunResponses(): HasMany
+    {
+        return $this->hasMany(MuslimunResponse::class);
+    }
+
+    // Relasi ke Form yang ditugaskan (Pivot Table)
+    public function assignedForms()
+    {
+        return $this->belongsToMany(MuslimunForm::class, 'muslimun_form_user', 'user_id', 'muslimun_form_id')
+                    ->withTimestamps();
     }
 }

@@ -18,11 +18,14 @@ class FormManagement extends Component
 
     // Properties untuk Modal Create/Edit Form
     public $modalOpen = false;
+
     public $isEdit = false;
+
     public $formId;
 
     // Form Header Properties
     public $title;
+
     public $description;
 
     // Dynamic Questions Array
@@ -33,16 +36,20 @@ class FormManagement extends Component
     // PROPERTIES BARU UNTUK ASSIGNMENT (PENUGASAN)
     // ==========================================
     public $assignModalOpen = false;
+
     public $assignFormId;
+
     public $assignFormTitle;
+
     public $availableUsers = []; // Daftar user role 'admin-bidang'
+
     public $selectedUserIds = []; // ID user yang dipilih
 
     public function mount()
     {
         // Inisialisasi satu pertanyaan kosong saat load (opsional)
         $this->questions = [
-            ['text' => '', 'type' => 'text', 'options' => '']
+            ['id' => null, 'text' => '', 'type' => 'text', 'options' => ''],
         ];
     }
 
@@ -61,12 +68,12 @@ class FormManagement extends Component
             'assignFormId',
             'assignFormTitle',
             'availableUsers',
-            'selectedUserIds'
+            'selectedUserIds',
         ]);
 
         // Reset pertanyaan ke default (1 pertanyaan kosong)
         $this->questions = [
-            ['text' => '', 'type' => 'text', 'options' => '']
+            ['text' => '', 'type' => 'text', 'options' => ''],
         ];
     }
 
@@ -76,7 +83,7 @@ class FormManagement extends Component
 
     public function addQuestion()
     {
-        $this->questions[] = ['text' => '', 'type' => 'text', 'options' => ''];
+        $this->questions[] = ['id' => null, 'text' => '', 'type' => 'text', 'options' => ''];
     }
 
     public function removeQuestion($index)
@@ -89,7 +96,7 @@ class FormManagement extends Component
     {
         $this->reset(['title', 'description', 'formId', 'isEdit', 'questions']);
         $this->questions = [
-            ['text' => '', 'type' => 'text', 'options' => '']
+            ['text' => '', 'type' => 'text', 'options' => ''],
         ];
         $this->modalOpen = true;
     }
@@ -107,10 +114,10 @@ class FormManagement extends Component
         $this->questions = [];
         foreach ($form->questions as $q) {
             $this->questions[] = [
+                'id' => $q->id, // PENTING: Simpan ID lama
                 'text' => $q->question_text,
                 'type' => $q->question_type,
-                // Ubah array options kembali ke string koma (untuk edit di text input)
-                'options' => $q->options ? implode(', ', $q->options) : ''
+                'options' => $q->options ? implode(', ', $q->options) : '',
             ];
         }
 
@@ -129,13 +136,13 @@ class FormManagement extends Component
         $form = MuslimunForm::create([
             'title' => $this->title,
             'description' => $this->description,
-            'status' => 'draft'
+            'status' => 'draft',
         ]);
 
         // 2. Simpan Pertanyaan
         foreach ($this->questions as $index => $q) {
             $optionsArray = null;
-            if (in_array($q['type'], ['radio', 'checkbox']) && !empty($q['options'])) {
+            if (in_array($q['type'], ['radio', 'checkbox']) && ! empty($q['options'])) {
                 $optionsArray = array_map('trim', explode(',', $q['options']));
             }
 
@@ -144,7 +151,7 @@ class FormManagement extends Component
                 'question_text' => $q['text'],
                 'question_type' => $q['type'],
                 'options' => $optionsArray,
-                'order' => $index + 1
+                'order' => $index + 1,
             ]);
         }
 
@@ -165,22 +172,34 @@ class FormManagement extends Component
             'description' => $this->description,
         ]);
 
-        // Hapus pertanyaan lama & buat ulang
-        $form->questions()->delete();
+        // 1. Kumpulkan ID pertanyaan yang masih ada di form (yang tidak dihapus user)
+        $existingQuestionIds = collect($this->questions)
+            ->pluck('id')
+            ->filter() // Ambil yang tidak null
+            ->toArray();
 
+        // 2. Hapus pertanyaan di database yang TIDAK ada di list UI (artinya dihapus oleh user saat edit)
+        // Ini aman karena kita hanya menghapus pertanyaan yang memang dibuang user.
+        $form->questions()->whereNotIn('id', $existingQuestionIds)->delete();
+
+        // 3. Loop untuk Update atau Create
         foreach ($this->questions as $index => $q) {
             $optionsArray = null;
-            if (in_array($q['type'], ['radio', 'checkbox']) && !empty($q['options'])) {
+            if (in_array($q['type'], ['radio', 'checkbox']) && ! empty($q['options'])) {
                 $optionsArray = array_map('trim', explode(',', $q['options']));
             }
 
-            MuslimunQuestion::create([
-                'muslimun_form_id' => $form->id,
-                'question_text' => $q['text'],
-                'question_type' => $q['type'],
-                'options' => $optionsArray,
-                'order' => $index + 1
-            ]);
+            // Gunakan updateOrCreate berdasarkan ID
+            MuslimunQuestion::updateOrCreate(
+                ['id' => $q['id']], // Jika ID ada, update. Jika null, create baru.
+                [
+                    'muslimun_form_id' => $form->id,
+                    'question_text' => $q['text'],
+                    'question_type' => $q['type'],
+                    'options' => $optionsArray,
+                    'order' => $index + 1,
+                ]
+            );
         }
 
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Form berhasil diperbarui.');
@@ -211,7 +230,7 @@ class FormManagement extends Component
         $this->availableUsers = User::role('anggota-bidang')->orderBy('name')->get();
 
         // Ambil ID user yang sudah ter-assign sebelumnya dan convert ke string (untuk wire:model checkbox)
-        $this->selectedUserIds = $form->assignedUsers->pluck('id')->map(fn($id) => (string) $id)->toArray();
+        $this->selectedUserIds = $form->assignedUsers->pluck('id')->map(fn ($id) => (string) $id)->toArray();
 
         $this->assignModalOpen = true;
     }
@@ -237,7 +256,7 @@ class FormManagement extends Component
     {
         return view('livewire.super_admin.muslimun.form-management', [
             // Eager load assignedUsers untuk ditampilkan di tabel (hindari N+1 query)
-            'forms' => MuslimunForm::with('assignedUsers')->latest()->paginate(10)
+            'forms' => MuslimunForm::with('assignedUsers')->latest()->paginate(10),
         ]);
     }
 }

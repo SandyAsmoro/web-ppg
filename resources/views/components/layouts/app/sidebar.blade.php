@@ -155,8 +155,8 @@
                             Form Muslimun
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="document" :href="route('generus-management.index')"
-                            :current="request()->routeIs('muslimun-management.*')" wire:navigate>
+                        <flux:navlist.item icon="clipboard-document-check" :href="route('muslimun-data.index')"
+                            :current="request()->routeIs('muslimun-data.*')" wire:navigate>
                             Data Muslimun
                         </flux:navlist.item>
                     </flux:navlist.group>
@@ -207,6 +207,22 @@
                             :current="request()->routeIs('internal.location')" wire:navigate>
                             Lokasi & Peta
                         </flux:navlist.item>
+                    </flux:navlist.group>
+                @endrole
+
+                {{-- 4. MENU KHUSUS ANGGOTA BIDANG --}}
+                @role('anggota-bidang')
+                    <flux:navlist.group heading="Aktivitas Saya" expandable class="mt-4">
+
+                        {{-- Menu Form Muslimun --}}
+                        <flux:navlist.item icon="document-text" :href="route('muslimun-user.index')"
+                            :current="request()->routeIs('muslimun-user.*') || request()->routeIs('muslimun-fill.*')"
+                            wire:navigate>
+                            Form Saya
+                        </flux:navlist.item>
+
+                        {{-- Anda bisa menambahkan menu lain khusus anggota di sini --}}
+
                     </flux:navlist.group>
                 @endrole
 

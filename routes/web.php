@@ -5,6 +5,10 @@ use App\Livewire\Content\GalleryManagement;
 use App\Livewire\Roles\PermissionManagement;
 use App\Livewire\Roles\RoleManagement;
 use App\Livewire\Users\UserManagement;
+use App\Livewire\SuperAdmin\Muslimun\MuslimunData;
+use App\Livewire\AnggotaBidang\UserFormIndex;
+use App\Livewire\AnggotaBidang\UserFormFill;
+// use App\Livewire\AnggotaBidang\UserFormFill;
 use App\Models\Document;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -77,6 +81,9 @@ Route::middleware(['role:super-admin'])->group(function () {
 
     Volt::route('/muslimun-form-management', 'super_admin.muslimun.form-management')
         ->name('muslimun-form.index');
+
+    Route::get('/muslimun-data', MuslimunData::class)
+    ->name('muslimun-data.index');
 });
 
 Route::view('dashboard', 'dashboard')
@@ -110,6 +117,19 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('/internal/program', 'admin_bidang.program')->name('internal.program');
 
     Volt::route('/internal/lokasi', 'admin_bidang.location')->name('internal.location');
+});
+
+// ROUTE KHUSUS ANGGOTA BIDANG
+Route::middleware(['auth', 'role:anggota-bidang'])->group(function () {
+
+    // List Form yang ditugaskan
+    Route::get('/muslimun/forms', UserFormIndex::class)
+        ->name('muslimun-user.index');
+
+    // Halaman Mengisi Form
+    Route::get('/muslimun/forms/{id}/fill', UserFormFill::class)
+        ->name('muslimun-fill.show');
+
 });
 
 // ROUTE KHUSUS DOWNLOAD (Agar nama file sesuai Title)
