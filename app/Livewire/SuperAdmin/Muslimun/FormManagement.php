@@ -227,7 +227,7 @@ class FormManagement extends Component
 
         // Ambil User yang memiliki role 'admin-bidang' (sesuai sidebar.blade.php)
         // Pastikan Spatie Permission terinstall dengan benar
-        $this->availableUsers = User::role('anggota-bidang')->orderBy('name')->get();
+        $this->availableUsers = User::role('admin-bidang')->orderBy('name')->get();
 
         // Ambil ID user yang sudah ter-assign sebelumnya dan convert ke string (untuk wire:model checkbox)
         $this->selectedUserIds = $form->assignedUsers->pluck('id')->map(fn ($id) => (string) $id)->toArray();

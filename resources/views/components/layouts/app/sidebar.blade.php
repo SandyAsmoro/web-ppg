@@ -37,7 +37,7 @@
 
         {{-- ===== SIDEBAR HEADER ===== --}}
         <div class="shrink-0 px-4 pt-4 pb-3">
-            <a href="{{ route('dashboard') }}" class="mt-3 flex items-center gap-2" wire:navigate>
+            <a href="{{ route('home') }}" class="mt-3 flex items-center gap-2" wire:navigate>
                 <div
                     class="flex items-center justify-center p-1.5 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
                     <x-app-logo-icon class="size-6 text-primary" />
@@ -208,23 +208,28 @@
                             Lokasi & Peta
                         </flux:navlist.item>
                     </flux:navlist.group>
+
+                    <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
+                        <flux:navlist.item icon="document-text" :href="route('muslimun-user.index')"
+                            :current="request()->routeIs('muslimun-user.*') || request()->routeIs('muslimun-fill.*')"
+                            wire:navigate>
+                            Form Saya
+                        </flux:navlist.item>
+                    </flux:navlist.group>
                 @endrole
 
                 {{-- 4. MENU KHUSUS ANGGOTA BIDANG --}}
-                @role('anggota-bidang')
+                {{-- @role('anggota-bidang')
                     <flux:navlist.group heading="Aktivitas Saya" expandable class="mt-4">
 
-                        {{-- Menu Form Muslimun --}}
                         <flux:navlist.item icon="document-text" :href="route('muslimun-user.index')"
                             :current="request()->routeIs('muslimun-user.*') || request()->routeIs('muslimun-fill.*')"
                             wire:navigate>
                             Form Saya
                         </flux:navlist.item>
 
-                        {{-- Anda bisa menambahkan menu lain khusus anggota di sini --}}
-
                     </flux:navlist.group>
-                @endrole
+                @endrole --}}
 
             </flux:navlist>
         </div>

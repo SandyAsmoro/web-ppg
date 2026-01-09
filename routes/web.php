@@ -119,17 +119,17 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('/internal/lokasi', 'admin_bidang.location')->name('internal.location');
 });
 
-// ROUTE KHUSUS ANGGOTA BIDANG
-Route::middleware(['auth', 'role:anggota-bidang'])->group(function () {
-
+// ROUTE KHUSUS ADMIN BIDANG
+use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
+use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
+Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
     // List Form yang ditugaskan
-    Route::get('/muslimun/forms', UserFormIndex::class)
+    Route::get('/muslimun/forms', AdminBidangUserFormIndex::class)
         ->name('muslimun-user.index');
 
     // Halaman Mengisi Form
-    Route::get('/muslimun/forms/{id}/fill', UserFormFill::class)
+    Route::get('/muslimun/forms/{id}/fill', AdminBidangUserFormFill::class)
         ->name('muslimun-fill.show');
-
 });
 
 // ROUTE KHUSUS DOWNLOAD (Agar nama file sesuai Title)

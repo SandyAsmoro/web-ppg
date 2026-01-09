@@ -22,12 +22,18 @@ class UserFormFill extends Component
 
     public function mount($id)
     {
+        // 1. Cek Role: Hanya Admin Bidang atau Super Admin yang boleh masuk
+            $user = \Illuminate\Support\Facades\Auth::user();
+            if (!$user || !$user->hasAnyRole(['admin-bidang', 'super-admin'])) {
+                abort(403, 'Hanya Admin Bidang atau Super Admin yang dapat mengisi form ini.');
+            }
+
         $this->form = MuslimunForm::with(['questions' => function($q) {
             $q->orderBy('order');
         }])->findOrFail($id);
 
         // 1. Cek Authorization
-        $userId = auth()->id();
+            $userId = \Illuminate\Support\Facades\Auth::id();
         $isAssigned = $this->form->assignedUsers()->where('user_id', $userId)->exists();
 
         if (!$isAssigned) {
@@ -85,7 +91,7 @@ class UserFormFill extends Component
             $response = MuslimunResponse::updateOrCreate(
                 [
                     'muslimun_form_id' => $this->form->id,
-                    'user_id' => auth()->id(),
+                        'user_id' => \Illuminate\Support\Facades\Auth::id(),
                 ],
                 [
                     'updated_at' => now() // Update timestamp agar tahu kapan terakhir diedit
