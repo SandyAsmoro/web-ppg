@@ -6,9 +6,8 @@ use App\Livewire\Roles\PermissionManagement;
 use App\Livewire\Roles\RoleManagement;
 use App\Livewire\Users\UserManagement;
 use App\Livewire\SuperAdmin\Muslimun\MuslimunData;
-use App\Livewire\AnggotaBidang\UserFormIndex;
-use App\Livewire\AnggotaBidang\UserFormFill;
-// use App\Livewire\AnggotaBidang\UserFormFill;
+use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
+use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Models\Document;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -58,8 +57,6 @@ Route::middleware(['role:super-admin'])->group(function () {
     Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
 
     Route::get('/gallery-management', GalleryManagement::class)->name('gallery-management.index');
-
-    // Route::get('/structure-management', 'profile.structure-management')->name('structure-management.index');
 
     Volt::route('/structure-management', 'super_admin.profile.structure-management')->name('structure-management.index');
 
@@ -120,8 +117,7 @@ Route::middleware(['auth'])->group(function () {
 });
 
 // ROUTE KHUSUS ADMIN BIDANG
-use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
-use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
+
 Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
     // List Form yang ditugaskan
     Route::get('/muslimun/forms', AdminBidangUserFormIndex::class)

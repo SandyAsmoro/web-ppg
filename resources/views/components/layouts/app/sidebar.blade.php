@@ -218,19 +218,6 @@
                     </flux:navlist.group>
                 @endrole
 
-                {{-- 4. MENU KHUSUS ANGGOTA BIDANG --}}
-                {{-- @role('anggota-bidang')
-                    <flux:navlist.group heading="Aktivitas Saya" expandable class="mt-4">
-
-                        <flux:navlist.item icon="document-text" :href="route('muslimun-user.index')"
-                            :current="request()->routeIs('muslimun-user.*') || request()->routeIs('muslimun-fill.*')"
-                            wire:navigate>
-                            Form Saya
-                        </flux:navlist.item>
-
-                    </flux:navlist.group>
-                @endrole --}}
-
             </flux:navlist>
         </div>
 
