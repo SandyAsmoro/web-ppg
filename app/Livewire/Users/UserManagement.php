@@ -302,7 +302,7 @@ class UserManagement extends Component
 
         $users = $query->paginate(10);
 
-        return view('livewire.super_admin.users.user-management', [
+        return view('livewire.super-admin.users.user-management', [
             'users' => $users,
             'locations' => Location::all(),
         ]);

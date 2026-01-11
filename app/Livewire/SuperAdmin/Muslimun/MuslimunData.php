@@ -51,7 +51,7 @@ class MuslimunData extends Component
             ->latest() // Urutkan dari yang terbaru
             ->paginate(10);
 
-        return view('livewire.super_admin.muslimun.muslimun-data', [
+        return view('livewire.super-admin.muslimun.muslimun-data', [
             'responses' => $responses
         ]);
     }

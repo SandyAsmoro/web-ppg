@@ -254,7 +254,7 @@ class FormManagement extends Component
 
     public function render()
     {
-        return view('livewire.super_admin.muslimun.form-management', [
+        return view('livewire.super-admin.muslimun.form-management', [
             // Eager load assignedUsers untuk ditampilkan di tabel (hindari N+1 query)
             'forms' => MuslimunForm::with('assignedUsers')->latest()->paginate(10),
         ]);

@@ -144,6 +144,6 @@ class RoleManagement extends Component
 
     public function render()
     {
-        return view('livewire.super_admin.users.role-management');
+        return view('livewire.super-admin.users.role-management');
     }
 }

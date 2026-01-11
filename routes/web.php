@@ -113,10 +113,10 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
 
     // --- Internal Information (Read Only) ---
     Route::prefix('internal')->group(function () {
-        Volt::route('/struktur', 'admin_bidang.structure')->name('internal.structure');
-        Volt::route('/tugas', 'admin_bidang.duties')->name('internal.duties');
-        Volt::route('/program', 'admin_bidang.program')->name('internal.program');
-        Volt::route('/lokasi', 'admin_bidang.location')->name('internal.location');
+        Volt::route('/struktur', 'admin-bidang.structure')->name('internal.structure');
+        Volt::route('/tugas', 'admin-bidang.duties')->name('internal.duties');
+        Volt::route('/program', 'admin-bidang.program')->name('internal.program');
+        Volt::route('/lokasi', 'admin-bidang.location')->name('internal.location');
     });
 
     // --- Muslimun Form Filling ---
