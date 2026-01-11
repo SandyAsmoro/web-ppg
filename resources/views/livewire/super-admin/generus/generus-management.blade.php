@@ -16,7 +16,7 @@ new
 class extends Component {
     use WithPagination, WithFileUploads; // Gunakan Trait File Uploads
 
-    // Form State
+    // Form State - Common Fields
     public $name = '';
     public $photo; // Untuk file upload baru
     public $existingPhoto; // Untuk preview foto lama saat edit
@@ -29,6 +29,17 @@ class extends Component {
 
     public $location_id = '';
     public $selectedVillage = '';
+
+    // Form State - Mahasiswa Fields
+    public $university = '';
+    public $major = '';
+    public $semester = '';
+    public $whatsapp = '';
+    public $origin_group = '';
+    public $current_address = '';
+    public $living_with = '';
+    // public $parent_whatsapp = '';
+    public $boarding_owner_whatsapp = '';
 
     public $editId = null;
     public $modalOpen = false;
@@ -73,7 +84,12 @@ class extends Component {
 
     public function create()
     {
-        $this->reset(['name', 'photo', 'existingPhoto', 'birth_place', 'birth_date', 'gender', 'level', 'parent_name', 'parent_phone', 'location_id', 'selectedVillage', 'editId']);
+        $this->reset([
+            'name', 'photo', 'existingPhoto', 'birth_place', 'birth_date', 'gender', 'level',
+            'parent_name', 'parent_phone', 'location_id', 'selectedVillage', 'editId',
+            'university', 'major', 'semester', 'whatsapp', 'origin_group', 'current_address',
+            'living_with', 'boarding_owner_whatsapp'
+        ]);
         $this->resetValidation();
         $this->modalOpen = true;
     }
@@ -83,8 +99,8 @@ class extends Component {
         $data = Generus::with('location')->findOrFail($id);
         $this->editId = $id;
         $this->name = $data->name;
-        $this->existingPhoto = $data->photo; // Simpan path foto lama
-        $this->photo = null; // Reset input file
+        $this->existingPhoto = $data->photo;
+        $this->photo = null;
         $this->birth_place = $data->birth_place;
         $this->birth_date = $data->birth_date ? $data->birth_date->format('Y-m-d') : '';
         $this->gender = $data->gender;
@@ -92,8 +108,20 @@ class extends Component {
         $this->parent_name = $data->parent_name;
         $this->parent_phone = $data->parent_phone;
         $this->location_id = $data->location_id;
-
         $this->selectedVillage = $data->location->village;
+
+        // Load Mahasiswa fields if applicable
+        if ($this->level === 'Mahasiswa') {
+            $this->university = $data->university ?? '';
+            $this->major = $data->major ?? '';
+            $this->semester = $data->semester ?? '';
+            $this->whatsapp = $data->whatsapp ?? '';
+            $this->origin_group = $data->origin_group ?? '';
+            $this->current_address = $data->current_address ?? '';
+            $this->living_with = $data->living_with ?? '';
+            // $this->parent_whatsapp = $data->parent_whatsapp ?? '';
+            $this->boarding_owner_whatsapp = $data->boarding_owner_whatsapp ?? '';
+        }
 
         $this->resetValidation();
         $this->modalOpen = true;
@@ -101,43 +129,98 @@ class extends Component {
 
     public function save()
     {
-        $this->validate([
+        // Validation rules berdasarkan level
+        $rules = [
             'name' => 'required|string|max:255',
-            'photo' => 'nullable|image|max:2048', // Max 2MB
-            'birth_place' => 'nullable|string|max:100',
+            'photo' => 'nullable|image|max:2048',
             'birth_date' => 'nullable|date',
             'gender' => 'required|in:Laki-laki,Perempuan',
-            'level' => 'required|in:Caberawit,Pra-Remaja,Remaja,Pra-Nikah',
-            'parent_name' => 'nullable|string|max:255',
-            'parent_phone' => 'nullable|numeric',
-            'location_id' => 'required|exists:locations,id',
-            'selectedVillage' => 'required',
-        ]);
+            'level' => 'required|in:Caberawit,Pra-Remaja,Remaja,Pra-Nikah,Mahasiswa',
+        ];
+
+        if ($this->level === 'Mahasiswa') {
+            $rules = array_merge($rules, [
+                'birth_place' => 'required|string|max:100',
+                'university' => 'required|string|max:255',
+                'major' => 'required|string|max:255',
+                'semester' => 'required|string|max:50',
+                'whatsapp' => 'required|numeric',
+                'origin_group' => 'required|string|max:255',
+                'current_address' => 'required|string',
+                'living_with' => 'required|in:Ortu,Kost',
+                // 'parent_whatsapp' => 'required|numeric',
+                'boarding_owner_whatsapp' => 'nullable|numeric',
+            ]);
+        } else {
+            $rules = array_merge($rules, [
+                'birth_place' => 'nullable|string|max:100',
+                'parent_name' => 'nullable|string|max:255',
+                'parent_phone' => 'nullable|numeric',
+                'location_id' => 'required|exists:locations,id',
+                'selectedVillage' => 'required',
+            ]);
+        }
+
+        $this->validate($rules);
 
         // Handle Photo Upload
         $photoPath = $this->existingPhoto;
         if ($this->photo) {
-            // Hapus foto lama jika ada dan bukan null
             if ($this->editId && $this->existingPhoto) {
                 Storage::disk('public')->delete($this->existingPhoto);
             }
             $photoPath = $this->photo->store('generus-photos', 'public');
         }
 
-        Generus::updateOrCreate(
-            ['id' => $this->editId],
-            [
-                'name' => $this->name,
-                'photo' => $photoPath,
-                'birth_place' => $this->birth_place,
-                'birth_date' => $this->birth_date ?: null,
-                'gender' => $this->gender,
-                'level' => $this->level,
-                'parent_name' => $this->parent_name,
-                'parent_phone' => $this->parent_phone,
-                'location_id' => $this->location_id,
-            ]
-        );
+        if ($this->level === 'Mahasiswa') {
+            Generus::updateOrCreate(
+                ['id' => $this->editId],
+                [
+                    'name' => $this->name,
+                    'photo' => $photoPath,
+                    'birth_place' => $this->birth_place,
+                    'birth_date' => $this->birth_date ?: null,
+                    'gender' => $this->gender,
+                    'level' => $this->level,
+                    'university' => $this->university,
+                    'major' => $this->major,
+                    'semester' => $this->semester,
+                    'whatsapp' => $this->whatsapp,
+                    'origin_group' => $this->origin_group,
+                    'current_address' => $this->current_address,
+                    'living_with' => $this->living_with,
+                    // 'parent_whatsapp' => $this->parent_whatsapp,
+                    'boarding_owner_whatsapp' => $this->boarding_owner_whatsapp,
+                    'parent_name' => null,
+                    'parent_phone' => null,
+                    'location_id' => null,
+                ]
+            );
+        } else {
+            Generus::updateOrCreate(
+                ['id' => $this->editId],
+                [
+                    'name' => $this->name,
+                    'photo' => $photoPath,
+                    'birth_place' => $this->birth_place,
+                    'birth_date' => $this->birth_date ?: null,
+                    'gender' => $this->gender,
+                    'level' => $this->level,
+                    'parent_name' => $this->parent_name,
+                    'parent_phone' => $this->parent_phone,
+                    'location_id' => $this->location_id,
+                    'university' => null,
+                    'major' => null,
+                    'semester' => null,
+                    'whatsapp' => null,
+                    'origin_group' => null,
+                    'current_address' => null,
+                    'living_with' => null,
+                    // 'parent_whatsapp' => null,
+                    'boarding_owner_whatsapp' => null,
+                ]
+            );
+        }
 
         Flux::toast(text: $this->editId ? 'Data Generus diperbarui.' : 'Generus baru ditambahkan.', variant: 'success');
         $this->modalOpen = false;
@@ -183,6 +266,7 @@ class extends Component {
                 <option value="Pra-Remaja">Pra-Remaja</option>
                 <option value="Remaja">Remaja</option>
                 <option value="Pra-Nikah">Pra-Nikah</option>
+                <option value="Mahasiswa">Mahasiswa</option>
             </select>
         </div>
     </div>
@@ -414,17 +498,21 @@ class extends Component {
                             <option value="Pra-Remaja">Pra-Remaja</option>
                             <option value="Remaja">Remaja</option>
                             <option value="Pra-Nikah">Pra-Nikah</option>
+                            <option value="Mahasiswa">Mahasiswa</option>
                         </select>
                         @error('level') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
                     </div>
 
-                    <flux:input wire:model="parent_name" label="Nama Orang Tua / Wali" placeholder="Nama Ayah" />
+                    @if ($level !== 'Mahasiswa')
+                        <flux:input wire:model="parent_name" label="Nama Orang Tua / Wali" placeholder="Nama Ayah" />
 
-                    <flux:input wire:model="parent_phone" label="No. HP Wali" placeholder="08..." type="tel" />
+                        <flux:input wire:model="parent_phone" label="No. Telpon Orang Tua / Wali" placeholder="08..." type="tel" />
+                    @endif
                 </div>
             </div>
 
-            {{-- Area Lokasi --}}
+            {{-- Area Lokasi (Tampilkan hanya untuk non-Mahasiswa) --}}
+            @if ($level !== 'Mahasiswa')
             <div class="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg border border-zinc-100 dark:border-zinc-700 grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih Desa</label>
@@ -448,6 +536,40 @@ class extends Component {
                     </select>
                     @error('location_id') <span class="text-red-500 text-xs">Kelompok wajib dipilih.</span> @enderror
                 </div>
+            </div>
+            @endif
+
+            {{-- Fields Mahasiswa SELALU MUNCUL --}}
+            <div class="space-y-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg border border-blue-200 dark:border-blue-800">
+                <h3 class="font-semibold text-zinc-900 dark:text-white mb-4">Data Mahasiswa</h3>
+
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <flux:input wire:model="university" label="Universitas" placeholder="Nama Universitas" />
+                    <flux:input wire:model="major" label="Jurusan" placeholder="Jurusan" />
+                    <flux:input wire:model="semester" label="Semester" placeholder="1, 2, 3, dst" type="number" />
+                </div>
+
+                <flux:input wire:model="origin_group" label="Asal Sambung (Klp, Desa, Daerah)" placeholder="Contoh: Kelompok A, Desa X, Daerah Y" />
+
+                <flux:textarea wire:model="current_address" label="Alamat Domisili Sekarang" placeholder="Alamat lengkap" />
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Tinggal Bersama</label>
+                        <select wire:model="living_with" class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                            <option value="">Pilih...</option>
+                            <option value="Ortu">Orang Tua</option>
+                            <option value="Kost">Kost</option>
+                        </select>
+                        @error('living_with') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    </div>
+                    <flux:input wire:model="boarding_owner_whatsapp" label="No. Telpon Pemilik Kost" placeholder="08..." type="tel" />
+                </div>
+
+                {{-- @if ($living_with === 'Kost')
+                @endif --}}
+
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">

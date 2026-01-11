@@ -13,14 +13,21 @@ class Generus extends Model
 
     protected $fillable = [
         'name',
-        'photo',          // Baru
-        'birth_place',    // Baru
-        'birth_date',     // Baru
+        'photo',
+        'birth_place',
+        'birth_date',
         'gender',
         'level',
-        'parent_name',    // Baru
-        'parent_phone',   // Baru
-        'location_id'
+        'parent_name',
+        'parent_phone',
+        'location_id',
+        'university',
+        'major',
+        'semester',
+        'origin_group',
+        'current_address',
+        'living_with',
+        'boarding_owner_whatsapp',
     ];
 
     protected $casts = [

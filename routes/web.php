@@ -75,26 +75,26 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function () {
 
     // --- User & Role Management ---
-    Volt::route('users', 'users.user-management')->name('users.index');
-    Volt::route('roles', 'roles.role-management')->name('roles.index');
-    Volt::route('permissions', 'roles.permission-management')->name('permissions.index');
+    Volt::route('users', 'super-admin.users.user-management')->name('users.index');
+    Volt::route('roles', 'super-admin.roles.role-management')->name('roles.index');
+    Volt::route('permissions', 'super-admin.roles.permission-management')->name('permissions.index');
 
     // --- Content Management ---
-    Volt::route('agenda', 'content.agenda-management')->name('agendas.index');
-    Volt::route('artikel', 'content.article-management')->name('article-management.index');
-    Volt::route('galeri', 'content.gallery-management')->name('gallery-management.index');
-    Volt::route('files', 'content.file-management')->name('file-management.index');
-    Volt::route('video-kegiatan', 'content.activity-management')->name('activity-management.index');
-    Volt::route('video-tutorial', 'content.video-management')->name('video-management.index');
+    Volt::route('agenda', 'super-admin.content.agenda-management')->name('agendas.index');
+    Volt::route('artikel', 'super-admin.content.article-management')->name('article-management.index');
+    Volt::route('galeri', 'super-admin.content.gallery-management')->name('gallery-management.index');
+    Volt::route('files', 'super-admin.content.file-management')->name('file-management.index');
+    Volt::route('video-kegiatan', 'super-admin.content.activity-management')->name('activity-management.index');
+    Volt::route('video-tutorial', 'super-admin.content.video-management')->name('video-management.index');
 
     // --- Profile & Organization Management ---
-    Volt::route('struktur', 'profile.structure-management')->name('structure-management.index');
-    Volt::route('tugas', 'profile.duty-management')->name('duty-management.index');
-    Volt::route('program', 'profile.program-management')->name('program-management.index');
-    Volt::route('lokasi', 'profile.location-management')->name('location-management.index');
+    Volt::route('struktur', 'super-admin.profile.structure-management')->name('structure-management.index');
+    Volt::route('tugas', 'super-admin.profile.duty-management')->name('duty-management.index');
+    Volt::route('program', 'super-admin.profile.program-management')->name('program-management.index');
+    Volt::route('lokasi', 'super-admin.profile.location-management')->name('location-management.index');
 
     // --- Generus Management ---
-    Volt::route('generus', 'profile.generus-management')->name('generus-management.index');
+    Volt::route('generus', 'super-admin.generus.generus-management')->name('generus-management.index');
 
     // --- Muslimun Form Management ---
     Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');
