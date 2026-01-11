@@ -2,8 +2,7 @@
 
 namespace App\Livewire\SuperAdmin\Muslimun;
 
-use App\Models\User;
-use App\Models\MuslimunResponse;
+use App\Models\MuslimunResponse; // Import Model Response
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -19,42 +18,41 @@ class MuslimunData extends Component
 
     // Properties untuk Modal Detail
     public $detailModalOpen = false;
-    public $selectedUser = null;
-    public $userResponses = [];
+    public $selectedResponse = null; // Menyimpan satu objek respon spesifik
 
     public function updatedSearch()
     {
         $this->resetPage();
     }
 
-    public function openDetail($userId)
+    public function openDetail($responseId)
     {
-        $this->selectedUser = User::findOrFail($userId);
-
-        // Ambil semua respon form milik user ini, beserta detail jawaban dan pertanyaannya
-        $this->userResponses = MuslimunResponse::with(['form', 'answers.question'])
-            ->where('user_id', $userId)
-            ->latest()
-            ->get();
+        // Ambil respon spesifik beserta relasi user, form, dan jawaban detail
+        $this->selectedResponse = MuslimunResponse::with(['user', 'form', 'answers.question'])
+            ->findOrFail($responseId);
 
         $this->detailModalOpen = true;
     }
 
     public function render()
     {
-        // Ambil User yang HANYA sudah pernah mengisi form (punya data di muslimun_responses)
-        $users = User::query()
-            ->whereHas('muslimunResponses') // Filter hanya yg sudah mengisi
+        // Query langsung ke tabel responses (Flatten Data)
+        $responses = MuslimunResponse::with(['user', 'form'])
             ->when($this->search, function ($query) {
-                $query->where('name', 'like', '%' . $this->search . '%')
+                // Cari berdasarkan Nama User, Email, atau Judul Form
+                $query->whereHas('user', function ($q) {
+                    $q->where('name', 'like', '%' . $this->search . '%')
                       ->orWhere('email', 'like', '%' . $this->search . '%');
+                })
+                ->orWhereHas('form', function ($q) {
+                    $q->where('title', 'like', '%' . $this->search . '%');
+                });
             })
-            ->withCount('muslimunResponses') // Hitung berapa form yang sudah diisi
-            ->latest()
+            ->latest() // Urutkan dari yang terbaru
             ->paginate(10);
 
         return view('livewire.super_admin.muslimun.muslimun-data', [
-            'users' => $users
+            'responses' => $responses
         ]);
     }
 }
