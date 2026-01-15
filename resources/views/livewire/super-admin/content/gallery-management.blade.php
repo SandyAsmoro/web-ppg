@@ -18,6 +18,7 @@
                 <thead
                     class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900/50 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
                     <tr>
+                        <th scope="col" class="px-6 py-4 font-medium w-16">No</th>
                         <th scope="col" class="px-6 py-4 font-medium">Cover</th>
                         <th scope="col" class="px-6 py-4 font-medium">Judul & Tanggal</th>
                         <th scope="col" class="px-6 py-4 font-medium">Kategori</th>
@@ -28,6 +29,10 @@
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse($galleries as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $galleries->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div
                                     class="h-16 w-24 overflow-hidden rounded-lg bg-zinc-100 border border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700 relative">
@@ -89,7 +94,7 @@
         </div>
     </div>
 
-    {{-- ================= MOBILE & TABLET VIEW (CARDS) ================= --}}
+    {{-- MOBILE & TABLET VIEW (CARDS) --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
         @forelse($galleries as $item)
             <div
@@ -97,6 +102,12 @@
 
                 <div
                     class="relative h-48 w-full bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-800">
+
+                    <div
+                        class="absolute top-3 left-3 z-10 bg-white/90 dark:bg-black/60 text-zinc-800 dark:text-white text-xs font-bold px-2 py-1 rounded shadow-sm backdrop-blur-sm border border-zinc-200 dark:border-zinc-600">
+                        #{{ $galleries->firstItem() + $loop->index }}
+                    </div>
+
                     @if ($item->images->count() > 0)
                         <img src="{{ Storage::url($item->images->first()->image_path) }}"
                             class="h-full w-full object-cover" loading="lazy">

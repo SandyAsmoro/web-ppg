@@ -47,7 +47,7 @@ class extends Component {
     public $deleteModalOpen = false;
     public $deleteId = null;
 
-    // STATE UNTUK VIEW DETAIL (BARU)
+    // STATE UNTUK VIEW DETAIL
     public $viewModalOpen = false;
     public $viewData = null;
 
@@ -71,7 +71,7 @@ class extends Component {
         $this->modalOpen = true;
     }
 
-    // METHOD VIEW DETAIL (BARU)
+    // METHOD VIEW DETAIL
     public function view($id)
     {
         $this->viewData = Generus::with('location')->findOrFail($id);
@@ -281,6 +281,9 @@ class extends Component {
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
+                        {{-- KOLOM NOMOR --}}
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">No</th>
+
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama Lengkap</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Jenjang & Kelamin</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lahir</th>
@@ -292,6 +295,11 @@ class extends Component {
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->generus as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            {{-- NOMOR URUT (Paginator Aware) --}}
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
+                                {{ $this->generus->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
@@ -347,7 +355,7 @@ class extends Component {
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="text-center py-12 text-zinc-500">
+                            <td colspan="7" class="text-center py-12 text-zinc-500">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <flux:icon.users class="size-8 text-zinc-300" />
                                     <p>Belum ada data generus.</p>
@@ -363,8 +371,14 @@ class extends Component {
     {{-- CARD MOBILE --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->generus as $item)
-            <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-4">
-                <div class="flex items-center gap-3">
+            <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-4 relative">
+
+                {{-- NOMOR URUT MOBILE (Badge di pojok kanan atas) --}}
+                <div class="absolute top-4 right-4 text-xs font-bold text-zinc-400 bg-zinc-100 dark:bg-zinc-800 px-2 py-1 rounded-md">
+                    #{{ $this->generus->firstItem() + $loop->index }}
+                </div>
+
+                <div class="flex items-center gap-3 pr-10"> {{-- pr-10 agar tidak nabrak nomor --}}
                     <div class="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                         @if ($item->photo)
                             <img class="h-full w-full object-cover" src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}">

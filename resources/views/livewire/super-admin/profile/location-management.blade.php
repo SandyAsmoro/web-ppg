@@ -148,6 +148,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Kelompok</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Desa
@@ -161,24 +163,24 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @foreach ($this->locations() as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $this->locations()->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4">
                                 <span
                                     class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <flux:badge size="sm" color="zinc">{{ $item->village }}</flux:badge>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="flex flex-col max-w-sm">
-                                    <span
-                                        class="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">{{ $item->address }}</span>
-                                    @if ($item->map_link)
-                                        <a href="{{ $item->map_link }}" target="_blank"
-                                            class="text-xs text-primary hover:underline mt-1 flex items-center gap-1">
-                                            <flux:icon.map-pin class="size-3" /> Lihat Peta
-                                        </a>
-                                    @endif
-                                </div>
+                            <div class="flex flex-col max-w-sm">
+                                <span
+                                    class="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">{{ $item->address }}</span>
+                                @if ($item->map_link)
+                                    <a href="{{ $item->map_link }}" target="_blank"
+                                        class="text-xs text-primary hover:underline mt-1 flex items-center gap-1">
+                                        <flux:icon.map-pin class="size-3" /> Lihat Peta
+                                    </a>
+                                @endif
+                            </div>
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
@@ -199,9 +201,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->locations() as $item)
             <div
-                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="flex justify-between items-start">
+                class="relative bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+
+                <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                    #{{ $this->locations()->firstItem() + $loop->index }}
+                </span>
+
+                <div class="flex justify-between items-start pr-8">
                     <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</h3>
+                </div>
+                <div>
                     <flux:badge size="sm" color="zinc">{{ $item->village }}</flux:badge>
                 </div>
                 <div class="text-sm text-zinc-500">

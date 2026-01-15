@@ -9,8 +9,10 @@
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari user atau judul form..." class="w-full md:w-80" />
+    <div
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+            placeholder="Cari user atau judul form..." class="w-full md:w-80" />
     </div>
 
     {{-- VIEW 1: TABLE (DESKTOP) --}}
@@ -19,22 +21,34 @@
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama User</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Judul Form</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Tanggal Isi</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
+                            User</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Judul
+                            Form</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Tanggal Isi</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($responses as $response)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $responses->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
-                                    <div class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                                    <div
+                                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-bold text-zinc-600 dark:text-zinc-300">
                                         {{ substr($response->user->name, 0, 2) }}
                                     </div>
                                     <div class="flex flex-col">
-                                        <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $response->user->name }}</span>
+                                        <span
+                                            class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $response->user->name }}</span>
                                         <span class="text-xs text-zinc-500">{{ $response->user->email }}</span>
                                     </div>
                                 </div>
@@ -46,7 +60,8 @@
                                 {{ $response->created_at->format('d M Y, H:i') }}
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
-                                <flux:button wire:click="openDetail({{ $response->id }})" size="sm" icon="eye" variant="ghost">
+                                <flux:button wire:click="openDetail({{ $response->id }})" size="sm" icon="eye"
+                                    variant="ghost">
                                     Lihat Jawaban
                                 </flux:button>
                             </td>
@@ -69,15 +84,24 @@
     {{-- VIEW 2: CARD LIST (MOBILE) --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($responses as $response)
-            <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+            <div
+                class="relative bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+
+                <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                    #{{ $responses->firstItem() + $loop->index }}
+                </span>
+
                 {{-- Header Card --}}
-                <div class="flex items-center gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800">
-                    <div class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm font-bold text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
+                <div class="flex items-center gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 pr-6">
+                    <div
+                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm font-bold text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
                         {{ substr($response->user->name, 0, 2) }}
                     </div>
                     <div class="flex flex-col min-w-0">
-                        <span class="font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $response->user->name }}</span>
-                        <span class="text-xs text-zinc-500 truncate">{{ $response->created_at->format('d M Y, H:i') }}</span>
+                        <span
+                            class="font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $response->user->name }}</span>
+                        <span
+                            class="text-xs text-zinc-500 truncate">{{ $response->created_at->format('d M Y, H:i') }}</span>
                     </div>
                 </div>
 
@@ -88,7 +112,8 @@
                 </div>
 
                 {{-- Action --}}
-                <button wire:click="openDetail({{ $response->id }})" class="w-full flex items-center justify-center gap-2 py-2.5 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-bold transition-colors mt-2">
+                <button wire:click="openDetail({{ $response->id }})"
+                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-bold transition-colors mt-2">
                     <flux:icon.eye class="size-4" />
                     Lihat Detail
                 </button>
@@ -97,7 +122,8 @@
 
         {{-- Empty State Mobile --}}
         @if ($responses->isEmpty())
-            <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center bg-zinc-50 dark:bg-zinc-800/50">
+            <div
+                class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-8 text-center bg-zinc-50 dark:bg-zinc-800/50">
                 <flux:icon.document-text class="size-8 text-zinc-400 mx-auto mb-3" />
                 <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Data Kosong</h3>
                 <p class="text-zinc-500 text-sm">Belum ada data masuk.</p>
@@ -120,34 +146,42 @@
                 <p class="text-sm text-zinc-500">Rincian isian form dari user.</p>
             </div>
 
-            @if($selectedResponse)
+            @if ($selectedResponse)
                 {{-- Info User & Form --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 flex items-center gap-3">
-                        <div class="size-10 rounded-full bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center font-bold text-sm text-zinc-700 dark:text-zinc-200">
+                    <div
+                        class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 flex items-center gap-3">
+                        <div
+                            class="size-10 rounded-full bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center font-bold text-sm text-zinc-700 dark:text-zinc-200">
                             {{ substr($selectedResponse->user->name, 0, 2) }}
                         </div>
                         <div>
                             <p class="text-xs text-zinc-500 uppercase font-bold">User</p>
-                            <p class="font-medium text-zinc-900 dark:text-white">{{ $selectedResponse->user->name }}</p>
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ $selectedResponse->user->name }}
+                            </p>
                         </div>
                     </div>
 
-                    <div class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 flex items-center gap-3">
-                        <div class="size-10 rounded-full bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center text-zinc-700 dark:text-zinc-200">
+                    <div
+                        class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl border border-zinc-200 dark:border-zinc-700 flex items-center gap-3">
+                        <div
+                            class="size-10 rounded-full bg-white dark:bg-zinc-700 border border-zinc-200 dark:border-zinc-600 flex items-center justify-center text-zinc-700 dark:text-zinc-200">
                             <flux:icon.document-text class="size-5" />
                         </div>
                         <div>
                             <p class="text-xs text-zinc-500 uppercase font-bold">Form</p>
-                            <p class="font-medium text-zinc-900 dark:text-white">{{ $selectedResponse->form->title }}</p>
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ $selectedResponse->form->title }}
+                            </p>
                         </div>
                     </div>
                 </div>
 
                 {{-- List Q&A --}}
-                <div class="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar border-t border-zinc-100 dark:border-zinc-700 pt-4">
-                    @foreach($selectedResponse->answers as $answer)
-                        <div class="p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl">
+                <div
+                    class="space-y-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar border-t border-zinc-100 dark:border-zinc-700 pt-4">
+                    @foreach ($selectedResponse->answers as $answer)
+                        <div
+                            class="p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl">
                             <p class="text-xs font-bold text-zinc-500 uppercase tracking-wide mb-2">
                                 {{ $answer->question->question_text }}
                             </p>

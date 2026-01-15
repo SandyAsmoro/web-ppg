@@ -196,6 +196,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Dokumen</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Info
@@ -211,6 +213,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @foreach ($this->documents() as $doc)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $this->documents()->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4">
                                 <div class="flex flex-col">
                                     <span
@@ -288,8 +294,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
             <div
                 class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
                 <div class="flex justify-between items-start">
-                    <span
-                        class="text-[10px] font-bold uppercase bg-zinc-100 px-2 py-1 rounded">{{ $doc->category }}</span>
+                    <div class="flex items-center gap-2">
+                        <span
+                            class="bg-zinc-100 dark:bg-zinc-800 text-zinc-500 text-[10px] font-bold px-2 py-1 rounded">
+                            #{{ $this->documents()->firstItem() + $loop->index }}
+                        </span>
+
+                        <span class="text-[10px] font-bold uppercase bg-zinc-100 px-2 py-1 rounded">
+                            {{ $doc->category }}
+                        </span>
+                    </div>
 
                     @role('super-admin')
                         <flux:dropdown>

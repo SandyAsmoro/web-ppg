@@ -9,6 +9,13 @@ use Livewire\Volt\Volt;
 // Models
 use App\Models\Document;
 
+// Import Livewire Class Components
+use App\Livewire\Users\UserManagement;
+use App\Livewire\Roles\RoleManagement;
+use App\Livewire\Roles\PermissionManagement;
+use App\Livewire\Content\AgendaManagement;
+use App\Livewire\Content\GalleryManagement;
+
 // Livewire Components (Non-Volt)
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
@@ -75,14 +82,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
 Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function () {
 
     // --- User & Role Management ---
-    Volt::route('users', 'super-admin.users.user-management')->name('users.index');
-    Volt::route('roles', 'super-admin.roles.role-management')->name('roles.index');
-    Volt::route('permissions', 'super-admin.roles.permission-management')->name('permissions.index');
+    Route::get('users', UserManagement::class)->name('users.index');
+    Route::get('roles', RoleManagement::class)->name('roles.index');
+    Route::get('permissions', PermissionManagement::class)->name('permissions.index');
 
     // --- Content Management ---
-    Volt::route('agenda', 'super-admin.content.agenda-management')->name('agendas.index');
+    Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
     Volt::route('artikel', 'super-admin.content.article-management')->name('article-management.index');
-    Volt::route('galeri', 'super-admin.content.gallery-management')->name('gallery-management.index');
+    Route::get('/gallery-management', GalleryManagement::class)->name('gallery-management.index');
+    // Volt::route('galeri', 'super-admin.content.gallery-management')->name('gallery-management.index');
     Volt::route('files', 'super-admin.content.file-management')->name('file-management.index');
     Volt::route('video-kegiatan', 'super-admin.content.activity-management')->name('activity-management.index');
     Volt::route('video-tutorial', 'super-admin.content.video-management')->name('video-management.index');

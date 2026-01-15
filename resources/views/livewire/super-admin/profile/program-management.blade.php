@@ -8,10 +8,7 @@ use Livewire\WithPagination;
 use App\Models\Program;
 use Illuminate\Support\Number;
 
-new
-#[Layout('components.layouts.app')]
-#[Title('Manajemen Program Kerja')]
-class extends Component {
+new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] class extends Component {
     use WithPagination;
 
     // Form State
@@ -32,26 +29,36 @@ class extends Component {
     public $search = '';
     public $filterCategory = '';
 
-    public function updatedSearch() { $this->resetPage(); }
-    public function updatedFilterCategory() { $this->resetPage(); }
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+    public function updatedFilterCategory()
+    {
+        $this->resetPage();
+    }
 
     public function getCategories()
     {
-        return [
-            'Kesekretariatan/Umum', 'Bidang Kurikulum', 'Bidang Penggalangan Dana',
-            'Bidang Sarana Prasarana', 'Bidang Tenaga Pendidik', 'Bidang Muda-Mudi',
-            'Bidang Olahraga & Seni', 'Bidang Kemandirian', 'Bidang Keputrian',
-            'Bidang Bimbingan Konseling', "Bidang Tahfidz Qur'an"
-        ];
+        return ['Kesekretariatan/Umum', 'Bidang Kurikulum', 'Bidang Penggalangan Dana', 'Bidang Sarana Prasarana', 'Bidang Tenaga Pendidik', 'Bidang Muda-Mudi', 'Bidang Olahraga & Seni', 'Bidang Kemandirian', 'Bidang Keputrian', 'Bidang Bimbingan Konseling', "Bidang Tahfidz Qur'an"];
     }
 
     // Helper: Daftar Bulan untuk Checkbox
     public function getMonths()
     {
         return [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+            1 => 'Januari',
+            2 => 'Februari',
+            3 => 'Maret',
+            4 => 'April',
+            5 => 'Mei',
+            6 => 'Juni',
+            7 => 'Juli',
+            8 => 'Agustus',
+            9 => 'September',
+            10 => 'Oktober',
+            11 => 'November',
+            12 => 'Desember',
         ];
     }
 
@@ -71,7 +78,7 @@ class extends Component {
         }
 
         // Konversi angka ke nama bulan pendek
-        $monthNames = array_map(function($m) {
+        $monthNames = array_map(function ($m) {
             return substr($this->getMonths()[$m], 0, 3); // Jan, Feb...
         }, $scheduleData);
 
@@ -83,8 +90,7 @@ class extends Component {
     {
         return Program::query()
             ->when($this->search, function ($q) {
-                $q->where('name', 'like', '%' . $this->search . '%')
-                  ->orWhere('description', 'like', '%' . $this->search . '%');
+                $q->where('name', 'like', '%' . $this->search . '%')->orWhere('description', 'like', '%' . $this->search . '%');
             })
             ->when($this->filterCategory, function ($q) {
                 $q->where('category', $this->filterCategory);
@@ -138,14 +144,10 @@ class extends Component {
                 'schedule' => $this->schedule, // Simpan array (otomatis jadi JSON oleh Model Cast)
                 'budget' => $this->budget,
                 'description' => $this->description,
-            ]
+            ],
         );
 
-        Flux::toast(
-            text: $this->editId ? 'Program berhasil diperbarui.' : 'Program baru berhasil ditambahkan.',
-            heading: 'Sukses',
-            variant: 'success'
-        );
+        Flux::toast(text: $this->editId ? 'Program berhasil diperbarui.' : 'Program baru berhasil ditambahkan.', heading: 'Sukses', variant: 'success');
 
         $this->modalOpen = false;
     }
@@ -174,17 +176,21 @@ class extends Component {
             <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Program Kerja</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">Kelola kegiatan, jadwal, dan anggaran per bidang.</p>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tambah Program</flux:button>
+        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tambah Program
+        </flux:button>
     </div>
 
     {{-- Filter & Search --}}
-    <div class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama kegiatan..." class="w-full md:w-80" />
+    <div
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama kegiatan..."
+            class="w-full md:w-80" />
 
         <div class="w-full md:w-64">
-            <select wire:model.live="filterCategory" class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+            <select wire:model.live="filterCategory"
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Bidang</option>
-                @foreach($this->getCategories() as $cat)
+                @foreach ($this->getCategories() as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
                 @endforeach
             </select>
@@ -197,18 +203,30 @@ class extends Component {
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama Kegiatan</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Bidang</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Jadwal & Ket</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Anggaran</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
+                            Kegiatan</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Bidang</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Jadwal & Ket</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Anggaran</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @foreach ($this->programs() as $program)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $this->programs()->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4">
-                                <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $program->name }}</span>
+                                <span
+                                    class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $program->name }}</span>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <flux:badge size="sm" color="zinc">{{ $program->category }}</flux:badge>
@@ -218,9 +236,11 @@ class extends Component {
                                     {{-- Tampilkan Bulan yang Dipilih --}}
                                     <div class="flex items-start gap-1 text-xs font-semibold text-primary mb-1">
                                         <flux:icon.calendar-days class="size-3 mt-0.5 shrink-0" />
-                                        <span class="leading-tight">{{ $this->formatSchedule($program->schedule) }}</span>
+                                        <span
+                                            class="leading-tight">{{ $this->formatSchedule($program->schedule) }}</span>
                                     </div>
-                                    <span class="text-xs text-zinc-500 line-clamp-2">{{ $program->description ?? '-' }}</span>
+                                    <span
+                                        class="text-xs text-zinc-500 line-clamp-2">{{ $program->description ?? '-' }}</span>
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
@@ -230,8 +250,10 @@ class extends Component {
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $program->id }})" size="sm" icon="pencil-square" variant="ghost" />
-                                    <flux:button wire:click="confirmDelete({{ $program->id }})" size="sm" icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    <flux:button wire:click="edit({{ $program->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost" />
+                                    <flux:button wire:click="confirmDelete({{ $program->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
@@ -244,12 +266,17 @@ class extends Component {
     {{-- Card Mobile --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->programs() as $program)
-            <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="flex justify-between items-start">
-                    <flux:badge size="sm" color="zinc">{{ $program->category }}</flux:badge>
-                    <span class="text-sm font-mono font-bold text-zinc-700 dark:text-zinc-300">
-                        Rp {{ number_format($program->budget, 0, ',', '.') }}
+            <div
+                class="relative bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+
+                <div class="absolute top-4 right-4 z-10">
+                    <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                        #{{ $this->programs()->firstItem() + $loop->index }}
                     </span>
+                </div>
+
+                <div class="flex justify-between items-start pr-6">
+                    <flux:badge size="sm" color="zinc">{{ $program->category }}</flux:badge>
                 </div>
                 <div>
                     <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100">{{ $program->name }}</h3>
@@ -260,15 +287,17 @@ class extends Component {
                     <p class="text-sm text-zinc-500 leading-snug">{{ $program->description }}</p>
                 </div>
                 <div class="flex gap-2 mt-auto pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $program->id }})" class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
-                    <button wire:click="confirmDelete({{ $program->id }})" class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
+                    <button wire:click="edit({{ $program->id }})"
+                        class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
+                    <button wire:click="confirmDelete({{ $program->id }})"
+                        class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
                 </div>
             </div>
         @endforeach
     </div>
 
     {{-- Empty State --}}
-    @if($this->programs()->isEmpty())
+    @if ($this->programs()->isEmpty())
         <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
             <flux:icon.briefcase class="size-8 text-zinc-400 mx-auto mb-3" />
             <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada program</h3>
@@ -294,35 +323,46 @@ class extends Component {
                 <flux:input wire:model="name" label="Nama Kegiatan" placeholder="Contoh: Musyawaroh Pleno" required />
 
                 <div>
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bidang / Kategori</label>
-                    <select wire:model="category" class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm" required>
+                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bidang /
+                        Kategori</label>
+                    <select wire:model="category"
+                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
+                        required>
                         <option value="">Pilih Bidang</option>
-                        @foreach($this->getCategories() as $cat)
+                        @foreach ($this->getCategories() as $cat)
                             <option value="{{ $cat }}">{{ $cat }}</option>
                         @endforeach
                     </select>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
-                    <flux:input type="number" wire:model="budget" label="Alokasi Dana (Rp)" placeholder="0" min="0" />
+                    <flux:input type="number" wire:model="budget" label="Alokasi Dana (Rp)" placeholder="0"
+                        min="0" />
                 </div>
 
                 {{-- IMPLEMENTASI 12 CHECKBOX BULAN --}}
                 <div>
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Waktu Pelaksanaan (Bulan)</label>
+                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Waktu Pelaksanaan
+                        (Bulan)</label>
                     <div class="grid grid-cols-4 gap-2">
-                        @foreach($this->getMonths() as $key => $month)
-                            <label class="flex items-center gap-2 p-2 border border-zinc-200 rounded-lg hover:bg-zinc-50 cursor-pointer dark:border-zinc-700 dark:hover:bg-zinc-800 transition-colors">
-                                <input type="checkbox" wire:model="schedule" value="{{ $key }}" class="rounded border-zinc-300 text-primary focus:ring-primary dark:border-zinc-600 dark:bg-zinc-800">
-                                <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ substr($month, 0, 3) }}</span>
+                        @foreach ($this->getMonths() as $key => $month)
+                            <label
+                                class="flex items-center gap-2 p-2 border border-zinc-200 rounded-lg hover:bg-zinc-50 cursor-pointer dark:border-zinc-700 dark:hover:bg-zinc-800 transition-colors">
+                                <input type="checkbox" wire:model="schedule" value="{{ $key }}"
+                                    class="rounded border-zinc-300 text-primary focus:ring-primary dark:border-zinc-600 dark:bg-zinc-800">
+                                <span
+                                    class="text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ substr($month, 0, 3) }}</span>
                             </label>
                         @endforeach
                     </div>
                     {{-- Pesan error jika tidak memilih --}}
-                    @error('schedule') <span class="text-xs text-red-500 mt-1">Pilih minimal satu bulan.</span> @enderror
+                    @error('schedule')
+                        <span class="text-xs text-red-500 mt-1">Pilih minimal satu bulan.</span>
+                    @enderror
                 </div>
 
-                <flux:textarea wire:model="description" label="Keterangan" placeholder="Detail tujuan atau catatan tambahan..." rows="3" />
+                <flux:textarea wire:model="description" label="Keterangan"
+                    placeholder="Detail tujuan atau catatan tambahan..." rows="3" />
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
@@ -346,7 +386,8 @@ class extends Component {
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                <flux:button wire:click="destroy" variant="filled"
+                    class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
             </div>
         </div>
     </flux:modal>

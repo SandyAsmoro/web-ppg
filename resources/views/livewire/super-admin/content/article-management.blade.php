@@ -11,10 +11,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 
-new
-#[Layout('components.layouts.app')]
-#[Title('Manajemen Artikel & Berita')]
-class extends Component {
+new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] class extends Component {
     use WithPagination, WithFileUploads;
 
     // Form State
@@ -40,7 +37,10 @@ class extends Component {
         $this->published_at = now()->format('Y-m-d');
     }
 
-    public function updatedSearch() { $this->resetPage(); }
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
 
     #[Computed]
     public function existingCategories()
@@ -53,8 +53,7 @@ class extends Component {
     {
         return Article::query()
             ->when($this->search, function ($q) {
-                $q->where('title', 'like', '%' . $this->search . '%')
-                  ->orWhere('author', 'like', '%' . $this->search . '%');
+                $q->where('title', 'like', '%' . $this->search . '%')->orWhere('author', 'like', '%' . $this->search . '%');
             })
             ->when($this->filterCategory, function ($q) {
                 $q->where('category', $this->filterCategory);
@@ -125,14 +124,10 @@ class extends Component {
                 'image' => $imagePath,
                 'author' => Auth::user()->name ?? 'Admin',
                 'published_at' => $this->published_at,
-            ]
+            ],
         );
 
-        Flux::toast(
-            text: $this->editId ? 'Artikel berhasil diperbarui.' : 'Artikel baru berhasil diterbitkan.',
-            heading: 'Sukses',
-            variant: 'success'
-        );
+        Flux::toast(text: $this->editId ? 'Artikel berhasil diperbarui.' : 'Artikel baru berhasil diterbitkan.', heading: 'Sukses', variant: 'success');
 
         $this->modalOpen = false;
     }
@@ -164,17 +159,21 @@ class extends Component {
             <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Artikel</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">Kelola berita, opini, dan artikel kegiatan.</p>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tulis Artikel</flux:button>
+        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tulis Artikel
+        </flux:button>
     </div>
 
     {{-- Filter & Search --}}
-    <div class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul atau penulis..." class="w-full md:w-80" />
+    <div
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+            placeholder="Cari judul atau penulis..." class="w-full md:w-80" />
 
         <div class="w-full md:w-48">
-            <select wire:model.live="filterCategory" class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200">
+            <select wire:model.live="filterCategory"
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200">
                 <option value="">Semua Kategori</option>
-                @foreach($this->existingCategories as $cat)
+                @foreach ($this->existingCategories as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
                 @endforeach
             </select>
@@ -187,23 +186,38 @@ class extends Component {
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Artikel</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Kategori & Penulis</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Tanggal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi</th>
+                        {{-- [ADD] Header No --}}
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Artikel</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Kategori & Penulis</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Tanggal</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @foreach ($this->articles() as $article)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
+                                {{ $this->articles()->firstItem() + $loop->index }}
+                            </td>
+
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-4">
-                                    <div class="h-16 w-24 shrink-0 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-100">
-                                        <img src="{{ Storage::url($article->image) }}" class="w-full h-full object-cover">
+                                    <div
+                                        class="h-16 w-24 shrink-0 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-100">
+                                        <img src="{{ Storage::url($article->image) }}"
+                                            class="w-full h-full object-cover">
                                     </div>
                                     <div class="flex flex-col max-w-xs">
-                                        <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}</span>
-                                        <span class="text-xs text-zinc-500 line-clamp-1 mt-1">{{ $article->excerpt }}</span>
+                                        <span
+                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}</span>
+                                        <span
+                                            class="text-xs text-zinc-500 line-clamp-1 mt-1">{{ $article->excerpt }}</span>
                                     </div>
                                 </div>
                             </td>
@@ -218,8 +232,10 @@ class extends Component {
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $article->id }})" size="sm" icon="pencil-square" variant="ghost" />
-                                    <flux:button wire:click="confirmDelete({{ $article->id }})" size="sm" icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    <flux:button wire:click="edit({{ $article->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost" />
+                                    <flux:button wire:click="confirmDelete({{ $article->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
@@ -232,27 +248,37 @@ class extends Component {
     {{-- Card Mobile --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->articles() as $article)
-            <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="w-full h-40 bg-zinc-100 rounded-lg overflow-hidden">
-                     <img src="{{ Storage::url($article->image) }}" class="w-full h-full object-cover">
+            <div
+                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+                <div class="w-full h-40 bg-zinc-100 rounded-lg overflow-hidden relative"> {{-- [ADD] relative --}}
+
+                    <div
+                        class="absolute top-2 left-2 z-10 bg-white/90 dark:bg-black/60 text-zinc-800 dark:text-white text-xs font-bold px-2 py-1 rounded shadow-sm backdrop-blur-sm">
+                        #{{ $this->articles()->firstItem() + $loop->index }}
+                    </div>
+
+                    <img src="{{ Storage::url($article->image) }}" class="w-full h-full object-cover">
                 </div>
                 <div>
                     <div class="flex justify-between items-start mb-2">
                         <flux:badge size="sm" color="zinc">{{ $article->category }}</flux:badge>
                         <span class="text-xs text-zinc-500">{{ $article->published_at->format('d M Y') }}</span>
                     </div>
-                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}</h3>
+                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}
+                    </h3>
                 </div>
                 <div class="flex gap-2 mt-auto pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $article->id }})" class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
-                    <button wire:click="confirmDelete({{ $article->id }})" class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
+                    <button wire:click="edit({{ $article->id }})"
+                        class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
+                    <button wire:click="confirmDelete({{ $article->id }})"
+                        class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
                 </div>
             </div>
         @endforeach
     </div>
 
     {{-- Empty State --}}
-    @if($this->articles()->isEmpty())
+    @if ($this->articles()->isEmpty())
         <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
             <flux:icon.newspaper class="size-8 text-zinc-400 mx-auto mb-3" />
             <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada artikel</h3>
@@ -278,7 +304,8 @@ class extends Component {
             <div>
                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Gambar Sampul</label>
                 <div class="flex items-center gap-4">
-                    <div class="h-24 w-36 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200 flex items-center justify-center">
+                    <div
+                        class="h-24 w-36 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200 flex items-center justify-center">
                         @if ($image)
                             <img src="{{ $image->temporaryUrl() }}" class="h-full w-full object-cover">
                         @elseif ($existingImage)
@@ -288,26 +315,25 @@ class extends Component {
                         @endif
                     </div>
                     <div class="flex-1">
-                        <input type="file" wire:model="image" class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200" accept="image/*" />
+                        <input type="file" wire:model="image"
+                            class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200"
+                            accept="image/*" />
                         <p class="mt-1 text-xs text-zinc-500">Format: JPG, PNG, WEBP (Max 2MB).</p>
                     </div>
                 </div>
-                @error('image') <span class="text-red-500 text-xs mt-1">{{ $message }}</span> @enderror
+                @error('image')
+                    <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
+                @enderror
             </div>
 
             <flux:input wire:model="title" label="Judul Artikel" placeholder="Judul yang menarik..." required />
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <flux:input
-                        wire:model="category"
-                        label="Kategori"
-                        placeholder="Pilih atau ketik kategori..."
-                        list="category-list"
-                        required
-                    />
+                    <flux:input wire:model="category" label="Kategori" placeholder="Pilih atau ketik kategori..."
+                        list="category-list" required />
                     <datalist id="category-list">
-                        @foreach($this->existingCategories as $cat)
+                        @foreach ($this->existingCategories as $cat)
                             <option value="{{ $cat }}">
                         @endforeach
                     </datalist>
@@ -315,9 +341,11 @@ class extends Component {
                 <flux:input type="date" wire:model="published_at" label="Tanggal Terbit" required />
             </div>
 
-            <flux:textarea wire:model="content" label="Isi Artikel" placeholder="Tulis konten artikel di sini..." rows="10" required />
+            <flux:textarea wire:model="content" label="Isi Artikel" placeholder="Tulis konten artikel di sini..."
+                rows="10" required />
 
-            <flux:textarea wire:model="excerpt" label="Ringkasan (Opsional)" placeholder="Ringkasan singkat untuk tampilan kartu..." rows="2" />
+            <flux:textarea wire:model="excerpt" label="Ringkasan (Opsional)"
+                placeholder="Ringkasan singkat untuk tampilan kartu..." rows="2" />
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
                 <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
@@ -340,7 +368,8 @@ class extends Component {
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                <flux:button wire:click="destroy" variant="filled"
+                    class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
             </div>
         </div>
     </flux:modal>
