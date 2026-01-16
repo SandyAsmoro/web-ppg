@@ -218,6 +218,16 @@
                     </flux:navlist.group>
                 @endrole
 
+                {{-- 4. MENU KHUSUS PJP WILAYAH --}}
+                @role('pjp-wilayah')
+                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                        <flux:navlist.item icon="users" href="{{ route('pjp.generus.index') }}"
+                            :current="request()->routeIs('pjp.generus.*')">
+                            Data Generus
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+                @endrole
+
             </flux:navlist>
         </div>
 

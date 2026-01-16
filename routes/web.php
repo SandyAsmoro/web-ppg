@@ -139,10 +139,20 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
     });
 });
 
+/*
+|--------------------------------------------------------------------------
+| 5. ROLE: PJP WILAYAH
+|--------------------------------------------------------------------------
+| Route khusus PJP (Internal Read-Only & Form Filling).
+*/
+Route::middleware(['auth', 'role:pjp-wilayah'])->prefix('pjp')->group(function () {
+    // Halaman Manajemen Generus PJP
+    Volt::route('generus', 'pjp.generus-management')->name('pjp.generus.index');
+});
 
 /*
 |--------------------------------------------------------------------------
-| 5. UTILITY ROUTES
+| 6. UTILITY ROUTES
 |--------------------------------------------------------------------------
 | Route fungsional khusus.
 */

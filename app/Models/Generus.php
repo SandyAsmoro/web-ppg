@@ -18,6 +18,8 @@ class Generus extends Model
         'birth_date',
         'gender',
         'level',
+        'is_gun',
+        'is_tahfidz',
         'parent_name',
         'parent_phone',
         'location_id',
@@ -31,7 +33,9 @@ class Generus extends Model
     ];
 
     protected $casts = [
-        'birth_date' => 'date', // Agar otomatis jadi object Carbon
+        'birth_date' => 'date',
+        'is_gun' => 'boolean',
+        'is_tahfidz' => 'boolean',
     ];
 
     public function location()
