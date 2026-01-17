@@ -118,6 +118,15 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
 | Route khusus Pembina (Read Only).
 */
 Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function () {
+
+    // --- Internal Information (Read Only) ---
+    Route::prefix('internal')->group(function () {
+        Volt::route('/struktur', 'admin-bidang.profile.structure')->name('internal.structure');
+        Volt::route('/tugas', 'admin-bidang.profile.duties')->name('internal.duties');
+        Volt::route('/program', 'admin-bidang.profile.program')->name('internal.program');
+        Volt::route('/lokasi', 'admin-bidang.profile.location')->name('internal.location');
+    });
+    
     // Generus Management (Read Only)
     Volt::route('generus', 'pembina.generus.view-generus-management')->name('pembina.generus.index');
 });
@@ -133,10 +142,10 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
 
     // --- Internal Information (Read Only) ---
     Route::prefix('internal')->group(function () {
-        Volt::route('/struktur', 'admin-bidang.structure')->name('internal.structure');
-        Volt::route('/tugas', 'admin-bidang.duties')->name('internal.duties');
-        Volt::route('/program', 'admin-bidang.program')->name('internal.program');
-        Volt::route('/lokasi', 'admin-bidang.location')->name('internal.location');
+        Volt::route('/struktur', 'admin-bidang.profile.structure')->name('internal.structure');
+        Volt::route('/tugas', 'admin-bidang.profile.duties')->name('internal.duties');
+        Volt::route('/program', 'admin-bidang.profile.program')->name('internal.program');
+        Volt::route('/lokasi', 'admin-bidang.profile.location')->name('internal.location');
     });
 
     Volt::route('generus', 'admin-bidang.generus.view-generus-management')->name('admin-bidang.generus.index');

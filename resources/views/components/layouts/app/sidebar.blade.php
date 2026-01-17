@@ -164,16 +164,28 @@
 
                 {{-- 3. MENU KHUSUS PEMBINA --}}
                 @role('pembina')
-                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
-                        <flux:navlist.item icon="users" :href="route('pembina.generus.index')"
-                            :current="request()->routeIs('pembina.generus.*')" wire:navigate>
-                            Data Generus
+                    <flux:navlist.group heading="Profile Management" expandable class="mt-4">
+                        <flux:navlist.item icon="identification" :href="route('internal.structure')"
+                            :current="request()->routeIs('internal.structure')" wire:navigate>
+                            Struktur Pengurus
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="clipboard-document-list" :href="route('internal.duties')"
+                            :current="request()->routeIs('internal.duties')" wire:navigate>
+                            Tugas & Tanggung Jawab
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="briefcase" :href="route('internal.program')"
+                            :current="request()->routeIs('internal.program')" wire:navigate>
+                            Program Kerja
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="map" :href="route('internal.location')"
+                            :current="request()->routeIs('internal.location')" wire:navigate>
+                            Lokasi & Peta
                         </flux:navlist.item>
                     </flux:navlist.group>
-                @endrole
 
-                {{-- 4. MENU KHUSUS ADMIN BIDANG --}}
-                @role('admin-bidang')
                     <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         {{-- Agenda --}}
                         <flux:navlist.item icon="calendar-days" :href="route('agendas.index')"
@@ -197,6 +209,16 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
+                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                        <flux:navlist.item icon="users" :href="route('pembina.generus.index')"
+                            :current="request()->routeIs('pembina.generus.*')" wire:navigate>
+                            Data Generus
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+                @endrole
+
+                {{-- 4. MENU KHUSUS ADMIN BIDANG --}}
+                @role('admin-bidang')
                     <flux:navlist.group heading="Profile Management" expandable class="mt-4">
                         <flux:navlist.item icon="identification" :href="route('internal.structure')"
                             :current="request()->routeIs('internal.structure')" wire:navigate>
@@ -216,6 +238,29 @@
                         <flux:navlist.item icon="map" :href="route('internal.location')"
                             :current="request()->routeIs('internal.location')" wire:navigate>
                             Lokasi & Peta
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
+                    <flux:navlist.group heading="Content Management" expandable class="mt-4">
+                        {{-- Agenda --}}
+                        <flux:navlist.item icon="calendar-days" :href="route('agendas.index')"
+                            :current="request()->routeIs('agendas.*')" wire:navigate>
+                            Agenda
+                        </flux:navlist.item>
+
+                        {{-- Artikel --}}
+                        <flux:navlist.item icon="newspaper" :href="route('article-management.index')"
+                            :current="request()->routeIs('article-management.*')" wire:navigate>
+                            Artikel
+                        </flux:navlist.item>
+
+                        {{-- Download Area (Dengan Badge) --}}
+                        <flux:navlist.item icon="arrow-down-tray" :href="route('file-management.index')"
+                            :current="request()->routeIs('file-management.*')" wire:navigate>
+                            <div class="flex w-full items-center justify-between">
+                                <span>Download Area</span>
+                                <livewire:layout.download-badge />
+                            </div>
                         </flux:navlist.item>
                     </flux:navlist.group>
 
@@ -320,7 +365,8 @@
 
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
-                    <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle" class="w-full">
+                    <flux:menu.item as="button" type="submit" icon="arrow-right-start-on-rectangle"
+                        class="w-full">
                         Log Out
                     </flux:menu.item>
                 </form>

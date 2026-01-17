@@ -35,7 +35,7 @@ class UserFormIndex extends Component
             ->latest()
             ->paginate(9);
 
-        return view('livewire.admin-bidang.user-form-index', [
+        return view('livewire.admin-bidang.muslimun.user-form-index', [
             'forms' => $forms
         ]);
     }

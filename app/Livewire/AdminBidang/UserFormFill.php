@@ -123,6 +123,6 @@ class UserFormFill extends Component
 
     public function render()
     {
-        return view('livewire.admin-bidang.user-form-fill');
+        return view('livewire.admin-bidang.muslimun.user-form-fill');
     }
 }
