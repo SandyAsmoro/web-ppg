@@ -37,6 +37,8 @@ Volt::route('/galeri', 'view.gallery')->name('gallery');
 Volt::route('/activity', 'view.activity')->name('activity');
 Volt::route('/video', 'view.video')->name('video');
 Volt::route('/kelas', 'view.classes')->name('classes');
+Volt::route('/gun', 'view.gun')->name('gun');
+Volt::route('/tahfidz', 'view.tahfidz')->name('tahfidz');
 Volt::route('/download', 'view.download')->name('download');
 Volt::route('/berita', 'view.index')->name('news.index');
 Volt::route('/berita/{slug}', 'view.show')->name('news.show');
@@ -109,10 +111,20 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
     Volt::route('muslimun/data', 'super-admin.muslimun.muslimun-data')->name('muslimun-data.index');
 });
 
+/*
+|--------------------------------------------------------------------------
+| 4. ROLE: PEMBINA
+|--------------------------------------------------------------------------
+| Route khusus Pembina (Read Only).
+*/
+Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function () {
+    // Generus Management (Read Only)
+    Volt::route('generus', 'pembina.generus.view-generus-management')->name('pembina.generus.index');
+});
 
 /*
 |--------------------------------------------------------------------------
-| 4. ROLE: ADMIN BIDANG
+| 5. ROLE: ADMIN BIDANG
 |--------------------------------------------------------------------------
 | Route khusus Admin Bidang (Internal Read-Only & Form Filling).
 */
@@ -126,6 +138,8 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
         Volt::route('/program', 'admin-bidang.program')->name('internal.program');
         Volt::route('/lokasi', 'admin-bidang.location')->name('internal.location');
     });
+
+    Volt::route('generus', 'admin-bidang.generus.view-generus-management')->name('admin-bidang.generus.index');
 
     // --- Muslimun Form Filling ---
     Route::prefix('muslimun')->group(function () {
@@ -141,18 +155,18 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
 
 /*
 |--------------------------------------------------------------------------
-| 5. ROLE: PJP WILAYAH
+| 6. ROLE: PJP WILAYAH
 |--------------------------------------------------------------------------
 | Route khusus PJP (Internal Read-Only & Form Filling).
 */
 Route::middleware(['auth', 'role:pjp-wilayah'])->prefix('pjp')->group(function () {
     // Halaman Manajemen Generus PJP
-    Volt::route('generus', 'pjp.generus-management')->name('pjp.generus.index');
+    Volt::route('generus', 'pjp.generus.generus-management')->name('pjp.generus.index');
 });
 
 /*
 |--------------------------------------------------------------------------
-| 6. UTILITY ROUTES
+| 7. UTILITY ROUTES
 |--------------------------------------------------------------------------
 | Route fungsional khusus.
 */

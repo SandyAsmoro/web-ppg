@@ -162,7 +162,17 @@
                     </flux:navlist.group>
                 @endrole
 
-                {{-- 3. MENU KHUSUS ADMIN BIDANG --}}
+                {{-- 3. MENU KHUSUS PEMBINA --}}
+                @role('pembina')
+                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                        <flux:navlist.item icon="users" :href="route('pembina.generus.index')"
+                            :current="request()->routeIs('pembina.generus.*')" wire:navigate>
+                            Data Generus
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+                @endrole
+
+                {{-- 4. MENU KHUSUS ADMIN BIDANG --}}
                 @role('admin-bidang')
                     <flux:navlist.group heading="Content Management" expandable class="mt-4">
                         {{-- Agenda --}}
@@ -209,6 +219,13 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
+                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                        <flux:navlist.item icon="users" :href="route('admin-bidang.generus.index')"
+                            :current="request()->routeIs('admin-bidang.generus.*')" wire:navigate>
+                            Data Generus
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
                         <flux:navlist.item icon="document-text" :href="route('muslimun-user.index')"
                             :current="request()->routeIs('muslimun-user.*') || request()->routeIs('muslimun-fill.*')"
@@ -218,7 +235,7 @@
                     </flux:navlist.group>
                 @endrole
 
-                {{-- 4. MENU KHUSUS PJP WILAYAH --}}
+                {{-- 5. MENU KHUSUS PJP WILAYAH --}}
                 @role('pjp-wilayah')
                     <flux:navlist.group heading="Generus Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" href="{{ route('pjp.generus.index') }}"

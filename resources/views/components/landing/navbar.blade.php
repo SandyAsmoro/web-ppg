@@ -170,12 +170,12 @@
                         class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
                         Data Generus
                     </a>
-                    <a href="{{ route('classes') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                    <a href="{{ route('gun') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('gun') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
                         Generus Unggulan
                     </a>
-                    <a href="{{ route('classes') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('classes') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
+                    <a href="{{ route('tahfidz') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('tahfidz') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
                         Generus Tahfidz
                     </a>
                 </div>

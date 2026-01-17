@@ -180,6 +180,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                             <option value="Pra-Remaja">Pra-Remaja</option>
                             <option value="Remaja">Remaja</option>
                             <option value="Pra-Nikah">Pra-Nikah</option>
+                            <option value="Mahasiswa">Mahasiswa</option>
                         </select>
                     </div>
                 </div>
