@@ -72,7 +72,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
         // Jika PJP Desa: Ambil semua kelompok dalam satu desa yang sama
         if ($user->pjp_level === 'desa') {
-            $userVillage = $user->location->village ?? null;
+            // [PERBAIKAN] Ambil nama desa dari scope_bidang, bukan location->village
+            $userVillage = $user->scope_bidang;
+
             return Location::where('village', $userVillage)->orderBy('name')->get();
         }
 
@@ -88,12 +90,23 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         return Generus::query()
             ->with('location')
             ->where(function ($query) use ($user) {
+                // 1. Jika Super Admin / Pembina / Admin Bidang (Bisa lihat semua atau difilter lain)
+                // (Tambahkan logika ini jika role selain PJP juga mengakses halaman ini)
+                if ($user->hasRole(['super-admin', 'admin-bidang', 'pembina'])) {
+                    // Biarkan lolos (atau sesuaikan filter jika perlu)
+                    return;
+                }
+
+                // 2. Logika PJP Wilayah
                 if ($user->pjp_level === 'desa') {
-                    $userVillage = $user->location->village ?? '';
+                    // [PERBAIKAN] Gunakan scope_bidang sebagai kunci Desa
+                    $userVillage = $user->scope_bidang;
+
                     $query->whereHas('location', function ($q) use ($userVillage) {
                         $q->where('village', $userVillage);
                     });
                 } else {
+                    // PJP Kelompok
                     $query->where('location_id', $user->location_id);
                 }
             })
@@ -272,9 +285,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
                 Mengelola data generus untuk
                 @if (Auth::user()->pjp_level === 'desa')
-                    Desa <span class="font-bold text-primary">{{ Auth::user()->location->village ?? '-' }}</span>
-                @else
+                    {{-- PJP Desa: Ambil dari scope_bidang --}}
+                    Desa <span class="font-bold text-primary">{{ Auth::user()->scope_bidang ?? '-' }}</span>
+                @elseif (Auth::user()->location)
+                    {{-- PJP Kelompok: Ambil dari relasi location --}}
                     Kelompok <span class="font-bold text-primary">{{ Auth::user()->location->name ?? '-' }}</span>
+                @else
+                    {{-- Fallback untuk Super Admin / Admin Bidang --}}
+                    Seluruh Wilayah
                 @endif
             </p>
         </div>
@@ -307,14 +325,21 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
                         {{-- KOLOM NOMOR --}}
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">No</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                            No</th>
 
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama Lengkap</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Jenjang & Gender</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lahir</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Orang Tua & Kontak</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lokasi</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
+                            Lengkap</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Jenjang & Gender</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lahir
+                        </th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Orang
+                            Tua & Kontak</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Lokasi</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
@@ -329,16 +354,19 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                 <div class="flex items-center gap-3">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                                         @if ($item->photo)
-                                            <img class="h-full w-full object-cover" src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}">
+                                            <img class="h-full w-full object-cover"
+                                                src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}">
                                         @else
-                                            <div class="flex h-full w-full items-center justify-center bg-zinc-200 text-zinc-400">
+                                            <div
+                                                class="flex h-full w-full items-center justify-center bg-zinc-200 text-zinc-400">
                                                 <flux:icon.user class="size-5" />
                                             </div>
                                         @endif
                                     </div>
                                     <div class="flex flex-col">
-                                        <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
-                                        @if($item->level === 'Mahasiswa' && $item->university)
+                                        <span
+                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
+                                        @if ($item->level === 'Mahasiswa' && $item->university)
                                             <span class="text-[10px] text-zinc-500">{{ $item->university }}</span>
                                         @endif
                                     </div>
@@ -351,10 +379,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                         <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                                         {{-- Added Badges for Table --}}
                                         @if ($item->is_gun)
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">GUN</span>
+                                            <span
+                                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">GUN</span>
                                         @endif
                                         @if ($item->is_tahfidz)
-                                            <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Tahfidz</span>
+                                            <span
+                                                class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">Tahfidz</span>
                                         @endif
                                     </div>
                                 </div>
@@ -368,22 +398,27 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $item->parent_name }}</div>
+                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                    {{ $item->parent_name }}</div>
                                 <div class="text-xs text-zinc-500">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
-                                @if($item->whatsapp)
+                                @if ($item->whatsapp)
                                     <div class="text-xs text-primary">WA Anak: {{ $item->whatsapp }}</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <span class="text-sm text-zinc-600 dark:text-zinc-400">{{ $item->location->name ?? '-' }}</span>
+                                <span
+                                    class="text-sm text-zinc-600 dark:text-zinc-400">{{ $item->location->name ?? '-' }}</span>
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
                                     {{-- BUTTON VIEW --}}
-                                    <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye" variant="ghost" title="Lihat Detail" />
+                                    <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye"
+                                        variant="ghost" title="Lihat Detail" />
 
-                                    <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square" variant="ghost" />
-                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    <flux:button wire:click="edit({{ $item->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost" />
+                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
@@ -402,10 +437,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         </div>
     </div>
 
-{{-- CARD MOBILE --}}
+    {{-- CARD MOBILE --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->generus() as $item)
-            <div class="relative flex flex-col gap-4 p-5 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
+            <div
+                class="relative flex flex-col gap-4 p-5 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
 
                 {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
@@ -420,9 +456,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             @endif
                         </div>
                         <div>
-                            <div class="font-bold text-zinc-900 line-clamp-1 dark:text-zinc-100">{{ $item->name }}</div>
+                            <div class="font-bold text-zinc-900 line-clamp-1 dark:text-zinc-100">{{ $item->name }}
+                            </div>
                             <div class="flex items-center gap-2 mt-1">
-                                <span class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
+                                <span
+                                    class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                     {{ $item->level }}
                                 </span>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
@@ -437,13 +475,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 {{-- Badges Status Khusus --}}
                 @if ($item->is_gun || $item->is_tahfidz)
                     <div class="flex flex-wrap gap-2">
-                         @if ($item->is_gun)
-                            <div class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-amber-50 text-amber-700 border border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800">
+                        @if ($item->is_gun)
+                            <div
+                                class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-amber-50 text-amber-700 border border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800">
                                 <flux:icon.star class="size-3" variant="solid" /> GUN
                             </div>
                         @endif
                         @if ($item->is_tahfidz)
-                            <div class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800">
+                            <div
+                                class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800">
                                 <flux:icon.book-open class="size-3" variant="solid" /> Tahfidz
                             </div>
                         @endif
@@ -475,27 +515,30 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                     </div>
 
                     <div class="col-span-2">
-                         <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Orang Tua & Kontak</div>
-                         <div class="flex items-start justify-between">
+                        <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Orang Tua & Kontak</div>
+                        <div class="flex items-start justify-between">
                             <div>
-                                <div class="font-medium text-zinc-700 dark:text-zinc-300">{{ $item->parent_name }}</div>
+                                <div class="font-medium text-zinc-700 dark:text-zinc-300">{{ $item->parent_name }}
+                                </div>
                                 <div class="text-xs text-zinc-500 flex items-center gap-1">
                                     <flux:icon.phone class="size-3" /> {{ $item->parent_phone ?? '-' }}
                                 </div>
                             </div>
-                            @if($item->whatsapp)
+                            @if ($item->whatsapp)
                                 <div class="text-right">
                                     <div class="text-[10px] text-zinc-400">Generus</div>
-                                    <div class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
+                                    <div
+                                        class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
                                         {{ $item->whatsapp }} <flux:icon.chat-bubble-left-ellipsis class="size-3" />
                                     </div>
                                 </div>
                             @endif
-                         </div>
+                        </div>
                     </div>
 
-                    @if($item->level === 'Mahasiswa' && $item->university)
-                        <div class="col-span-2 p-3 mt-1 rounded-lg bg-zinc-50 border border-zinc-100 dark:bg-zinc-800/50 dark:border-zinc-700/50">
+                    @if ($item->level === 'Mahasiswa' && $item->university)
+                        <div
+                            class="col-span-2 p-3 mt-1 rounded-lg bg-zinc-50 border border-zinc-100 dark:bg-zinc-800/50 dark:border-zinc-700/50">
                             <div class="flex items-center gap-2 mb-2">
                                 <flux:icon.academic-cap class="size-4 text-zinc-400" />
                                 <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300">Data Akademik</span>
@@ -503,11 +546,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             <div class="grid grid-cols-2 gap-2">
                                 <div>
                                     <div class="text-[10px] text-zinc-400">Kampus</div>
-                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">{{ $item->university }}</div>
+                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
+                                        {{ $item->university }}</div>
                                 </div>
                                 <div>
                                     <div class="text-[10px] text-zinc-400">Jurusan</div>
-                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">{{ $item->major }}</div>
+                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
+                                        {{ $item->major }}</div>
                                 </div>
                             </div>
                         </div>
