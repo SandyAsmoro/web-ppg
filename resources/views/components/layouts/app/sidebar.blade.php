@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+{{-- <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark"> --}}
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
@@ -56,7 +57,13 @@
         {{-- ===== MENU SCROLLABLE ===== --}}
         <div class="flex-1 overflow-y-auto no-scrollbar px-2">
 
-            <flux:navlist variant="outline">
+            <flux:navlist variant="outline"
+                class="
+                    [&_[data-current]]:!bg-zinc-100
+                    dark:[&_[data-current]]:!bg-zinc-800
+                    [&_[data-current]]:!text-zinc-500
+                    dark:[&_[data-current]]:!text-zinc-400
+                ">
 
                 {{-- 1. MENU UNIVERSAL (SEMUA ROLE) --}}
                 <flux:navlist.group heading="Platform">
