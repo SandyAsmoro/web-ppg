@@ -10,76 +10,82 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+use Maatwebsite\Excel\Facades\Excel; // [TAMBAHAN]
+use App\Exports\MuslimunFormExport;  // [TAMBAHAN
+
 #[Layout('components.layouts.app')]
 #[Title('Manajemen Form Muslimun')]
 class FormManagement extends Component
 {
     use WithPagination;
 
-    // Properties untuk Modal Create/Edit Form
     public $modalOpen = false;
 
     public $isEdit = false;
 
     public $formId;
 
-    // Form Header Properties
     public $title;
 
     public $description;
 
-    // Dynamic Questions Array
-    // Structure: [['text' => '', 'type' => 'text', 'options' => '']]
     public $questions = [];
 
-    // ==========================================
-    // PROPERTIES BARU UNTUK ASSIGNMENT (PENUGASAN)
-    // ==========================================
+    // Assignment Properties
     public $assignModalOpen = false;
 
     public $assignFormId;
 
     public $assignFormTitle;
 
-    public $availableUsers = []; // Daftar user role 'admin-bidang'
+    public $availableUsers = [];
 
-    public $selectedUserIds = []; // ID user yang dipilih
+    public $selectedUserIds = [];
+
+    public $deleteModalOpen = false;
+
+    public $deleteId = null;
+
+    // [MODIFIKASI 1] DAFTAR KELOMPOK (FIXED)
+    private $fixedGroups = [
+        'Brojoguno', 'Bandar Anyar', 'Bandar Lor', 'Wakhid Hasyim', 'Ploso', 'Maesan',
+        'Muning', 'Pulosari', 'Campurejo Barat', 'Campurejo Timur', 'Bujel', 'Mrican',
+        'Templek', 'Banyakan', 'Bagol 1', 'Bagol 2', 'Combre', 'Pojok Timur',
+        'Pojok Barat', 'Pojok Utara', 'Pojok Raya', 'Bedrek', 'Pilangbango',
+        'Sarasehan', 'Gambyok', 'Sagi',
+    ];
 
     public function mount()
     {
-        // Inisialisasi satu pertanyaan kosong saat load (opsional)
+        $this->resetFormState();
+    }
+
+    // [MODIFIKASI 2] Helper untuk mereset form ke kondisi awal dengan pertanyaan wajib
+    private function resetFormState()
+    {
         $this->questions = [
-            ['id' => null, 'text' => '', 'type' => 'text', 'options' => ''],
+            [
+                'id' => null,
+                'text' => 'Kelompok yang diterobos',
+                'type' => 'select', // Tipe baru: Select
+                'options' => implode(', ', $this->fixedGroups), // Gabungkan array jadi string
+                'is_fixed' => true, // Flag untuk menandai ini pertanyaan paten
+            ],
         ];
     }
 
     public function cancel()
     {
-        // Tutup semua modal
         $this->modalOpen = false;
         $this->assignModalOpen = false;
 
-        // Reset semua properti agar bersih saat dibuka kembali
         $this->reset([
-            'title',
-            'description',
-            'formId',
-            'isEdit',
-            'assignFormId',
-            'assignFormTitle',
-            'availableUsers',
-            'selectedUserIds',
+            'title', 'description', 'formId', 'isEdit',
+            'assignFormId', 'assignFormTitle', 'availableUsers', 'selectedUserIds',
         ]);
 
-        // Reset pertanyaan ke default (1 pertanyaan kosong)
-        $this->questions = [
-            ['text' => '', 'type' => 'text', 'options' => ''],
-        ];
+        $this->resetFormState();
     }
-
-    // ==========================================
-    // LOGIKA BUILDER FORM (EXISTING)
-    // ==========================================
 
     public function addQuestion()
     {
@@ -88,16 +94,18 @@ class FormManagement extends Component
 
     public function removeQuestion($index)
     {
+        // [MODIFIKASI 3] Mencegah penghapusan pertanyaan pertama (Index 0)
+        if ($index === 0) {
+            return;
+        }
         unset($this->questions[$index]);
-        $this->questions = array_values($this->questions); // Re-index array
+        $this->questions = array_values($this->questions);
     }
 
     public function create()
     {
-        $this->reset(['title', 'description', 'formId', 'isEdit', 'questions']);
-        $this->questions = [
-            ['text' => '', 'type' => 'text', 'options' => ''],
-        ];
+        $this->reset(['title', 'description', 'formId', 'isEdit']);
+        $this->resetFormState(); // Pastikan pertanyaan paten muncul saat buat baru
         $this->modalOpen = true;
     }
 
@@ -110,15 +118,27 @@ class FormManagement extends Component
         $this->title = $form->title;
         $this->description = $form->description;
 
-        // Load existing questions
         $this->questions = [];
-        foreach ($form->questions as $q) {
+        foreach ($form->questions as $index => $q) {
             $this->questions[] = [
-                'id' => $q->id, // PENTING: Simpan ID lama
+                'id' => $q->id,
                 'text' => $q->question_text,
                 'type' => $q->question_type,
                 'options' => $q->options ? implode(', ', $q->options) : '',
+                // Anggap pertanyaan pertama di DB selalu fixed jika teksnya sesuai
+                'is_fixed' => ($index === 0 && $q->question_text === 'Kelompok yang diterobos'),
             ];
+        }
+
+        // Fallback: Jika form lama tidak punya pertanyaan ini, inject di awal
+        if (empty($this->questions) || $this->questions[0]['text'] !== 'Kelompok yang diterobos') {
+            array_unshift($this->questions, [
+                'id' => null,
+                'text' => 'Kelompok yang diterobos',
+                'type' => 'select',
+                'options' => implode(', ', $this->fixedGroups),
+                'is_fixed' => true,
+            ]);
         }
 
         $this->modalOpen = true;
@@ -126,34 +146,20 @@ class FormManagement extends Component
 
     public function store()
     {
+        // [MODIFIKASI 4] Tambahkan 'select' ke validasi
         $this->validate([
             'title' => 'required|string|max:255',
             'questions.*.text' => 'required|string',
-            'questions.*.type' => 'required|in:text,textarea,radio,checkbox',
+            'questions.*.type' => 'required|in:text,textarea,radio,checkbox,select',
         ]);
 
-        // 1. Simpan Header Form
         $form = MuslimunForm::create([
             'title' => $this->title,
             'description' => $this->description,
             'status' => 'draft',
         ]);
 
-        // 2. Simpan Pertanyaan
-        foreach ($this->questions as $index => $q) {
-            $optionsArray = null;
-            if (in_array($q['type'], ['radio', 'checkbox']) && ! empty($q['options'])) {
-                $optionsArray = array_map('trim', explode(',', $q['options']));
-            }
-
-            MuslimunQuestion::create([
-                'muslimun_form_id' => $form->id,
-                'question_text' => $q['text'],
-                'question_type' => $q['type'],
-                'options' => $optionsArray,
-                'order' => $index + 1,
-            ]);
-        }
+        $this->saveQuestions($form);
 
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Form berhasil dibuat.');
         $this->modalOpen = false;
@@ -164,6 +170,7 @@ class FormManagement extends Component
         $this->validate([
             'title' => 'required',
             'questions.*.text' => 'required',
+            'questions.*.type' => 'required|in:text,textarea,radio,checkbox,select',
         ]);
 
         $form = MuslimunForm::findOrFail($this->formId);
@@ -172,26 +179,26 @@ class FormManagement extends Component
             'description' => $this->description,
         ]);
 
-        // 1. Kumpulkan ID pertanyaan yang masih ada di form (yang tidak dihapus user)
-        $existingQuestionIds = collect($this->questions)
-            ->pluck('id')
-            ->filter() // Ambil yang tidak null
-            ->toArray();
-
-        // 2. Hapus pertanyaan di database yang TIDAK ada di list UI (artinya dihapus oleh user saat edit)
-        // Ini aman karena kita hanya menghapus pertanyaan yang memang dibuang user.
+        $existingQuestionIds = collect($this->questions)->pluck('id')->filter()->toArray();
         $form->questions()->whereNotIn('id', $existingQuestionIds)->delete();
 
-        // 3. Loop untuk Update atau Create
+        $this->saveQuestions($form);
+
+        $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Form berhasil diperbarui.');
+        $this->modalOpen = false;
+    }
+
+    private function saveQuestions($form)
+    {
         foreach ($this->questions as $index => $q) {
             $optionsArray = null;
-            if (in_array($q['type'], ['radio', 'checkbox']) && ! empty($q['options'])) {
+            // Proses opsi jika tipe radio, checkbox, atau select
+            if (in_array($q['type'], ['radio', 'checkbox', 'select']) && ! empty($q['options'])) {
                 $optionsArray = array_map('trim', explode(',', $q['options']));
             }
 
-            // Gunakan updateOrCreate berdasarkan ID
             MuslimunQuestion::updateOrCreate(
-                ['id' => $q['id']], // Jika ID ada, update. Jika null, create baru.
+                ['id' => $q['id'] ?? null],
                 [
                     'muslimun_form_id' => $form->id,
                     'question_text' => $q['text'],
@@ -201,61 +208,56 @@ class FormManagement extends Component
                 ]
             );
         }
-
-        $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Form berhasil diperbarui.');
-        $this->modalOpen = false;
     }
 
-    public function delete($id)
+    public function confirmDelete($id)
     {
-        MuslimunForm::findOrFail($id)->delete();
+        $this->deleteId = $id;
+        $this->deleteModalOpen = true;
+    }
+
+    public function destroy()
+    {
+        // Pastikan menggunakan Model MuslimunForm
+        MuslimunForm::findOrFail($this->deleteId)->delete();
+
+        $this->deleteModalOpen = false;
         $this->dispatch('notify', type: 'success', title: 'Terhapus', message: 'Form berhasil dihapus.');
     }
-
-    // ==========================================
-    // LOGIKA BARU: ASSIGNMENT KE ANGGOTA BIDANG
-    // ==========================================
 
     public function openAssignment($id)
     {
         $this->assignFormId = $id;
-
-        // Eager load assignedUsers untuk performa
         $form = MuslimunForm::with('assignedUsers')->findOrFail($id);
-
         $this->assignFormTitle = $form->title;
-
-        // Ambil User yang memiliki role 'admin-bidang' (sesuai sidebar.blade.php)
-        // Pastikan Spatie Permission terinstall dengan benar
         $this->availableUsers = User::role('admin-bidang')->orderBy('name')->get();
-
-        // Ambil ID user yang sudah ter-assign sebelumnya dan convert ke string (untuk wire:model checkbox)
         $this->selectedUserIds = $form->assignedUsers->pluck('id')->map(fn ($id) => (string) $id)->toArray();
-
         $this->assignModalOpen = true;
     }
 
     public function saveAssignment()
     {
         $form = MuslimunForm::findOrFail($this->assignFormId);
-
-        // Sync data pivot: Hapus yang lama, masukkan yang baru terpilih
-        // assignedUsers() harus didefinisikan di Model MuslimunForm (belongsToMany)
         $form->assignedUsers()->sync($this->selectedUserIds);
-
-        // Logika tambahan: Jika ada user yang ditugaskan, ubah status ke 'published', jika kosong kembalikan ke 'draft'
-        // (Bisa disesuaikan dengan kebutuhan Anda)
         $status = count($this->selectedUserIds) > 0 ? 'published' : 'draft';
         $form->update(['status' => $status]);
-
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Penugasan form diperbarui.');
         $this->assignModalOpen = false;
+    }
+
+    public function export($id)
+    {
+        $form = MuslimunForm::findOrFail($id);
+
+        // Nama file: Judul-Form_Tanggal.xlsx
+        $fileName = str($form->title)->slug() . '_' . date('Y-m-d') . '.xlsx';
+
+        return Excel::download(new MuslimunFormExport($id), $fileName);
     }
 
     public function render()
     {
         return view('livewire.super-admin.muslimun.form-management', [
-            // Eager load assignedUsers untuk ditampilkan di tabel (hindari N+1 query)
             'forms' => MuslimunForm::with('assignedUsers')->latest()->paginate(10),
         ]);
     }

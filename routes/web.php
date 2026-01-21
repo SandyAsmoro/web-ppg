@@ -126,9 +126,13 @@ Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function (
         Volt::route('/program', 'admin-bidang.profile.program')->name('internal.program');
         Volt::route('/lokasi', 'admin-bidang.profile.location')->name('internal.location');
     });
-    
+
     // Generus Management (Read Only)
     Volt::route('generus', 'pembina.generus.view-generus-management')->name('pembina.generus.index');
+
+    // Data Muslimun (Form Responses)
+    Route::get('/muslimun-data', \App\Livewire\Pembina\MuslimunData::class)
+        ->name('pembina.muslimun.index');
 });
 
 /*

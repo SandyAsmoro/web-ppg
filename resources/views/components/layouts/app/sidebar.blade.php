@@ -215,6 +215,13 @@
                             Data Generus
                         </flux:navlist.item>
                     </flux:navlist.group>
+
+                    <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
+                        <flux:navlist.item icon="document-text" :href="route('pembina.muslimun.index')"
+                            :current="request()->routeIs('pembina.muslimun.*')" wire:navigate>
+                            Data Muslimun
+                        </flux:navlist.item>
+                    </flux:navlist.group>
                 @endrole
 
                 {{-- 4. MENU KHUSUS ADMIN BIDANG --}}
