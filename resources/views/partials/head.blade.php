@@ -137,18 +137,10 @@
 {{-- Script untuk Inisialisasi Dark/Light Mode dari Flux UI --}}
 <script>
     (function() {
-        // Ambil settingan dari Flux (biasanya disimpan dengan key 'flux-appearance')
-        let appearance = localStorage.getItem('flux-appearance');
-
-        // Jika tidak ada settingan, default ke 'system'
-        if (!appearance) {
-            appearance = 'system';
-        }
-
-        // Cek apakah harus mengaktifkan dark mode
+        // Ambil settingan dari localStorage key 'theme' (bukan 'flux-appearance')
+        let theme = localStorage.getItem('theme') || 'system';
         const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-
-        if (appearance === 'dark' || (appearance === 'system' && systemDark)) {
+        if (theme === 'dark' || (theme === 'system' && systemDark)) {
             document.documentElement.classList.add('dark');
         } else {
             document.documentElement.classList.remove('dark');
