@@ -1,33 +1,38 @@
 <?php
 
+use App\Http\Middleware\BlockGuestUser;
+use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
+use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
+use App\Livewire\Content\AgendaManagement;
+use App\Livewire\Content\GalleryManagement;
+// Models
+use App\Livewire\Roles\PermissionManagement;
+// Import Livewire Class Components
+use App\Livewire\Roles\RoleManagement;
+use App\Livewire\Users\UserManagement;
+use App\Models\Document;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
+// Livewire Components (Non-Volt)
 use Illuminate\Support\Str;
 use Laravel\Fortify\Features;
 use Livewire\Volt\Volt;
-
-// Models
-use App\Models\Document;
-
-// Import Livewire Class Components
-use App\Livewire\Users\UserManagement;
-use App\Livewire\Roles\RoleManagement;
-use App\Livewire\Roles\PermissionManagement;
-use App\Livewire\Content\AgendaManagement;
-use App\Livewire\Content\GalleryManagement;
-
-// Livewire Components (Non-Volt)
-use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
-use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 
 /*
 |--------------------------------------------------------------------------
 | 1. PUBLIC ROUTES (LANDING PAGE)
 |--------------------------------------------------------------------------
-| Route yang dapat diakses oleh siapa saja (Guest).
 */
 
-Volt::route('/', 'view.home')->name('home');
+// PERUBAHAN 1: Redirect Root (/) ke Login
+Route::get('/', function () {
+    return redirect()->route('login');
+});
+
+// PERUBAHAN 2: Landing Page dipindah ke '/home'
+Volt::route('/home', 'view.home')->name('home');
+
+// Route halaman publik lainnya
 Volt::route('/tentang', 'view.about')->name('about');
 Volt::route('/lokasi', 'view.location')->name('location');
 Volt::route('/struktur', 'view.structure')->name('structure');
@@ -43,42 +48,47 @@ Volt::route('/download', 'view.download')->name('download');
 Volt::route('/berita', 'view.index')->name('news.index');
 Volt::route('/berita/{slug}', 'view.show')->name('news.show');
 
-
 /*
 |--------------------------------------------------------------------------
 | 2. AUTHENTICATED COMMON ROUTES
 |--------------------------------------------------------------------------
-| Route untuk user yang sudah login (Semua Role).
 */
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    // Dashboard Utama
-    Route::view('dashboard', 'dashboard')->name('dashboard');
 
-    // User Settings & Profile
-    Route::prefix('settings')->group(function () {
-        Route::redirect('/', 'settings/profile');
-        Volt::route('profile', 'settings.profile')->name('profile.edit');
-        Volt::route('password', 'settings.password')->name('user-password.edit');
-        Volt::route('appearance', 'settings.appearance')->name('appearance.edit');
+    /**
+     * PERBAIKAN: Gunakan Class Middleware, bukan Closure.
+     */
+    Route::middleware(BlockGuestUser::class)->group(function () {
 
-        // Two Factor Auth
-        Volt::route('two-factor', 'settings.two-factor')
-            ->middleware(when(
-                Features::canManageTwoFactorAuthentication() && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
-                ['password.confirm'],
-                []
-            ))
-            ->name('two-factor.show');
+        // 1. Dashboard Utama
+        Route::view('dashboard', 'dashboard')->name('dashboard');
+
+        // 2. User Settings & Profile
+        Route::prefix('settings')->group(function () {
+            Route::redirect('/', 'settings/profile');
+            Volt::route('profile', 'settings.profile')->name('profile.edit');
+            Volt::route('password', 'settings.password')->name('user-password.edit');
+            Volt::route('appearance', 'settings.appearance')->name('appearance.edit');
+
+            // Two Factor Auth
+            Volt::route('two-factor', 'settings.two-factor')
+                ->middleware(when(
+                    Features::canManageTwoFactorAuthentication() && Features::optionEnabled(Features::twoFactorAuthentication(), 'confirmPassword'),
+                    ['password.confirm'],
+                    []
+                ))
+                ->name('two-factor.show');
+        });
+
     });
-});
 
+});
 
 /*
 |--------------------------------------------------------------------------
 | 3. ROLE: SUPER ADMIN
 |--------------------------------------------------------------------------
-| Route khusus untuk Super Admin (Manajemen Pusat).
 */
 
 Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function () {
@@ -92,7 +102,6 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
     Route::get('/agendas', AgendaManagement::class)->name('agendas.index');
     Volt::route('artikel', 'super-admin.content.article-management')->name('article-management.index');
     Route::get('/gallery-management', GalleryManagement::class)->name('gallery-management.index');
-    // Volt::route('galeri', 'super-admin.content.gallery-management')->name('gallery-management.index');
     Volt::route('files', 'super-admin.content.file-management')->name('file-management.index');
     Volt::route('video-kegiatan', 'super-admin.content.activity-management')->name('activity-management.index');
     Volt::route('video-tutorial', 'super-admin.content.video-management')->name('video-management.index');
@@ -115,7 +124,6 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
 |--------------------------------------------------------------------------
 | 4. ROLE: PEMBINA
 |--------------------------------------------------------------------------
-| Route khusus Pembina (Read Only).
 */
 Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function () {
 
@@ -139,7 +147,6 @@ Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function (
 |--------------------------------------------------------------------------
 | 5. ROLE: ADMIN BIDANG
 |--------------------------------------------------------------------------
-| Route khusus Admin Bidang (Internal Read-Only & Form Filling).
 */
 
 Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
@@ -170,7 +177,6 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
 |--------------------------------------------------------------------------
 | 6. ROLE: PJP WILAYAH
 |--------------------------------------------------------------------------
-| Route khusus PJP (Internal Read-Only & Form Filling).
 */
 Route::middleware(['auth', 'role:pjp-wilayah'])->prefix('pjp')->group(function () {
     // Halaman Manajemen Generus PJP
@@ -181,20 +187,17 @@ Route::middleware(['auth', 'role:pjp-wilayah'])->prefix('pjp')->group(function (
 |--------------------------------------------------------------------------
 | 7. UTILITY ROUTES
 |--------------------------------------------------------------------------
-| Route fungsional khusus.
 */
 
 // Custom File Download Logic (Security & Renaming)
 Route::get('/download-file/{id}', function ($id) {
     $document = Document::findOrFail($id);
 
-    // Security Check
-    if ($document->status !== 'published' && !auth()->check()) {
+    if ($document->status !== 'published' && ! auth()->check()) {
         abort(404);
     }
 
-    // Generate safe filename: "Judul-Dokumen.pdf"
-    $filename = Str::slug($document->title) . '.' . $document->file_type;
+    $filename = Str::slug($document->title).'.'.$document->file_type;
 
     return Storage::disk('public')->download($document->file_path, $filename);
-})->name('download.file'); // Beri nama route agar bisa dipanggil via route()
+})->name('download.file');

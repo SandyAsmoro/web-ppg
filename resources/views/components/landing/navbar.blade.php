@@ -1,23 +1,18 @@
 <nav x-data="{
     open: false,
     scrolled: false
-}" @scroll.window="scrolled = (window.pageYOffset > 20)" {{-- Navbar Desktop: Tetap menggunakan Primary karena teks putih --}}
+}" @scroll.window="scrolled = (window.pageYOffset > 20)"
     :class="scrolled ? 'bg-zinc-600 border-b border-white/10 shadow-lg' : 'bg-transparent border-transparent'"
     class="fixed w-full z-50 top-0 start-0 transition-all duration-300 ease-in-out">
 
-    {{-- 1. Tambahkan Style Custom untuk Hide Scrollbar --}}
     <style>
-        /* Hide scrollbar for Chrome, Safari and Opera */
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
 
-        /* Hide scrollbar for IE, Edge and Firefox */
         .no-scrollbar {
             -ms-overflow-style: none;
-            /* IE and Edge */
             scrollbar-width: none;
-            /* Firefox */
         }
     </style>
 
@@ -50,7 +45,6 @@
     </div>
 
     {{-- Sidebar Mobile --}}
-    {{-- 2. Tambahkan class 'no-scrollbar' di sini --}}
     <div x-show="open" x-transition:enter="transition ease-in-out duration-300 transform"
         x-transition:enter-start="-translate-x-full" x-transition:enter-end="translate-x-0"
         x-transition:leave="transition ease-in-out duration-300 transform" x-transition:leave-start="translate-x-0"
@@ -59,7 +53,6 @@
         style="display: none;">
 
         <div class="px-6 py-4 flex items-center justify-between border-b border-zinc-200 h-16">
-            {{-- Text Zinc-700 (Brand Dark) --}}
             <span class="text-xl font-bold text-zinc-700">Menu</span>
             <button @click="open = false" type="button" class="text-zinc-500 hover:text-primary transition">
                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -71,7 +64,6 @@
 
         <nav class="px-4 py-6 space-y-2">
 
-            {{-- Inactive: text-zinc-700 hover:bg-zinc-100 (Secondary BG) --}}
             <a href="{{ route('home') }}" wire:navigate
                 class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('home') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
                 Home
@@ -95,12 +87,6 @@
                     </svg>
                 </button>
                 <div x-show="expanded" class="space-y-1 pl-4 mt-1">
-
-                    {{-- <a href="{{ route('about') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('about') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
-                        Tentang
-                    </a> --}}
-
                     <a href="{{ route('structure') }}" wire:navigate @click="open = false"
                         class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('structure') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
                         Struktur Pengurus
@@ -189,11 +175,34 @@
                     Artikel Kegiatan
                 </a>
 
+                {{-- PERUBAHAN DISINI: Logic Tombol Auth --}}
                 <div class="border-t border-zinc-200 my-4 pt-4">
-                    <a href="{{ route('login') }}"
-                        class="block px-4 py-3 rounded-lg text-base font-medium text-zinc-700 hover:text-primary hover:bg-zinc-100 transition">
-                        Sign In
-                    </a>
+                    @auth
+                        {{-- Logika: Jika user BUKAN guest, tampilkan tombol Dashboard --}}
+                        @unless (auth()->user()->hasRole('guest'))
+                            <a href="{{ route('dashboard') }}"
+                                class="block px-4 py-3 rounded-lg text-base font-medium text-zinc-700 hover:text-primary hover:bg-zinc-100 transition">
+                                Dashboard
+                            </a>
+                        @endunless
+
+                        {{-- OPSI TAMBAHAN: Tampilkan tombol Logout khusus Guest agar tidak terjebak --}}
+                        @hasrole('guest')
+                            <form method="POST" action="{{ route('logout') }}" class="w-full">
+                                @csrf
+                                <button type="submit"
+                                    class="block w-full text-left px-4 py-3 rounded-lg text-base font-medium text-red-600 hover:bg-red-50 transition">
+                                    Sign Out
+                                </button>
+                            </form>
+                        @endhasrole
+                    @else
+                        {{-- Jika belum login, tampilkan Sign In --}}
+                        <a href="{{ route('login') }}"
+                            class="block px-4 py-3 rounded-lg text-base font-medium text-zinc-700 hover:text-primary hover:bg-zinc-100 transition">
+                            Sign In
+                        </a>
+                    @endauth
                 </div>
         </nav>
     </div>

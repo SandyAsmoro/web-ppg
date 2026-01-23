@@ -45,7 +45,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
                     ->orWhere('role', 'like', '%' . $this->search . '%')
                     ->orWhere('group', 'like', '%' . $this->search . '%');
             })
-            ->orderBy('created_at', 'desc')
+            ->orderBy('created_at', 'asc')
             ->paginate(10);
     }
 

@@ -51,7 +51,7 @@
 
         {{-- ===== SIDEBAR HEADER ===== --}}
         <div class="shrink-0 px-4 pt-4 pb-3">
-            <a href="{{ route('home') }}" class="mt-3 flex items-center gap-2" wire:navigate>
+            <a href="{{ route('home') }}" class="mt-3 flex items-center gap-2">
                 <div
                     class="flex items-center justify-center p-1.5 rounded-xl bg-white shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-800 dark:ring-zinc-700">
                     <x-app-logo-icon class="size-6 text-primary" />

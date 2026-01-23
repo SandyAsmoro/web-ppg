@@ -17,6 +17,7 @@ class Logout
         Session::invalidate();
         Session::regenerateToken();
 
-        return redirect('/');
+        // PERUBAHAN: Redirect ke route login (/)
+        return redirect()->route('login');
     }
 }
