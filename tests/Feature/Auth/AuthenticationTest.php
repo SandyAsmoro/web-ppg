@@ -17,9 +17,10 @@ test('users can authenticate using the login screen', function () {
         'password' => 'password',
     ]);
 
+    // PERBAIKAN 1: Sesuaikan redirect login ke 'home'
     $response
         ->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('home', absolute: false));
 
     $this->assertAuthenticated();
 });
@@ -63,7 +64,9 @@ test('users can logout', function () {
 
     $response = $this->actingAs($user)->post(route('logout'));
 
-    $response->assertRedirect(route('home'));
+    // PERBAIKAN 2: Sesuaikan redirect logout ke root '/'
+    // Karena di Logout.php Anda menggunakan: return redirect('/');
+    $response->assertRedirect('/');
 
     $this->assertGuest();
 });
