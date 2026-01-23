@@ -31,7 +31,7 @@
                     </div>
                 </a> --}}
 
-            <a href="{{ route('home') }}"
+            <a href="#"
                 class="relative z-10 flex items-center gap-3 w-fit transition hover:opacity-90" wire:navigate>
                 <div
                     class="flex items-center justify-center p-2.5 bg-white/10 rounded-xl backdrop-blur-sm border border-white/20 shadow-sm">
@@ -65,7 +65,7 @@
 
             {{-- Mobile Header (Logo muncul di atas form pada layar HP) --}}
             <div class="lg:hidden w-full max-w-[400px] mb-4 text-center">
-                <a href="{{ route('home') }}" class="inline-flex items-center gap-3" wire:navigate>
+                <a href="#" class="inline-flex items-center gap-3" wire:navigate>
                     {{-- Logo --}}
                     <div>
                         <x-app-logo-login class="h-18 w-auto text-primary" />
