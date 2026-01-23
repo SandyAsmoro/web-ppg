@@ -1,24 +1,47 @@
-/.phpunit.cache
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
+# --- Kredensial & Lingkungan (Wajib) ---
 .env
 .env.backup
 .env.production
-.phpactor.json
+/auth.json
+
+# --- Folder Dependencies ---
+/node_modules
+/vendor
+
+# --- Aset & Build (Penting untuk Hostinger Premium) ---
+# Jika Anda deploy via Git, folder build HARUS diunggah karena Hostinger tidak bisa menjalankan npm run build.
+# Gunakan tanda seru (!) untuk memastikan folder build tidak di-ignore jika sebelumnya ter-ignore.
+!/public/build
+/public/hot
+/public/storage
+
+# --- Folder Framework & Cache ---
+/storage/*.key
+/storage/pail
+/storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*.php
+/bootstrap/cache/*.php
+
+# --- Testing & Logs ---
+/.phpunit.cache
 .phpunit.result.cache
-Homestead.json
-Homestead.yaml
 npm-debug.log
 yarn-error.log
-/auth.json
+
+# --- Konfigurasi Lokal & IDE ---
+.DS_Store
+Thumbs.db
+Homestead.json
+Homestead.yaml
+.phpactor.json
 /.fleet
 /.idea
 /.nova
 /.vscode
 /.zed
-README.md
+
+# --- File Dokumentasi (Opsional) ---
+# README.md biasanya tidak di-ignore, tapi jika Anda ingin meng-ignore-nya:
+# README.md
