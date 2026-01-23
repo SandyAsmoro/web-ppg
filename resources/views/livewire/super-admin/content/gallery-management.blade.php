@@ -1,8 +1,9 @@
-<div class="flex h-full w-full flex-1 flex-col gap-8">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+    {{-- HEADER --}}
     <div class="flex items-center justify-between">
         <div>
-            <flux:heading size="xl">Galeri Kegiatan</flux:heading>
-            <flux:subheading>Kelola dokumentasi kegiatan dengan dukungan banyak foto.</flux:subheading>
+            <flux:heading size="lg" class="lg:text-xl">Galeri Kegiatan</flux:heading>
+            <flux:subheading>Kelola dokumentasi kegiatan dan acara.</flux:subheading>
         </div>
 
         <flux:button wire:click="create" variant="primary" icon="plus"
@@ -15,15 +16,14 @@
     <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700">
         <div class="relative w-full overflow-auto">
             <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
-                <thead
-                    class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900/50 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
+                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th scope="col" class="px-6 py-4 font-medium w-16">No</th>
-                        <th scope="col" class="px-6 py-4 font-medium">Cover</th>
-                        <th scope="col" class="px-6 py-4 font-medium">Judul & Tanggal</th>
-                        <th scope="col" class="px-6 py-4 font-medium">Kategori</th>
-                        <th scope="col" class="px-6 py-4 font-medium">Jumlah Foto</th>
-                        <th scope="col" class="px-6 py-4 font-medium text-end">Aksi</th>
+                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">Cover</th>
+                        <th class="px-6 py-4 font-medium">Informasi Kegiatan</th>
+                        <th class="px-6 py-4 font-medium">Kategori</th>
+                        <th class="px-6 py-4 font-medium">Jumlah Foto</th>
+                        <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
@@ -35,57 +35,60 @@
 
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div
-                                    class="h-16 w-24 overflow-hidden rounded-lg bg-zinc-100 border border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700 relative">
+                                    class="h-12 w-16 overflow-hidden rounded-lg bg-zinc-100 border border-zinc-200 dark:bg-zinc-800 dark:border-zinc-700 relative">
                                     @if ($item->images->count() > 0)
                                         <img src="{{ Storage::url($item->images->first()->image_path) }}"
                                             class="h-full w-full object-cover" loading="lazy">
                                     @else
                                         <div class="flex h-full w-full items-center justify-center text-zinc-400">
-                                            <flux:icon icon="photo" class="size-6" />
+                                            <flux:icon icon="photo" class="size-5" />
                                         </div>
                                     @endif
                                 </div>
                             </td>
 
                             <td class="px-6 py-4">
-                                <div class="font-bold text-zinc-900 dark:text-white mb-1">{{ $item->title }}</div>
-                                <div class="flex items-center gap-1 text-xs text-zinc-500">
+                                <div class="font-medium text-zinc-900 dark:text-white">{{ $item->title }}</div>
+                                <div class="text-xs text-zinc-500 flex items-center gap-1 mt-0.5">
                                     <flux:icon icon="calendar-days" class="size-3" />
                                     {{ $item->date->format('d M Y') }}
                                 </div>
                             </td>
 
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <flux:badge size="sm" color="zinc">{{ ucfirst($item->category) }}</flux:badge>
+                                <div class="flex flex-col items-start gap-1">
+                                    <span
+                                        class="inline-flex items-center rounded-md bg-zinc-100 px-2 py-1 text-xs font-medium text-zinc-600 ring-1 ring-inset ring-zinc-500/10 dark:bg-zinc-800 dark:text-zinc-400 dark:ring-zinc-700/30">
+                                        {{ ucfirst($item->category) }}
+                                    </span>
+                                </div>
                             </td>
 
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <span
-                                    class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-100 dark:border-blue-800">
+                                    class="inline-flex items-center rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-700/10 dark:bg-blue-900/30 dark:text-blue-400 dark:ring-blue-400/30">
                                     {{ $item->images->count() }} Foto
                                 </span>
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap text-end">
+                            <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
                                     <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye"
-                                        variant="ghost"
-                                        class="text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20" />
+                                        variant="ghost" class="text-amber-500 hover:text-amber-600" />
+
                                     <flux:button wire:click="edit({{ $item->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost" />
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
+
                                     <flux:button wire:confirm="Hapus galeri ini beserta seluruh fotonya?"
                                         wire:click="delete({{ $item->id }})" size="sm" icon="trash"
-                                        variant="ghost" class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" />
+                                        variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center text-zinc-500">
-                                <div class="flex flex-col items-center justify-center gap-2">
-                                    <flux:icon icon="photo" class="size-10 text-zinc-300" />
-                                    <p>Belum ada galeri kegiatan.</p>
-                                </div>
+                            <td colspan="6" class="px-6 py-8 text-center text-zinc-500">Belum ada galeri kegiatan.
                             </td>
                         </tr>
                     @endforelse
@@ -95,19 +98,20 @@
     </div>
 
     {{-- MOBILE & TABLET VIEW (CARDS) --}}
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 lg:hidden">
+    {{-- Style disamakan dengan User Management Mobile (Padding 5, Footer Abu-abu Full Width) --}}
+    <div class="flex flex-col gap-6 lg:hidden">
         @forelse($galleries as $item)
             <div
-                class="flex flex-col bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
 
+                <span
+                    class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600 z-10 bg-white/50 dark:bg-black/50 px-2 rounded backdrop-blur-sm">
+                    #{{ $galleries->firstItem() + $loop->index }}
+                </span>
+
+                {{-- Image Area (Negative margin top/x to fill width like a cover, but inside p-5 container) --}}
                 <div
-                    class="relative h-48 w-full bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-800">
-
-                    <div
-                        class="absolute top-3 left-3 z-10 bg-white/90 dark:bg-black/60 text-zinc-800 dark:text-white text-xs font-bold px-2 py-1 rounded shadow-sm backdrop-blur-sm border border-zinc-200 dark:border-zinc-600">
-                        #{{ $galleries->firstItem() + $loop->index }}
-                    </div>
-
+                    class="-mx-5 -mt-5 mb-4 relative h-40 bg-zinc-100 dark:bg-zinc-800 border-b border-zinc-100 dark:border-zinc-800 rounded-t-xl overflow-hidden">
                     @if ($item->images->count() > 0)
                         <img src="{{ Storage::url($item->images->first()->image_path) }}"
                             class="h-full w-full object-cover" loading="lazy">
@@ -116,66 +120,69 @@
                             <flux:icon icon="photo" class="size-10 opacity-50" />
                         </div>
                     @endif
-                    <div class="absolute top-3 right-3">
+
+                    {{-- Badge Category overlaid on image --}}
+                    <div class="absolute bottom-2 left-3">
                         <span
-                            class="px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wide bg-white/90 dark:bg-black/80 backdrop-blur-sm text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 shadow-sm">
+                            class="inline-flex items-center rounded-md bg-white/90 backdrop-blur-sm px-2 py-1 text-xs font-medium text-zinc-700 shadow-sm dark:bg-zinc-900/80 dark:text-zinc-300">
                             {{ ucfirst($item->category) }}
                         </span>
                     </div>
                 </div>
 
-                <div class="p-4 flex flex-col flex-1">
-                    <div class="flex justify-between items-start mb-2">
-                        <div>
-                            <h3 class="font-bold text-zinc-900 dark:text-white text-lg leading-tight mb-1 line-clamp-2">
-                                {{ $item->title }}
-                            </h3>
-                            <div class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-                                <flux:icon icon="calendar-days" class="size-3.5" />
-                                {{ $item->date->format('d M Y') }}
-                            </div>
-                        </div>
+                {{-- Content --}}
+                <div class="mb-4">
+                    <h3 class="font-bold text-zinc-900 dark:text-white text-lg leading-tight mb-1 line-clamp-2">
+                        {{ $item->title }}
+                    </h3>
+                    <div class="flex items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mb-2">
+                        <flux:icon icon="calendar-days" class="size-3.5" />
+                        {{ $item->date->format('d M Y') }}
                     </div>
-
-                    <p class="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 mb-4">
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">
                         {{ $item->description ?: 'Tidak ada deskripsi.' }}
                     </p>
+                </div>
 
-                    <div
-                        class="mt-auto pt-4 border-t border-zinc-100 dark:border-zinc-800 flex justify-between items-center">
-                        <span
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 dark:bg-blue-900/20 dark:text-blue-400">
-                            <flux:icon icon="photo" class="size-3.5" />
-                            {{ $item->images->count() }} Foto
-                        </span>
+                {{-- Tags/Counts --}}
+                <div class="flex flex-wrap gap-2 mb-2">
+                    <span
+                        class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                        <flux:icon icon="photo" class="size-3 mr-1" />
+                        {{ $item->images->count() }} Foto
+                    </span>
+                </div>
 
-                        <div class="flex gap-1">
-                            <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye"
-                                variant="ghost"
-                                class="text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20" />
-                            <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square"
-                                variant="ghost" />
-                            <flux:button wire:confirm="Hapus galeri ini?" wire:click="delete({{ $item->id }})"
-                                size="sm" icon="trash" variant="ghost"
-                                class="text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20" />
-                        </div>
+                {{-- Footer Aksi (Identik dengan User Management) --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-3">
+                        <button wire:click="view({{ $item->id }})" class="text-amber-500 hover:text-amber-600">
+                            <flux:icon icon="eye" class="size-5" />
+                        </button>
+
+                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600">
+                            <flux:icon icon="pencil-square" class="size-5" />
+                        </button>
+
+                        <button wire:click="delete({{ $item->id }})" wire:confirm="Hapus galeri ini?"
+                            class="text-red-500 hover:text-red-600">
+                            <flux:icon icon="trash" class="size-5" />
+                        </button>
                     </div>
                 </div>
             </div>
         @empty
-            <div
-                class="col-span-full py-12 text-center text-zinc-500 bg-white rounded-xl border border-dashed border-zinc-300 dark:bg-zinc-900 dark:border-zinc-700">
-                <div class="flex flex-col items-center justify-center gap-3">
-                    <flux:icon icon="photo" class="size-10 text-zinc-300" />
-                    <p>Belum ada galeri kegiatan.</p>
-                </div>
-            </div>
+            <div class="col-span-full py-12 text-center text-zinc-500">Belum ada galeri kegiatan.</div>
         @endforelse
     </div>
 
-    <div class="p-2 lg:p-4 border-t border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-900/50 rounded-b-xl">
-        {{ $galleries->links() }}
-    </div>
+    @if (method_exists($galleries, 'links'))
+        <div class="mt-4">
+            {{ $galleries->links() }}
+        </div>
+    @endif
 
     {{-- ================= MODAL FORM (CREATE / EDIT) ================= --}}
     <x-modal-form show="modalOpen" :title="$isEdit ? 'Edit Galeri' : 'Buat Galeri Baru'" action="{{ $isEdit ? 'update' : 'store' }}"
@@ -405,8 +412,8 @@
                             </flux:badge>
                         </div>
                     </div>
-                    <flux:button wire:click="$set('viewModalOpen', false)" icon="x-mark" variant="ghost"
-                        size="sm" />
+                    {{-- <flux:button wire:click="$set('viewModalOpen', false)" icon="x-mark" variant="ghost"
+                        size="sm" /> --}}
                 </div>
 
                 @if ($selectedGallery->description)

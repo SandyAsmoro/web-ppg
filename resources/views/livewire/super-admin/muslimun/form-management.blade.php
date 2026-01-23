@@ -1,13 +1,14 @@
-<div class="flex flex-col gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
 
     {{-- HEADER --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Form Muslimun</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Buat form dinamis dan tugaskan kepada Anggota Bidang.</p>
+            <flux:heading size="lg" class="lg:text-xl">Manajemen Form Muslimun</flux:heading>
+            <flux:subheading>Buat form dinamis dan tugaskan kepada Anggota Bidang.</flux:subheading>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">
-            Buat Form Baru
+        <flux:button wire:click="create" variant="primary" icon="plus"
+            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            <span class="hidden sm:inline">Buat Form Baru</span>
         </flux:button>
     </div>
 
@@ -21,31 +22,25 @@
     {{-- VIEW 1: TABLE (DESKTOP) --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
-                <thead class="bg-zinc-50 dark:bg-zinc-900/50">
+            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
-                            No</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Judul & Deskripsi</th>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Pertanyaan</th>
-                        <th class="px-6 py-3 text-center text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Ditugaskan Ke</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Aksi</th>
+                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">Judul & Deskripsi</th>
+                        <th class="px-6 py-4 font-medium text-center">Pertanyaan</th>
+                        <th class="px-6 py-4 font-medium text-center">Status</th>
+                        <th class="px-6 py-4 font-medium">Ditugaskan Ke</th>
+                        <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($forms as $form)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
+                            <td class="px-6 py-4 font-medium text-zinc-500">
                                 {{ $forms->firstItem() + $loop->index }}
                             </td>
                             <td class="px-6 py-4">
-                                <div class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $form->title }}
+                                <div class="text-sm font-medium text-zinc-900 dark:text-white">{{ $form->title }}
                                 </div>
                                 <div class="text-xs text-zinc-500 line-clamp-1">{{ $form->description ?? '-' }}</div>
                             </td>
@@ -85,19 +80,22 @@
                                 </div>
                             </td>
 
-                            <td class="px-6 py-4 text-right">
+                            <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
                                     <flux:button wire:click="export({{ $form->id }})" size="sm"
-                                        icon="arrow-down-tray" variant="ghost" title="Download Excel" />
+                                        icon="arrow-down-tray" variant="ghost" title="Download Excel"
+                                        class="text-zinc-500 hover:text-blue-600" />
 
                                     <flux:button wire:click="openAssignment({{ $form->id }})" size="sm"
-                                        icon="user-plus" variant="ghost" title="Tugaskan User" />
-                                    <flux:button wire:click="edit({{ $form->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost" />
+                                        icon="user-plus" variant="ghost" title="Tugaskan User"
+                                        class="text-zinc-500 hover:text-blue-600" />
 
-                                    {{-- UPDATED: Menggunakan confirmDelete --}}
-                                    <flux:button wire:click="confirmDelete({{ $form->id }})" size="sm" icon="trash"
-                                        variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    <flux:button wire:click="edit({{ $form->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
+
+                                    <flux:button wire:click="confirmDelete({{ $form->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
@@ -117,63 +115,66 @@
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($forms as $form)
             <div
-                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-4">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <h3 class="font-bold text-zinc-900 dark:text-zinc-100">{{ $form->title }}</h3>
-                        <p class="text-xs text-zinc-500 line-clamp-2 mt-1">
-                            {{ $form->description ?? 'Tidak ada deskripsi' }}
-                        </p>
-                    </div>
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
+
+                {{-- Status di pojok kanan atas --}}
+                <div class="absolute top-4 right-4">
                     @if ($form->status === 'published')
-                        <flux:badge size="sm" color="green">Published</flux:badge>
+                        <flux:badge size="xs" color="green">Published</flux:badge>
                     @else
-                        <flux:badge size="sm" color="zinc">Draft</flux:badge>
+                        <flux:badge size="xs" color="zinc">Draft</flux:badge>
                     @endif
                 </div>
 
+                {{-- Header Content --}}
+                <div class="mb-4 pr-16">
+                    <h3 class="font-bold text-zinc-900 dark:text-white text-lg leading-tight">{{ $form->title }}</h3>
+                    <p class="text-xs text-zinc-500 line-clamp-2 mt-1">
+                        {{ $form->description ?? 'Tidak ada deskripsi' }}
+                    </p>
+                </div>
+
+                {{-- Stats Bar --}}
                 <div
-                    class="flex justify-between items-center text-xs text-zinc-500 border-t border-zinc-100 dark:border-zinc-800 pt-3">
-                    <div class="flex items-center gap-1">
+                    class="flex justify-between items-center text-xs text-zinc-500 border-t border-b border-zinc-100 dark:border-zinc-800 py-3 mb-2">
+                    <div class="flex items-center gap-1.5">
                         <flux:icon.document-text class="size-4" />
                         <span>{{ $form->questions->count() }} Pertanyaan</span>
                     </div>
-                    <div class="flex items-center gap-1">
+                    <div class="flex items-center gap-1.5">
                         <flux:icon.users class="size-4" />
-                        <span>{{ $form->assignedUsers->count() }} Ditugaskan</span>
+                        <span>{{ $form->assignedUsers->count() }} User</span>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-4 gap-2">
-                    <button type="button" wire:click="export({{ $form->id }})"
-                        class="flex flex-col items-center justify-center p-2 bg-zinc-50 hover:bg-zinc-100 rounded-lg text-xs font-medium text-zinc-600 border border-zinc-200 transition">
-                        <flux:icon.arrow-down-tray class="size-4 mb-1" />
-                        Excel
-                    </button>
-
-                    <button type="button" wire:click="openAssignment({{ $form->id }})"
-                        class="flex flex-col items-center justify-center p-2 bg-zinc-50 hover:bg-zinc-100 rounded-lg text-xs font-medium text-zinc-600 border border-zinc-200 transition">
-                        <flux:icon.user-plus class="size-4 mb-1" />
-                        Assign
-                    </button>
-                    <button type="button" wire:click="edit({{ $form->id }})"
-                        class="flex flex-col items-center justify-center p-2 bg-zinc-50 hover:bg-zinc-100 rounded-lg text-xs font-medium text-zinc-600 border border-zinc-200 transition">
-                        <flux:icon.pencil-square class="size-4 mb-1" />
-                        Edit
-                    </button>
-
-                    {{-- UPDATED: Menggunakan confirmDelete --}}
-                    <button type="button" wire:click="confirmDelete({{ $form->id }})"
-                        class="flex flex-col items-center justify-center p-2 bg-red-50 hover:bg-red-100 rounded-lg text-xs font-medium text-red-600 border border-red-200 transition">
-                        <flux:icon.trash class="size-4 mb-1" />
-                        Hapus
-                    </button>
+                {{-- Footer Action Bar (Sama seperti User Management) --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-4">
+                        <button wire:click="export({{ $form->id }})" class="text-zinc-500 hover:text-blue-600"
+                            title="Export Excel">
+                            <flux:icon icon="arrow-down-tray" class="size-5" />
+                        </button>
+                        <button wire:click="openAssignment({{ $form->id }})"
+                            class="text-zinc-500 hover:text-blue-600" title="Assign User">
+                            <flux:icon icon="user-plus" class="size-5" />
+                        </button>
+                        <button wire:click="edit({{ $form->id }})" class="text-zinc-500 hover:text-blue-600"
+                            title="Edit">
+                            <flux:icon icon="pencil-square" class="size-5" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $form->id }})"
+                            class="text-red-500 hover:text-red-600" title="Hapus">
+                            <flux:icon icon="trash" class="size-5" />
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
 
         @if ($forms->isEmpty())
-            <div class="text-center py-10 text-zinc-500">
+            <div class="text-center py-10 text-zinc-500 rounded-xl border border-dashed border-zinc-300">
                 Belum ada form yang dibuat.
             </div>
         @endif
@@ -184,7 +185,7 @@
         {{ $forms->links() }}
     </div>
 
-    {{-- MODAL BUILDER FORM --}}
+    {{-- MODAL BUILDER FORM (Tidak diubah Logicnya) --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-4xl">
         <form wire:submit="{{ $isEdit ? 'update' : 'store' }}" class="space-y-6">
             {{-- Modal Header --}}

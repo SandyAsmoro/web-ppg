@@ -30,13 +30,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
     public $modalOpen = false;
     public $search = '';
 
-    // Reset pagination saat melakukan pencarian
     public function updatedSearch()
     {
         $this->resetPage();
     }
 
-    // Query Data
     #[Computed]
     public function members()
     {
@@ -51,7 +49,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
             ->paginate(10);
     }
 
-    // Opsi Select
     public function categories()
     {
         return ['Pembina', 'Pengurus Harian', 'Bidang Kurikulum', 'Tenaga Pendidik', 'Penggalang Dana', 'Sarana Prasarana', 'Muda Mudi', 'Olahraga & Seni', 'Kemandirian', 'Keputrian', 'Bimbingan & Konseling', 'Tahfidz'];
@@ -62,7 +59,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
         return ['Brojoguno', 'Bandar Anyar', 'Bandar Lor', 'Wakhid Hasyim', 'Ploso', 'Maesan', 'Muning', 'Pulosari', 'Campurejo Barat', 'Campurejo Timur', 'Bujel', 'Mrican', 'Templek', 'Banyakan', 'Bagol 1', 'Bagol 2', 'Combre', 'Pojok Timur', 'Pojok Barat', 'Pojok Utara', 'Pojok Raya', 'Bedrek', 'Pilangbango', 'Sarasehan', 'Gambyok', 'Sagi', 'PPNHA', 'PPUQ'];
     }
 
-    // Actions: Create / Edit
     public function create()
     {
         $this->reset(['name', 'whatsapp', 'role', 'group', 'category', 'photo', 'existingPhoto', 'editId']);
@@ -73,7 +69,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
     public function edit($id)
     {
         $structure = Structure::findOrFail($id);
-
         $this->editId = $id;
         $this->name = $structure->name;
         $this->whatsapp = $structure->whatsapp;
@@ -95,7 +90,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
             'role' => 'required|string',
             'group' => 'required|string',
             'category' => 'required|string',
-            'photo' => 'nullable|image|max:2048', // Max 2MB
+            'photo' => 'nullable|image|max:2048',
         ]);
 
         $photoPath = $this->existingPhoto;
@@ -119,25 +114,19 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
         );
 
         Flux::toast(text: $this->editId ? 'Data pengurus berhasil diperbarui.' : 'Pengurus baru berhasil ditambahkan.', heading: 'Sukses', variant: 'success');
-
         $this->modalOpen = false;
     }
 
-    // Actions: Delete Logic (Dipecah menjadi 2 tahap)
-
-    // Tahap 1: Konfirmasi (Buka Modal)
     public function confirmDelete($id)
     {
         $this->deleteId = $id;
         $this->deleteModalOpen = true;
     }
 
-    // Tahap 2: Eksekusi Hapus
     public function destroy()
     {
         if ($this->deleteId) {
             $structure = Structure::find($this->deleteId);
-
             if ($structure) {
                 if ($structure->photo) {
                     Storage::disk('public')->delete($structure->photo);
@@ -146,13 +135,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
                 Flux::toast(text: 'Data pengurus berhasil dihapus.', variant: 'success');
             }
         }
-
-        // Reset state
         $this->deleteModalOpen = false;
         $this->deleteId = null;
     }
 
-    // Membatalkan hapus
     public function cancelDelete()
     {
         $this->deleteModalOpen = false;
@@ -160,120 +146,118 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    {{-- Header --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+
+    {{-- HEADER --}}
+    <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Pengurus</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Kelola data struktur organisasi, jabatan, dan kontak.</p>
+            <flux:heading size="lg" class="lg:text-xl">Manajemen Pengurus</flux:heading>
+            <flux:subheading>Kelola data struktur organisasi, jabatan, dan kontak.</flux:subheading>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tambah Pengurus
+        <flux:button wire:click="create" variant="primary" icon="plus"
+            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            <span class="hidden sm:inline">Tambah Pengurus</span>
         </flux:button>
     </div>
 
-    {{-- Filter & Search --}}
+    {{-- SEARCH --}}
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live="search" icon="magnifying-glass" placeholder="Cari nama atau jabatan..."
-            class="w-full md:w-80" />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+            placeholder="Cari nama atau jabatan..." class="w-full md:w-80" />
     </div>
 
-    {{-- VIEW 1: TABEL (Hanya muncul di Desktop / md ke atas) --}}
-    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
-                <thead class="bg-zinc-50 dark:bg-zinc-900/50">
-                    <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
-                            No</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
-                            Nama Lengkap</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
-                            Kontak</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
-                            Jabatan & Kelompok</th>
-                        <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
-                            Kategori</th>
-                        <th scope="col"
-                            class="relative px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider dark:text-zinc-400">
-                            Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
-                    @foreach ($this->members() as $member)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            <td class="px-6 py-4 font-medium text-zinc-500">
-                                {{ $this->members()->firstItem() + $loop->index }}
-                            </td>
+    {{-- VIEW 1: TABEL (DESKTOP) --}}
+    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+                <tr>
+                    <th class="px-6 py-4 font-medium w-16">No</th>
+                    <th class="px-6 py-4 font-medium">Nama Lengkap</th>
+                    <th class="px-6 py-4 font-medium">Kontak</th>
+                    <th class="px-6 py-4 font-medium">Jabatan & Kelompok</th>
+                    <th class="px-6 py-4 font-medium">Kategori</th>
+                    <th class="px-6 py-4 font-medium text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
+                @foreach ($this->members() as $member)
+                    <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                        <td class="px-6 py-4 font-medium text-zinc-500">
+                            {{ $this->members()->firstItem() + $loop->index }}
+                        </td>
 
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="flex items-center gap-3">
-                                    <div
-                                        class="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-700">
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-3">
+                                <div
+                                    class="h-10 w-10 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-700 bg-zinc-100 dark:bg-zinc-800">
+                                    @if ($member->photo_url)
                                         <img class="h-full w-full object-cover" src="{{ $member->photo_url }}"
                                             alt="{{ $member->name }}">
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $member->name }}</span>
-                                    </div>
+                                    @else
+                                        <div
+                                            class="flex h-full w-full items-center justify-center font-bold text-zinc-400">
+                                            {{ substr($member->name, 0, 1) }}
+                                        </div>
+                                    @endif
                                 </div>
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-400">
-                                    <flux:icon.phone class="size-4 text-zinc-400" />
-                                    <span>{{ $member->whatsapp }}</span>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <div class="flex flex-col">
-                                    <span
-                                        class="text-sm font-medium text-zinc-800 dark:text-zinc-200">{{ $member->role }}</span>
-                                    <span class="text-xs text-zinc-500">{{ $member->group }}</span>
-                                </div>
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-4">
-                                <flux:badge size="sm" color="zinc">{{ $member->category }}</flux:badge>
-                            </td>
-                            <td class="whitespace-nowrap px-6 py-4 text-right text-sm font-medium">
-                                <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $member->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost" />
-                                    {{-- Update Button: Menggunakan confirmDelete --}}
-                                    <flux:button wire:click="confirmDelete({{ $member->id }})" size="sm"
-                                        icon="trash" variant="ghost"
-                                        class="text-red-500 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" />
-                                </div>
-                            </td>
-                        </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+                                <div class="font-medium text-zinc-900 dark:text-white">{{ $member->name }}</div>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2 text-zinc-600 dark:text-zinc-400">
+                                <flux:icon.phone class="size-4 text-zinc-400" />
+                                <span>{{ $member->whatsapp }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-sm font-medium text-zinc-900 dark:text-white">{{ $member->role }}</span>
+                                <span class="text-xs text-zinc-500">{{ $member->group }}</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <flux:badge size="sm" color="zinc">{{ $member->category }}</flux:badge>
+                        </td>
+                        <td class="px-6 py-4 text-end">
+                            <div class="flex justify-end gap-2">
+                                <flux:button wire:click="edit({{ $member->id }})" size="sm" icon="pencil-square"
+                                    variant="ghost" class="text-zinc-500 hover:text-blue-600" />
+                                <flux:button wire:click="confirmDelete({{ $member->id }})" size="sm"
+                                    icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
     </div>
 
-    {{-- VIEW 2: CARD LIST (Hanya muncul di Mobile/Tablet / md ke bawah) --}}
-    <div class="md:hidden grid grid-cols-1 gap-4">
+    {{-- VIEW 2: CARD LIST (MOBILE) --}}
+    <div class="grid grid-cols-1 gap-4 lg:hidden">
         @foreach ($this->members() as $member)
             <div
-                class="relative bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-4">
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 
                 <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
                     #{{ $this->members()->firstItem() + $loop->index }}
                 </span>
 
-                <div class="flex items-start gap-4 border-b border-zinc-100 dark:border-zinc-800 pb-3 pr-6">
+                <div class="flex items-start gap-4 mb-4 pr-6">
                     <div
-                        class="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-700">
-                        <img class="h-full w-full object-cover" src="{{ $member->photo_url }}"
-                            alt="{{ $member->name }}">
+                        class="h-12 w-12 shrink-0 overflow-hidden rounded-full ring-1 ring-zinc-200 dark:ring-zinc-700 bg-zinc-100 dark:bg-zinc-800">
+                        @if ($member->photo_url)
+                            <img class="h-full w-full object-cover" src="{{ $member->photo_url }}"
+                                alt="{{ $member->name }}">
+                        @else
+                            <div class="flex h-full w-full items-center justify-center font-bold text-lg text-zinc-400">
+                                {{ substr($member->name, 0, 1) }}
+                            </div>
+                        @endif
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $member->name }}
+                    <div>
+                        <h3 class="font-bold text-zinc-900 dark:text-white text-lg leading-tight">{{ $member->name }}
                         </h3>
                         <div class="flex items-center gap-2 mt-1">
                             <flux:badge size="sm" color="zinc">{{ $member->category }}</flux:badge>
@@ -282,37 +266,35 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
                 </div>
 
                 {{-- Body Card --}}
-                <div class="grid grid-cols-2 gap-3 text-sm">
+                <div class="grid grid-cols-2 gap-3 text-sm mb-2">
                     <div class="flex flex-col">
-                        <span class="text-xs text-zinc-400 mb-0.5">Jabatan</span>
-                        <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $member->role }}</span>
+                        <span class="text-[10px] text-zinc-400 uppercase tracking-wider font-semibold">Jabatan</span>
+                        <span class="font-medium text-zinc-900 dark:text-zinc-200">{{ $member->role }}</span>
                     </div>
                     <div class="flex flex-col">
-                        <span class="text-xs text-zinc-400 mb-0.5">Kelompok</span>
-                        <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $member->group }}</span>
+                        <span class="text-[10px] text-zinc-400 uppercase tracking-wider font-semibold">Kelompok</span>
+                        <span class="font-medium text-zinc-900 dark:text-zinc-200">{{ $member->group }}</span>
                     </div>
-                    <div class="flex flex-col col-span-2">
-                        <span class="text-xs text-zinc-400 mb-0.5">WhatsApp</span>
-                        <div class="flex items-center gap-1.5 text-zinc-600 dark:text-zinc-400">
-                            <flux:icon.phone class="size-3.5" />
-                            <span>{{ $member->whatsapp }}</span>
-                        </div>
+                    <div
+                        class="col-span-2 flex items-center gap-2 text-zinc-600 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800/50 p-2 rounded-lg">
+                        <flux:icon.phone class="size-4 text-zinc-400" />
+                        <span class="font-mono text-xs">{{ $member->whatsapp }}</span>
                     </div>
                 </div>
 
-                {{-- Actions --}}
-                <div class="flex gap-3 mt-2">
-                    <button wire:click="edit({{ $member->id }})"
-                        class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-sm font-medium rounded-lg transition-colors">
-                        <flux:icon.pencil-square class="size-4" />
-                        Edit
-                    </button>
-                    {{-- Update Button: Menggunakan confirmDelete --}}
-                    <button wire:click="confirmDelete({{ $member->id }})"
-                        class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-red-50 hover:bg-red-100 dark:bg-red-900/20 dark:hover:bg-red-900/30 text-red-600 dark:text-red-400 text-sm font-medium rounded-lg transition-colors">
-                        <flux:icon.trash class="size-4" />
-                        Hapus
-                    </button>
+                {{-- Footer Action Bar --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-3">
+                        <button wire:click="edit({{ $member->id }})" class="text-zinc-500 hover:text-blue-600">
+                            <flux:icon icon="pencil-square" class="size-5" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $member->id }})"
+                            class="text-red-500 hover:text-red-600">
+                            <flux:icon icon="trash" class="size-5" />
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
@@ -321,16 +303,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
     {{-- State Kosong --}}
     @if ($this->members()->isEmpty())
         <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
-            <div class="flex flex-col items-center justify-center gap-3">
-                <div class="bg-zinc-100 dark:bg-zinc-800 p-3 rounded-full">
-                    <flux:icon.users class="size-8 text-zinc-400" />
-                </div>
-                <div>
-                    <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada data pengurus</h3>
-                    <p class="text-zinc-500 dark:text-zinc-400 text-sm">Silakan tambahkan data baru atau gunakan kata
-                        kunci pencarian lain.</p>
-                </div>
-            </div>
+            <flux:icon.users class="size-8 text-zinc-400 mx-auto mb-3" />
+            <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada data</h3>
+            <p class="text-zinc-500 dark:text-zinc-400 text-sm">Silakan tambahkan pengurus baru.</p>
         </div>
     @endif
 
@@ -350,12 +325,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Foto Upload --}}
                 <div class="md:col-span-2 flex flex-col gap-3">
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Foto Profil</label>
                     <div class="flex items-center gap-4">
                         <div
-                            class="h-16 w-16 rounded-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-200 flex items-center justify-center">
+                            class="h-16 w-16 rounded-full overflow-hidden bg-zinc-100 ring-1 ring-zinc-200 flex items-center justify-center dark:bg-zinc-800 dark:ring-zinc-700">
                             @if ($photo)
                                 <img src="{{ $photo->temporaryUrl() }}" class="h-full w-full object-cover">
                             @elseif ($existingPhoto)
@@ -366,14 +340,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
                         </div>
                         <div class="flex-1">
                             <input type="file" wire:model="photo"
-                                class="block w-full text-sm text-zinc-500
-                                file:mr-4 file:py-2 file:px-4
-                                file:rounded-full file:border-0
-                                file:text-sm file:font-semibold
-                                file:bg-zinc-100 file:text-zinc-700
-                                hover:file:bg-zinc-200
-                                dark:file:bg-zinc-800 dark:file:text-zinc-200
-                            " />
+                                class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200 dark:file:bg-zinc-800 dark:file:text-zinc-200" />
                             <p class="mt-1 text-xs text-zinc-500">JPG, PNG, max 2MB.</p>
                         </div>
                     </div>
@@ -420,7 +387,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Struktur Pengurus')] 
         </form>
     </flux:modal>
 
-    {{-- Modal Konfirmasi Hapus (BARU) --}}
+    {{-- Modal Delete --}}
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">

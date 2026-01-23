@@ -1,14 +1,16 @@
-<div class="flex flex-col gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
 
-    {{-- HEADER --}}
+    {{-- HEADER PAGE --}}
+    {{-- Menggunakan style heading dan subheading yang sama dengan User Management --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data Muslimun</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Daftar form yang telah diisi oleh anggota.</p>
+            <flux:heading size="lg" class="lg:text-xl">Data Muslimun</flux:heading>
+            <flux:subheading>Daftar form yang telah diisi oleh anggota.</flux:subheading>
         </div>
     </div>
 
     {{-- FILTER & SEARCH --}}
+    {{-- Container search menggunakan rounded-xl dan border zinc-200/700 agar konsisten --}}
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
@@ -16,21 +18,17 @@
     </div>
 
     {{-- VIEW 1: TABLE (DESKTOP) --}}
+    {{-- Header tabel menggunakan bg-zinc-50, hover row menggunakan transisi warna halus --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
-                <thead class="bg-zinc-50 dark:bg-zinc-900/50">
+            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
-                            No</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
-                            User</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Judul
-                            Form</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Tanggal Isi</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
-                        </th>
+                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">Nama User</th>
+                        <th class="px-6 py-4 font-medium">Judul Form</th>
+                        <th class="px-6 py-4 font-medium">Tanggal Isi</th>
+                        <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
@@ -43,7 +41,7 @@
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
                                     <div
-                                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-200 dark:bg-zinc-700 text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                                        class="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-xs font-bold text-zinc-600 dark:text-zinc-300 ring-1 ring-zinc-200 dark:ring-zinc-700">
                                         {{ substr($response->user->name, 0, 2) }}
                                     </div>
                                     <div class="flex flex-col">
@@ -53,22 +51,20 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 text-sm text-zinc-600 dark:text-zinc-400">
+                            <td class="px-6 py-4 text-sm text-zinc-900 dark:text-zinc-200">
                                 {{ $response->form->title }}
                             </td>
-                            <td class="px-6 py-4 text-sm text-zinc-600 dark:text-zinc-400">
+                            <td class="px-6 py-4 text-sm text-zinc-500 dark:text-zinc-400">
                                 {{ $response->created_at->format('d M Y, H:i') }}
                             </td>
-                            <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <td class="px-6 py-4 text-end whitespace-nowrap">
                                 <flux:button wire:click="openDetail({{ $response->id }})" size="sm" icon="eye"
-                                    variant="ghost">
-                                    Lihat Jawaban
-                                </flux:button>
+                                    variant="ghost" class="text-zinc-500 hover:text-blue-600" />
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="text-center py-12 text-zinc-500">
+                            <td colspan="5" class="text-center py-12 text-zinc-500">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <flux:icon.document-text class="size-8 text-zinc-300" />
                                     <p>Belum ada data masuk.</p>
@@ -82,19 +78,20 @@
     </div>
 
     {{-- VIEW 2: CARD LIST (MOBILE) --}}
+    {{-- Card kini memiliki Footer Action Bar (abu-abu) agar konsisten dengan User Management --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($responses as $response)
             <div
-                class="relative bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
 
                 <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
                     #{{ $responses->firstItem() + $loop->index }}
                 </span>
 
                 {{-- Header Card --}}
-                <div class="flex items-center gap-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 pr-6">
+                <div class="flex items-center gap-3 mb-4 pr-6">
                     <div
-                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm font-bold text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700">
+                        class="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800 text-sm font-bold text-zinc-600 dark:text-zinc-300 ring-1 ring-zinc-200 dark:ring-zinc-700">
                         {{ substr($response->user->name, 0, 2) }}
                     </div>
                     <div class="flex flex-col min-w-0">
@@ -105,18 +102,24 @@
                     </div>
                 </div>
 
-                {{-- Content --}}
-                <div>
-                    <span class="text-xs text-zinc-500 uppercase tracking-wider font-bold">Judul Form</span>
-                    <p class="text-sm font-medium text-zinc-900 dark:text-white mt-1">{{ $response->form->title }}</p>
+                {{-- Content Card --}}
+                <div class="mb-2">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Judul Form</span>
+                    <p class="text-sm font-medium text-zinc-800 dark:text-zinc-200 mt-0.5">{{ $response->form->title }}
+                    </p>
                 </div>
 
-                {{-- Action --}}
-                <button wire:click="openDetail({{ $response->id }})"
-                    class="w-full flex items-center justify-center gap-2 py-2.5 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 rounded-lg text-xs font-bold transition-colors mt-2">
-                    <flux:icon.eye class="size-4" />
-                    Lihat Detail
-                </button>
+                {{-- Footer Action Bar (User Management Style) --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-3">
+                        <button wire:click="openDetail({{ $response->id }})" class="text-zinc-500 hover:text-blue-600"
+                            title="Lihat Detail">
+                            <flux:icon icon="eye" class="size-5" />
+                        </button>
+                    </div>
+                </div>
             </div>
         @endforeach
 

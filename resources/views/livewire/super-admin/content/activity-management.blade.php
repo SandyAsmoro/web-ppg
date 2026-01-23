@@ -27,7 +27,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
     public $deleteId = null;
     public $deleteModalOpen = false;
 
-    // Reset pagination saat search/filter berubah
     public function updatedSearch()
     {
         $this->resetPage();
@@ -54,21 +53,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
                 $q->where('category', $this->filterCategory);
             })
             ->orderBy('date', 'desc')
-            ->paginate(10);
+            ->paginate(10); // Menyesuaikan layout list, pagination 10
     }
 
-    private function formatYoutubeUrl($url)
-    {
-        preg_match('/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/|youtube\.com\/shorts\/)([^"&?\/\s]{11})/', $url, $matches);
-
-        if (isset($matches[1])) {
-            return 'https://www.youtube.com/embed/' . $matches[1];
-        }
-
-        return $url;
-    }
-
-    // Actions
     public function create()
     {
         $this->reset(['title', 'url', 'date', 'category', 'editId']);
@@ -83,7 +70,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
         $this->editId = $id;
         $this->title = $video->title;
         $this->url = $video->url;
-        $this->date = $video->date instanceof \DateTime ? $video->date->format('Y-m-d') : $video->date;
+        $this->date = $video->date->format('Y-m-d');
         $this->category = $video->category;
 
         $this->resetValidation();
@@ -99,24 +86,20 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
             'category' => 'required|string|max:100',
         ]);
 
-        $embedUrl = $this->formatYoutubeUrl($this->url);
-
         ActivityVideo::updateOrCreate(
             ['id' => $this->editId],
             [
                 'title' => $this->title,
-                'url' => $embedUrl,
+                'url' => $this->url,
                 'date' => $this->date,
-                'category' => Str::title($this->category),
+                'category' => $this->category,
             ],
         );
 
-        Flux::toast(text: $this->editId ? 'Video berhasil diperbarui.' : 'Video baru berhasil ditambahkan.', heading: 'Sukses', variant: 'success');
-
+        Flux::toast(text: $this->editId ? 'Video berhasil diperbarui.' : 'Video berhasil ditambahkan.', variant: 'success');
         $this->modalOpen = false;
     }
 
-    // Delete Logic
     public function confirmDelete($id)
     {
         $this->deleteId = $id;
@@ -132,213 +115,176 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
         $this->deleteModalOpen = false;
         $this->deleteId = null;
     }
-
-    public function cancelDelete()
-    {
-        $this->deleteModalOpen = false;
-        $this->deleteId = null;
-    }
-
-    public function setFilterCategory($cat)
-    {
-        $this->filterCategory = $this->filterCategory === $cat ? '' : $cat;
-    }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
 
-    <style>
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-    </style>
-
-    {{-- Header --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    {{-- ========================================== --}}
+    {{-- HEADER PAGE --}}
+    {{-- ========================================== --}}
+    <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Video Kegiatan</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Kelola video shorts YouTube untuk halaman kegiatan.</p>
+            <flux:heading size="lg" class="lg:text-xl">Video Kegiatan (Shorts)</flux:heading>
+            <flux:subheading>Koleksi video pendek dokumentasi kegiatan.</flux:subheading>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tambah Video
+
+        <flux:button wire:click="create" variant="primary" icon="plus"
+            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            <span class="hidden sm:inline">Tambah Video</span>
         </flux:button>
     </div>
 
-    {{-- Search & Filter --}}
+    {{-- ========================================== --}}
+    {{-- FILTER & SEARCH --}}
+    {{-- ========================================== --}}
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul video..."
             class="w-full md:w-80" />
+
+        <div class="w-full md:w-64">
+            <select wire:model.live="filterCategory"
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                <option value="">Semua Kategori</option>
+                @foreach ($this->existingCategories as $cat)
+                    <option value="{{ $cat }}">{{ $cat }}</option>
+                @endforeach
+            </select>
+        </div>
     </div>
 
-    {{-- Filter Horizontal --}}
-    @if ($this->existingCategories->isNotEmpty())
-        <div class="relative">
-            <div class="flex overflow-x-auto flex-nowrap gap-3 pb-2 no-scrollbar mask-linear-fade">
-                <button wire:click="setFilterCategory('')"
-                    class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap border
-                    {{ $filterCategory === ''
-                        ? 'bg-zinc-800 text-white border-zinc-800 dark:bg-zinc-100 dark:text-zinc-900'
-                        : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-400' }}">
-                    Semua
-                </button>
-
-                @foreach ($this->existingCategories as $cat)
-                    <button wire:click="setFilterCategory('{{ $cat }}')"
-                        class="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200 whitespace-nowrap border
-                        {{ $filterCategory === $cat
-                            ? 'bg-zinc-800 text-white border-zinc-800 dark:bg-zinc-100 dark:text-zinc-900'
-                            : 'bg-white text-zinc-600 border-zinc-200 hover:border-zinc-400 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-400' }}">
-                        {{ $cat }}
-                    </button>
-                @endforeach
-            </div>
-            <div
-                class="absolute right-0 top-0 h-full w-8 bg-gradient-to-l from-zinc-50 to-transparent dark:from-zinc-950 pointer-events-none md:hidden">
-            </div>
-        </div>
-    @endif
-
-    {{-- Table Desktop --}}
-    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    {{-- ========================================== --}}
+    {{-- VIEW 1: TABLE (DESKTOP) --}}
+    {{-- ========================================== --}}
+    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
-                <thead class="bg-zinc-50 dark:bg-zinc-900/50">
+            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
-                            No</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Video
-                            Info</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Kategori</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Tanggal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
-                        </th>
+                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">Judul Video</th>
+                        <th class="px-6 py-4 font-medium">Kategori</th>
+                        <th class="px-6 py-4 font-medium">Tanggal</th>
+                        <th class="px-6 py-4 font-medium">Link</th>
+                        <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
-                    @foreach ($this->videos() as $video)
+                    @forelse ($this->videos as $video)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                             <td class="px-6 py-4 font-medium text-zinc-500">
-                                {{ $this->videos()->firstItem() + $loop->index }}
+                                {{ $this->videos->firstItem() + $loop->index }}
                             </td>
-
                             <td class="px-6 py-4">
-                                <div class="flex items-center gap-3">
-                                    <div
-                                        class="h-16 w-9 shrink-0 bg-black rounded overflow-hidden border border-zinc-200">
-                                        <iframe src="{{ $video->url }}" class="w-full h-full pointer-events-none"
-                                            tabindex="-1"></iframe>
-                                    </div>
-                                    <div class="flex flex-col max-w-xs">
-                                        <span
-                                            class="text-sm font-medium text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $video->title }}</span>
-                                        <a href="{{ $video->url }}" target="_blank"
-                                            class="text-xs text-blue-500 hover:underline truncate">{{ $video->url }}</a>
-                                    </div>
-                                </div>
+                                <span class="font-bold text-zinc-900 dark:text-zinc-100">{{ $video->title }}</span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <flux:badge size="sm" color="zinc">{{ $video->category }}</flux:badge>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-zinc-600 dark:text-zinc-400">
-                                    <span>{{ \Carbon\Carbon::parse($video->date)->format('d M Y') }}</span>
-                                </div>
+                                {{ $video->date->format('d M Y') }}
                             </td>
-                            <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <td class="px-6 py-4">
+                                <a href="{{ $video->url }}" target="_blank"
+                                    class="text-primary hover:underline text-xs flex items-center gap-1">
+                                    <flux:icon.link class="size-3" /> Buka Link
+                                </a>
+                            </td>
+                            <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
                                     <flux:button wire:click="edit({{ $video->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost" />
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
                                     <flux:button wire:click="confirmDelete({{ $video->id }})" size="sm"
                                         icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-zinc-500">
+                                Belum ada video kegiatan.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    {{-- Card Mobile --}}
-    <div class="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
-        @foreach ($this->videos() as $video)
+    {{-- ========================================== --}}
+    {{-- VIEW 2: CARD (MOBILE) --}}
+    {{-- ========================================== --}}
+    <div class="grid grid-cols-1 gap-4 lg:hidden">
+        @foreach ($this->videos as $video)
             <div
-                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="w-full aspect-[16/9] bg-black rounded-lg overflow-hidden relative">
-                    <div
-                        class="absolute top-2 left-2 z-10 bg-black/60 text-white text-xs font-bold px-2 py-1 rounded backdrop-blur-sm">
-                        #{{ $this->videos()->firstItem() + $loop->index }}
-                    </div>
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
 
-                    <iframe src="{{ $video->url }}" class="w-full h-full absolute top-0 left-0"
-                        allowfullscreen></iframe>
-                </div>
-                <div class="flex justify-between items-start">
-                    <h3 class="text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $video->title }}
+                <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                    #{{ $this->videos->firstItem() + $loop->index }}
+                </span>
+
+                <div class="mb-3 pr-8">
+                    <h3 class="font-bold text-lg text-zinc-900 dark:text-white leading-tight mb-1">
+                        {{ $video->title }}
                     </h3>
-                    <flux:badge size="xs" color="zinc">{{ $video->category }}</flux:badge>
+                    <flux:badge size="sm" color="zinc">{{ $video->category }}</flux:badge>
                 </div>
-                <div class="text-xs text-zinc-500">
-                    <span>{{ \Carbon\Carbon::parse($video->date)->format('d M Y') }}</span>
+
+                <div class="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
+                    <div class="flex items-center gap-2 mb-2 text-xs">
+                        <flux:icon.calendar-days class="size-3.5" />
+                        <span>{{ $video->date->format('d M Y') }}</span>
+                    </div>
+                    <a href="{{ $video->url }}" target="_blank"
+                        class="text-primary text-xs flex items-center gap-1 hover:underline">
+                        <flux:icon.link class="size-3.5" /> Buka Tautan
+                    </a>
                 </div>
-                <div class="flex gap-2 mt-auto pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $video->id }})"
-                        class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
-                    <button wire:click="confirmDelete({{ $video->id }})"
-                        class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
+
+                {{-- Footer Action Bar --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-3">
+                        <button wire:click="edit({{ $video->id }})" class="text-zinc-500 hover:text-blue-600">
+                            <flux:icon icon="pencil-square" class="size-5" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $video->id }})"
+                            class="text-red-500 hover:text-red-600">
+                            <flux:icon icon="trash" class="size-5" />
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
     </div>
 
-    {{-- Empty State --}}
-    @if ($this->videos()->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
-            <flux:icon.video-camera class="size-8 text-zinc-400 mx-auto mb-3" />
-            <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada video</h3>
-            <p class="text-zinc-500 text-sm">Coba ubah filter atau tambahkan video baru.</p>
-        </div>
-    @endif
-
+    {{-- PAGINATION --}}
     <div class="mt-2">
-        {{ $this->videos()->links() }}
+        {{ $this->videos->links() }}
     </div>
 
-    {{-- Modal Form (Create/Edit) --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-xl">
+    {{-- ========================================== --}}
+    {{-- MODAL FORM --}}
+    {{-- ========================================== --}}
+    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
                     {{ $editId ? 'Edit Video' : 'Tambah Video Baru' }}
                 </h2>
-                <p class="text-sm text-zinc-500">Video akan tampil di halaman Video Kegiatan.</p>
+                <p class="text-sm text-zinc-500">Video ini akan masuk ke koleksi dokumentasi kegiatan.</p>
             </div>
 
-            <flux:input wire:model="title" label="Judul Video" placeholder="Contoh: Kegiatan Outbound 2024" required />
+            <flux:input wire:model="title" label="Judul Video" placeholder="Contoh: Highlight Outbound 2024" required />
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {{-- Input Kategori Manual dengan Datalist --}}
-                <div>
-                    <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Pengajian"
-                        list="category-suggestions" required />
-                    <datalist id="category-suggestions">
-                        @foreach ($this->existingCategories as $cat)
-                            <option value="{{ $cat }}">
-                        @endforeach
-                    </datalist>
-                </div>
-
-                <flux:input type="date" wire:model="date" label="Tanggal Kegiatan" required />
+                <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Muda-mudi" required />
+                <flux:input wire:model="date" label="Tanggal Kegiatan" type="date" required />
             </div>
 
-            <flux:input wire:model="url" label="Link YouTube" placeholder="https://youtube.com/shorts/..." required />
+            <flux:input wire:model="url" label="Link Video" placeholder="https://youtube.com/shorts/..." required />
             <p class="text-xs text-zinc-500 -mt-4">Bisa menggunakan link shorts, watch, atau embed.</p>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
@@ -348,7 +294,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
         </form>
     </flux:modal>
 
-    {{-- Modal Delete --}}
+    {{-- ========================================== --}}
+    {{-- MODAL DELETE --}}
+    {{-- ========================================== --}}
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
@@ -361,10 +309,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
-                <flux:button wire:click="cancelDelete" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled"
-                    class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
+                    Hapus
+                </flux:button>
             </div>
         </div>
     </flux:modal>
+
 </div>

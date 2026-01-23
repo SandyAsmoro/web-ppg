@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Auth;
 new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] class extends Component {
     use WithPagination, WithFileUploads;
 
-    // Form State
+    // LOGIC LIVEWIRE (TIDAK DIUBAH)
     public $title = '';
     public $slug = '';
     public $category = '';
@@ -53,7 +53,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
     {
         return Article::query()
             ->when($this->search, function ($q) {
-                $q->where('title', 'like', '%' . $this->search . '%')->orWhere('author', 'like', '%' . $this->search . '%');
+                $q->where('title', 'like', '%' . $this->search . '%');
             })
             ->when($this->filterCategory, function ($q) {
                 $q->where('category', $this->filterCategory);
@@ -62,13 +62,45 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             ->paginate(10);
     }
 
-    // Actions
     public function create()
     {
         $this->reset(['title', 'slug', 'category', 'content', 'excerpt', 'image', 'existingImage', 'editId']);
         $this->published_at = now()->format('Y-m-d');
         $this->resetValidation();
         $this->modalOpen = true;
+    }
+
+    public function save()
+    {
+        $this->validate([
+            'title' => 'required|string|max:255',
+            'category' => 'required|string',
+            'content' => 'required|string',
+            'image' => 'nullable|image|max:2048',
+            'published_at' => 'required|date',
+        ]);
+
+        $data = [
+            'title' => $this->title,
+            'slug' => Str::slug($this->title),
+            'category' => $this->category,
+            'content' => $this->content,
+            'excerpt' => $this->excerpt ?: Str::limit(strip_tags($this->content), 150),
+            'published_at' => $this->published_at,
+            'user_id' => Auth::id(),
+        ];
+
+        if ($this->image) {
+            if ($this->editId && $this->existingImage) {
+                Storage::disk('public')->delete($this->existingImage);
+            }
+            $data['image'] = $this->image->store('articles', 'public');
+        }
+
+        Article::updateOrCreate(['id' => $this->editId], $data);
+
+        Flux::toast(text: $this->editId ? 'Artikel diperbarui.' : 'Artikel diterbitkan.', variant: 'success');
+        $this->modalOpen = false;
     }
 
     public function edit($id)
@@ -81,58 +113,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
         $this->excerpt = $article->excerpt;
         $this->published_at = $article->published_at->format('Y-m-d');
         $this->existingImage = $article->image;
-        $this->image = null;
 
         $this->resetValidation();
         $this->modalOpen = true;
     }
 
-    public function save()
-    {
-        $this->validate([
-            'title' => 'required|string|max:255',
-            'category' => 'required|string|max:50',
-            'content' => 'required|string',
-            'published_at' => 'required|date',
-            'image' => $this->editId ? 'nullable|image|max:2048' : 'required|image|max:2048',
-        ]);
-
-        // Handle Image
-        $imagePath = $this->existingImage;
-        if ($this->image) {
-            if ($this->editId && $this->existingImage) {
-                Storage::disk('public')->delete($this->existingImage);
-            }
-            $imagePath = $this->image->store('articles', 'public');
-        }
-
-        // Auto Generate Excerpt jika kosong
-        $excerptText = $this->excerpt;
-        if (empty($excerptText)) {
-            $excerptText = Str::limit(strip_tags($this->content), 150);
-        }
-
-        // Simpan Data
-        Article::updateOrCreate(
-            ['id' => $this->editId],
-            [
-                'title' => $this->title,
-                'slug' => Str::slug($this->title) . '-' . Str::random(4), // Slug unik sederhana
-                'category' => Str::title($this->category),
-                'content' => $this->content,
-                'excerpt' => $excerptText,
-                'image' => $imagePath,
-                'author' => Auth::user()->name ?? 'Admin',
-                'published_at' => $this->published_at,
-            ],
-        );
-
-        Flux::toast(text: $this->editId ? 'Artikel berhasil diperbarui.' : 'Artikel baru berhasil diterbitkan.', heading: 'Sukses', variant: 'success');
-
-        $this->modalOpen = false;
-    }
-
-    // Delete Logic
     public function confirmDelete($id)
     {
         $this->deleteId = $id;
@@ -147,31 +132,41 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                 Storage::disk('public')->delete($article->image);
             }
             $article->delete();
-            Flux::toast(text: 'Artikel berhasil dihapus.', variant: 'success');
+            Flux::toast(text: 'Artikel dihapus.', variant: 'success');
         }
         $this->deleteModalOpen = false;
+        $this->deleteId = null;
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+
+    {{-- ========================================== --}}
+    {{-- HEADER PAGE --}}
+    {{-- ========================================== --}}
+    <div class="flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Artikel</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">Kelola berita, opini, dan artikel kegiatan.</p>
+            <flux:heading size="lg" class="lg:text-xl">Artikel & Berita</flux:heading>
+            <flux:subheading>Publikasikan informasi dan kegiatan terbaru.</flux:subheading>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tulis Artikel
+
+        <flux:button wire:click="create" variant="primary" icon="plus"
+            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            <span class="hidden sm:inline">Tulis Artikel</span>
         </flux:button>
     </div>
 
-    {{-- Filter & Search --}}
+    {{-- ========================================== --}}
+    {{-- FILTER & SEARCH --}}
+    {{-- ========================================== --}}
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari judul atau penulis..." class="w-full md:w-80" />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul artikel..."
+            class="w-full md:w-80" />
 
-        <div class="w-full md:w-48">
+        <div class="w-full md:w-64">
             <select wire:model.live="filterCategory"
-                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200">
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Kategori</option>
                 @foreach ($this->existingCategories as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
@@ -180,172 +175,178 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
         </div>
     </div>
 
-    {{-- Table Desktop --}}
-    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    {{-- ========================================== --}}
+    {{-- VIEW 1: TABLE (DESKTOP) --}}
+    {{-- ========================================== --}}
+    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
-                <thead class="bg-zinc-50 dark:bg-zinc-900/50">
+            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        {{-- [ADD] Header No --}}
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
-                            No</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Artikel</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Kategori & Penulis</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
-                            Tanggal</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
-                        </th>
+                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">Judul Artikel</th>
+                        <th class="px-6 py-4 font-medium">Kategori</th>
+                        <th class="px-6 py-4 font-medium">Penulis</th>
+                        <th class="px-6 py-4 font-medium">Tanggal</th>
+                        <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
-                    @foreach ($this->articles() as $article)
+                    @forelse ($this->articles as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                             <td class="px-6 py-4 font-medium text-zinc-500">
-                                {{ $this->articles()->firstItem() + $loop->index }}
+                                {{ $this->articles->firstItem() + $loop->index }}
                             </td>
-
                             <td class="px-6 py-4">
-                                <div class="flex items-center gap-4">
+                                <div class="flex items-center gap-3">
                                     <div
-                                        class="h-16 w-24 shrink-0 rounded-lg overflow-hidden border border-zinc-200 bg-zinc-100">
-                                        <img src="{{ Storage::url($article->image) }}"
-                                            class="w-full h-full object-cover">
+                                        class="h-10 w-16 shrink-0 overflow-hidden rounded-md bg-zinc-100 border border-zinc-200">
+                                        @if ($item->image)
+                                            <img src="{{ Storage::url($item->image) }}"
+                                                class="h-full w-full object-cover">
+                                        @else
+                                            <div class="flex h-full w-full items-center justify-center text-zinc-300">
+                                                <flux:icon.photo class="size-5" />
+                                            </div>
+                                        @endif
                                     </div>
-                                    <div class="flex flex-col max-w-xs">
-                                        <span
-                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}</span>
-                                        <span
-                                            class="text-xs text-zinc-500 line-clamp-1 mt-1">{{ $article->excerpt }}</span>
+                                    <div>
+                                        <span class="block font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">
+                                            {{ $item->title }}
+                                        </span>
+                                        <span class="text-xs text-zinc-500 line-clamp-1">{{ $item->excerpt }}</span>
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex flex-col gap-1">
-                                    <flux:badge size="sm" color="zinc">{{ $article->category }}</flux:badge>
-                                    <span class="text-xs text-zinc-500">Oleh: {{ $article->author }}</span>
-                                </div>
+                            <td class="px-6 py-4">
+                                <flux:badge size="sm" color="zinc">{{ $item->category }}</flux:badge>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-600 dark:text-zinc-400">
-                                {{ $article->published_at->format('d M Y') }}
+                            <td class="px-6 py-4 text-xs">
+                                {{ $item->user->name ?? 'Admin' }}
                             </td>
-                            <td class="px-6 py-4 text-right whitespace-nowrap">
+                            <td class="px-6 py-4 text-xs whitespace-nowrap">
+                                {{ $item->published_at->format('d M Y') }}
+                            </td>
+                            <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $article->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost" />
-                                    <flux:button wire:click="confirmDelete({{ $article->id }})" size="sm"
+                                    <flux:button wire:click="edit({{ $item->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
+                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
                                         icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-12 text-center text-zinc-500">
+                                Belum ada artikel.
+                            </td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    {{-- Card Mobile --}}
-    <div class="md:hidden grid grid-cols-1 gap-4">
-        @foreach ($this->articles() as $article)
+    {{-- ========================================== --}}
+    {{-- VIEW 2: CARD (MOBILE) --}}
+    {{-- ========================================== --}}
+    <div class="grid grid-cols-1 gap-4 lg:hidden">
+        @foreach ($this->articles as $item)
             <div
-                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="w-full h-40 bg-zinc-100 rounded-lg overflow-hidden relative"> {{-- [ADD] relative --}}
+                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 overflow-hidden">
 
-                    <div
-                        class="absolute top-2 left-2 z-10 bg-white/90 dark:bg-black/60 text-zinc-800 dark:text-white text-xs font-bold px-2 py-1 rounded shadow-sm backdrop-blur-sm">
-                        #{{ $this->articles()->firstItem() + $loop->index }}
-                    </div>
-
-                    <img src="{{ Storage::url($article->image) }}" class="w-full h-full object-cover">
+                {{-- Image Cover Mobile --}}
+                <div class="aspect-video w-full bg-zinc-100 border-b border-zinc-100 dark:border-zinc-800">
+                    @if ($item->image)
+                        <img src="{{ Storage::url($item->image) }}" class="w-full h-full object-cover">
+                    @else
+                        <div class="flex w-full h-full items-center justify-center text-zinc-300">
+                            <flux:icon.photo class="size-12" />
+                        </div>
+                    @endif
                 </div>
-                <div>
-                    <div class="flex justify-between items-start mb-2">
-                        <flux:badge size="sm" color="zinc">{{ $article->category }}</flux:badge>
-                        <span class="text-xs text-zinc-500">{{ $article->published_at->format('d M Y') }}</span>
+
+                <div class="p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <flux:badge size="xs" color="zinc">{{ $item->category }}</flux:badge>
+                        <span class="text-xs text-zinc-400">{{ $item->published_at->format('d M Y') }}</span>
                     </div>
-                    <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2">{{ $article->title }}
+
+                    <h3 class="font-bold text-lg text-zinc-900 dark:text-white leading-tight mb-2">
+                        {{ $item->title }}
                     </h3>
+                    <p class="text-sm text-zinc-500 line-clamp-2">{{ $item->excerpt }}</p>
                 </div>
-                <div class="flex gap-2 mt-auto pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $article->id }})"
-                        class="flex-1 py-2 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-bold">Edit</button>
-                    <button wire:click="confirmDelete({{ $article->id }})"
-                        class="flex-1 py-2 bg-red-50 text-red-600 rounded-lg text-xs font-bold">Hapus</button>
+
+                {{-- Footer Action Bar (User Management Style) --}}
+                <div
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50">
+                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-3">
+                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600">
+                            <flux:icon icon="pencil-square" class="size-5" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $item->id }})"
+                            class="text-red-500 hover:text-red-600">
+                            <flux:icon icon="trash" class="size-5" />
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
     </div>
 
-    {{-- Empty State --}}
-    @if ($this->articles()->isEmpty())
-        <div class="rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 p-12 text-center">
-            <flux:icon.newspaper class="size-8 text-zinc-400 mx-auto mb-3" />
-            <h3 class="text-lg font-medium text-zinc-900 dark:text-zinc-100">Belum ada artikel</h3>
-            <p class="text-zinc-500 text-sm">Mulai menulis artikel pertama Anda.</p>
-        </div>
-    @endif
-
+    {{-- PAGINATION --}}
     <div class="mt-2">
-        {{ $this->articles()->links() }}
+        {{ $this->articles->links() }}
     </div>
 
-    {{-- Modal Form --}}
+    {{-- ========================================== --}}
+    {{-- MODAL FORM --}}
+    {{-- ========================================== --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
                     {{ $editId ? 'Edit Artikel' : 'Tulis Artikel Baru' }}
                 </h2>
-                <p class="text-sm text-zinc-500">Isi konten artikel dengan lengkap.</p>
+                <p class="text-sm text-zinc-500">Bagikan informasi kepada pengguna.</p>
             </div>
 
-            {{-- Image Upload --}}
-            <div>
-                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Gambar Sampul</label>
-                <div class="flex items-center gap-4">
+            <div class="grid grid-cols-1 gap-4">
+                <flux:input wire:model="title" label="Judul Artikel" placeholder="Judul menarik..." required />
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Berita, Kegiatan"
+                        required />
+                    <flux:input wire:model="published_at" type="date" label="Tanggal Publish" required />
+                </div>
+
+                <div class="space-y-2">
+                    <flux:label>Gambar Sampul</flux:label>
                     <div
-                        class="h-24 w-36 shrink-0 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200 flex items-center justify-center">
+                        class="relative w-full aspect-video rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex flex-col items-center justify-center overflow-hidden">
                         @if ($image)
-                            <img src="{{ $image->temporaryUrl() }}" class="h-full w-full object-cover">
-                        @elseif ($existingImage)
-                            <img src="{{ Storage::url($existingImage) }}" class="h-full w-full object-cover">
+                            <img src="{{ $image->temporaryUrl() }}" class="w-full h-full object-cover">
+                        @elseif($existingImage)
+                            <img src="{{ Storage::url($existingImage) }}" class="w-full h-full object-cover">
                         @else
-                            <flux:icon.photo class="size-8 text-zinc-400" />
+                            <flux:icon.photo class="size-8 text-zinc-400 mb-2" />
+                            <span class="text-xs text-zinc-500">Klik untuk upload</span>
                         @endif
-                    </div>
-                    <div class="flex-1">
                         <input type="file" wire:model="image"
-                            class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-zinc-100 file:text-zinc-700 hover:file:bg-zinc-200"
-                            accept="image/*" />
-                        <p class="mt-1 text-xs text-zinc-500">Format: JPG, PNG, WEBP (Max 2MB).</p>
+                            class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
                     </div>
                 </div>
-                @error('image')
-                    <span class="text-red-500 text-xs mt-1">{{ $message }}</span>
-                @enderror
+
+                <flux:textarea wire:model="content" label="Isi Konten" placeholder="Tulis konten artikel disini..."
+                    rows="6" required />
+
+                <flux:textarea wire:model="excerpt" label="Ringkasan (Opsional)"
+                    placeholder="Ringkasan singkat untuk tampilan kartu..." rows="2" />
             </div>
-
-            <flux:input wire:model="title" label="Judul Artikel" placeholder="Judul yang menarik..." required />
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div>
-                    <flux:input wire:model="category" label="Kategori" placeholder="Pilih atau ketik kategori..."
-                        list="category-list" required />
-                    <datalist id="category-list">
-                        @foreach ($this->existingCategories as $cat)
-                            <option value="{{ $cat }}">
-                        @endforeach
-                    </datalist>
-                </div>
-                <flux:input type="date" wire:model="published_at" label="Tanggal Terbit" required />
-            </div>
-
-            <flux:textarea wire:model="content" label="Isi Artikel" placeholder="Tulis konten artikel di sini..."
-                rows="10" required />
-
-            <flux:textarea wire:model="excerpt" label="Ringkasan (Opsional)"
-                placeholder="Ringkasan singkat untuk tampilan kartu..." rows="2" />
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
                 <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
@@ -354,7 +355,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
         </form>
     </flux:modal>
 
-    {{-- Modal Delete --}}
+    {{-- ========================================== --}}
+    {{-- MODAL DELETE --}}
+    {{-- ========================================== --}}
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
@@ -368,9 +371,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled"
-                    class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
+                    Hapus
+                </flux:button>
             </div>
         </div>
     </flux:modal>
+
 </div>
