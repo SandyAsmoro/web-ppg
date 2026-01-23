@@ -153,7 +153,7 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
 
     // --- Internal Information (Read Only) ---
     Route::prefix('internal')->group(function () {
-        Volt::route('/struktur', 'admin-bidang.profile.structure')->name('internal.structure');
+        Volt::route('/structure', 'admin-bidang.profile.structure')->name('internal.structure');
         Volt::route('/tugas', 'admin-bidang.profile.duties')->name('internal.duties');
         Volt::route('/program', 'admin-bidang.profile.program')->name('internal.program');
         Volt::route('/lokasi', 'admin-bidang.profile.location')->name('internal.location');
