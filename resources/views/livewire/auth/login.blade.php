@@ -5,7 +5,7 @@
             Selamat Datang
         </h1>
         <p class="text-sm text-zinc-500">
-            Masuk untuk mengakses dashboard admin.
+            Masuk untuk mengakses website
         </p>
     </div>
 
