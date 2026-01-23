@@ -1,3 +1,5 @@
+import '../css/app.css';
+
 // Jalankan applyTheme setiap selesai navigasi Livewire (SPA)
 document.addEventListener('livewire:navigated', function() {
     const mode = localStorage.getItem('theme') || 'system';

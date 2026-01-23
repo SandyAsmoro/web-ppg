@@ -9,10 +9,13 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-C-jcIDcG.js",
+    "file": "assets/app-BZwKvTtL.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "css": [
+      "assets/app-H22jPE6I.css"
+    ]
   },
   "resources/js/calendarWidget.js": {
     "file": "assets/calendarWidget-_f1ObDKl.js",
