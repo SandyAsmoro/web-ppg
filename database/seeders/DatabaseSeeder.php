@@ -14,11 +14,11 @@ class DatabaseSeeder extends Seeder
         $this->call([
             // 1. Role & Permission harus paling dulu
             // (Gunakan RbacSeeder atau RoleSeeder sesuai nama file Anda)
-            RoleSeeder::class,
+            // RoleSeeder::class,
 
             // 2. Location harus dijalankan SEBELUM UserSeeder
             // agar saat User dibuat, ID lokasi (foreign key) sudah ada di database.
-            LocationSeeder::class,
+            // LocationSeeder::class,
 
             // 3. UserSeeder dijalankan terakhir
             UserSeeder::class,
