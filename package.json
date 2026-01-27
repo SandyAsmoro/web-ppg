@@ -7,6 +7,13 @@
         "dev": "vite"
     },
     "dependencies": {
+        "@tiptap/core": "^3.17.1",
+        "@tiptap/extension-image": "^3.17.1",
+        "@tiptap/extension-link": "^3.17.1",
+        "@tiptap/extension-placeholder": "^3.17.1",
+        "@tiptap/extension-text-align": "^3.17.1",
+        "@tiptap/extension-underline": "^3.17.1",
+        "@tiptap/starter-kit": "^3.17.1",
         "autoprefixer": "^10.4.20",
         "axios": "^1.7.4",
         "concurrently": "^9.0.1",
