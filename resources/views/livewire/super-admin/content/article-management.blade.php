@@ -80,16 +80,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             'published_at' => 'required|date',
         ]);
 
-        // PERBAIKAN DISINI: Menambahkan kolom 'author'
         $data = [
             'title' => $this->title,
             'slug' => Str::slug($this->title),
             'category' => $this->category,
             'content' => $this->content,
+            // Strip tags agar excerpt bersih dari HTML code editor
             'excerpt' => $this->excerpt ?: Str::limit(strip_tags($this->content), 150),
             'published_at' => $this->published_at,
             'user_id' => Auth::id(),
-            'author' => Auth::user()->name, // <--- TAMBAHAN: Mengisi kolom author dengan nama user login
+            'author' => Auth::user()->name,
         ];
 
         if ($this->image) {
@@ -142,6 +142,46 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
 }; ?>
 
 <div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+
+    {{-- LOAD LIBRARY QUILL EDITOR --}}
+    @assets
+        <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet" />
+        <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
+
+        {{-- STYLE CUSTOM UNTUK DARK MODE & FLUX COMPATIBILITY --}}
+        <style>
+            .ql-toolbar {
+                border-top-left-radius: 0.5rem;
+                border-top-right-radius: 0.5rem;
+                border-color: #e4e4e7 !important; /* zinc-200 */
+                background-color: #f4f4f5; /* zinc-100 */
+            }
+            .ql-container {
+                border-bottom-left-radius: 0.5rem;
+                border-bottom-right-radius: 0.5rem;
+                border-color: #e4e4e7 !important;
+                font-family: inherit;
+                font-size: 0.875rem; /* text-sm */
+            }
+            .ql-editor {
+                min-height: 150px;
+            }
+
+            /* DARK MODE OVERRIDES */
+            .dark .ql-toolbar {
+                background-color: #27272a; /* zinc-800 */
+                border-color: #3f3f46 !important; /* zinc-700 */
+            }
+            .dark .ql-container {
+                border-color: #3f3f46 !important;
+                background-color: #18181b; /* zinc-900 */
+                color: #e4e4e7; /* zinc-200 */
+            }
+            .dark .ql-stroke { stroke: #a1a1aa !important; }
+            .dark .ql-fill { fill: #a1a1aa !important; }
+            .dark .ql-picker { color: #a1a1aa !important; }
+        </style>
+    @endassets
 
     {{-- ========================================== --}}
     {{-- HEADER PAGE --}}
@@ -343,8 +383,50 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                     </div>
                 </div>
 
-                <flux:textarea wire:model="content" label="Isi Konten" placeholder="Tulis konten artikel disini..."
-                    rows="6" required />
+                {{-- ========================================== --}}
+                {{-- EDITOR WYSIWYG (QUILL) --}}
+                {{-- ========================================== --}}
+                <div class="space-y-2">
+                    <flux:label>Isi Konten</flux:label>
+
+                    {{-- Wire:ignore agar Livewire tidak mereset editor saat mengetik --}}
+                    <div wire:ignore
+                         x-data="{
+                             content: @entangle('content'),
+                             init() {
+                                 const quill = new Quill(this.$refs.quillEditor, {
+                                     theme: 'snow',
+                                     placeholder: 'Tulis konten artikel disini...',
+                                     modules: {
+                                         toolbar: [
+                                             ['bold', 'italic', 'underline'],
+                                             [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+                                             [{ 'header': [2, 3, false] }],
+                                             ['clean']
+                                         ]
+                                     }
+                                 });
+
+                                 // Set nilai awal dari database
+                                 quill.root.innerHTML = this.content;
+
+                                 // Update Livewire saat mengetik
+                                 quill.on('text-change', () => {
+                                     this.content = quill.root.innerHTML;
+                                 });
+
+                                 // Update editor jika Livewire mereset form (misal setelah save)
+                                 this.$watch('content', (newContent) => {
+                                     if (newContent !== quill.root.innerHTML) {
+                                         quill.root.innerHTML = newContent;
+                                     }
+                                 });
+                             }
+                         }"
+                    >
+                        <div x-ref="quillEditor" class="bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100"></div>
+                    </div>
+                </div>
 
                 <flux:textarea wire:model="excerpt" label="Ringkasan (Opsional)"
                     placeholder="Ringkasan singkat untuk tampilan kartu..." rows="2" />
