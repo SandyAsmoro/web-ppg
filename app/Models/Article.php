@@ -17,7 +17,8 @@ class Article extends Model
         'excerpt',
         'content',
         'image',
-        'published_at'
+        'published_at',
+        'image_caption',
     ];
 
     protected $casts = [

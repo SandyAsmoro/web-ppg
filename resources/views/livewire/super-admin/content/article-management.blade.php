@@ -19,9 +19,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
     public $title = '';
     public $slug = '';
     public $category = '';
-    public $content = ''; // Default string kosong
+    public $content = '';
     public $excerpt = '';
     public $published_at = '';
+    public $image_caption = '';
 
     public $image;
     public $existingImage;
@@ -71,7 +72,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
 
     public function create()
     {
-        $this->reset(['title', 'slug', 'category', 'content', 'excerpt', 'image', 'existingImage', 'editId', 'editor_image_file']);
+        $this->reset(['title', 'slug', 'category', 'content', 'excerpt', 'image', 'existingImage', 'editId', 'editor_image_file', 'image_caption']);
         $this->published_at = now()->format('Y-m-d');
         $this->resetValidation();
 
@@ -87,6 +88,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
         $this->editId = $id;
         $this->title = $article->title;
         $this->category = $article->category;
+        $this->image_caption = $article->image_caption;
 
         // Set content dari DB
         $this->content = $article->content;
@@ -111,6 +113,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             'content' => 'required|string',
             'image' => 'nullable|image|max:2048',
             'published_at' => 'required|date',
+            'image_caption' => 'nullable|string|max:255',
         ]);
 
         $data = [
@@ -122,6 +125,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             'published_at' => $this->published_at,
             'user_id' => Auth::id(),
             'author' => Auth::user()->name,
+            'image_caption' => $this->image_caption,
         ];
 
         if ($this->image) {
@@ -298,18 +302,37 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                         },
 
                         mountEditor() {
-                            const { Editor, StarterKit, Image, Link, Underline, TextAlign, Placeholder } = window.Tiptap;
+                            const {
+                                Editor,
+                                StarterKit,
+                                Image,
+                                Link,
+                                Underline,
+                                TextAlign,
+                                Placeholder
+                            } = window.Tiptap;
 
                             // 2. Gunakan variabel 'editor' lokal, BUKAN 'this.editor'
                             editor = new Editor({
                                 element: this.$refs.element,
                                 extensions: [
-                                    StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+                                    StarterKit.configure({
+                                        heading: {
+                                            levels: [1, 2, 3]
+                                        }
+                                    }),
                                     Underline,
-                                    Link.configure({ openOnClick: false, autolink: true }),
+                                    Link.configure({
+                                        openOnClick: false,
+                                        autolink: true
+                                    }),
                                     Image,
-                                    TextAlign.configure({ types: ['heading', 'paragraph'] }),
-                                    Placeholder.configure({ placeholder: 'Mulai menulis konten...' })
+                                    TextAlign.configure({
+                                        types: ['heading', 'paragraph']
+                                    }),
+                                    Placeholder.configure({
+                                        placeholder: 'Mulai menulis konten...'
+                                    })
                                 ],
                                 content: this.content,
                                 editorProps: {
@@ -321,7 +344,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                                 onTransaction: () => {
                                     this.updatedAt = Date.now();
                                 },
-                                onUpdate: ({ editor }) => {
+                                onUpdate: ({
+                                    editor
+                                }) => {
                                     if (this.content !== editor.getHTML()) {
                                         this.content = editor.getHTML();
                                     }
@@ -344,24 +369,56 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                             return editor ? editor.isActive(type, opts) : false;
                         },
 
-                        toggleBold() { editor?.chain().focus().toggleBold().run(); },
-                        toggleItalic() { editor?.chain().focus().toggleItalic().run(); },
-                        toggleUnderline() { editor?.chain().focus().toggleUnderline().run(); },
+                        toggleBold() {
+                            editor?.chain().focus().toggleBold().run();
+                        },
+                        toggleItalic() {
+                            editor?.chain().focus().toggleItalic().run();
+                        },
+                        toggleUnderline() {
+                            editor?.chain().focus().toggleUnderline().run();
+                        },
 
-                        toggleH1() { editor?.chain().focus().toggleHeading({ level: 1 }).run(); },
-                        toggleH2() { editor?.chain().focus().toggleHeading({ level: 2 }).run(); },
-                        toggleH3() { editor?.chain().focus().toggleHeading({ level: 3 }).run(); },
+                        toggleH1() {
+                            editor?.chain().focus().toggleHeading({
+                                level: 1
+                            }).run();
+                        },
+                        toggleH2() {
+                            editor?.chain().focus().toggleHeading({
+                                level: 2
+                            }).run();
+                        },
+                        toggleH3() {
+                            editor?.chain().focus().toggleHeading({
+                                level: 3
+                            }).run();
+                        },
 
-                        toggleBulletList() { editor?.chain().focus().toggleBulletList().run(); },
-                        toggleOrderedList() { editor?.chain().focus().toggleOrderedList().run(); },
+                        toggleBulletList() {
+                            editor?.chain().focus().toggleBulletList().run();
+                        },
+                        toggleOrderedList() {
+                            editor?.chain().focus().toggleOrderedList().run();
+                        },
 
-                        toggleBlockquote() { editor?.chain().focus().toggleBlockquote().run(); },
-                        setHorizontalRule() { editor?.chain().focus().setHorizontalRule().run(); },
+                        toggleBlockquote() {
+                            editor?.chain().focus().toggleBlockquote().run();
+                        },
+                        setHorizontalRule() {
+                            editor?.chain().focus().setHorizontalRule().run();
+                        },
 
-                        setTextAlign(align) { editor?.chain().focus().setTextAlign(align).run(); },
+                        setTextAlign(align) {
+                            editor?.chain().focus().setTextAlign(align).run();
+                        },
 
-                        undo() { editor?.chain().focus().undo().run(); },
-                        redo() { editor?.chain().focus().redo().run(); },
+                        undo() {
+                            editor?.chain().focus().undo().run();
+                        },
+                        redo() {
+                            editor?.chain().focus().redo().run();
+                        },
 
                         setLink() {
                             if (!editor) return;
@@ -373,7 +430,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                                 editor.chain().focus().extendMarkRange('link').unsetLink().run();
                                 return;
                             }
-                            editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+                            editor.chain().focus().extendMarkRange('link').setLink({
+                                href: url
+                            }).run();
                         },
 
                         handleImageUpload(e, component) {
@@ -381,12 +440,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                             const file = e.target.files[0];
                             if (!file) return;
 
+                            // 1. Minta input Keterangan Gambar (Caption)
+                            const caption = window.prompt('Masukkan keterangan gambar (Opsional):');
+
                             this.isUploading = true;
 
                             component.upload('editor_image_file', file,
                                 (uploadedFilename) => {
                                     component.saveEditorImage().then(url => {
-                                        editor.chain().focus().setImage({ src: url }).run();
+                                        // 2. Simpan gambar beserta caption-nya (title & alt)
+                                        editor.chain().focus().setImage({
+                                            src: url,
+                                            title: caption, // Ini yang akan jadi caption
+                                            alt: caption // Untuk aksesibilitas/SEO
+                                        }).run();
+
                                         this.isUploading = false;
                                     });
                                 },
@@ -560,6 +628,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                 {{-- Gambar Sampul (Tetap sama) --}}
                 <div class="space-y-2">
                     <flux:label>Gambar Sampul</flux:label>
+
+                    {{-- Area Upload Gambar (Kode Lama Anda) --}}
                     <div
                         class="relative w-full aspect-video rounded-lg border-2 border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 flex flex-col items-center justify-center overflow-hidden">
                         @if ($image)
@@ -572,6 +642,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                         @endif
                         <input type="file" wire:model="image"
                             class="absolute inset-0 opacity-0 cursor-pointer w-full h-full">
+                    </div>
+
+                    @if (!empty($image_caption))
+                        <div class="mt-2 text-center text-sm text-zinc-500 italic">
+                            {{ $image_caption }}
+                        </div>
+                    @endif
+
+                    {{-- INPUT BARU: Caption Gambar Sampul --}}
+                    <div class="mt-2">
+                        <flux:input wire:model="image_caption"
+                            placeholder="Tulis keterangan gambar sampul di sini (Opsional)..." size="sm" />
                     </div>
                 </div>
 
