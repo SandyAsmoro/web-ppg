@@ -80,6 +80,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             'published_at' => 'required|date',
         ]);
 
+        // PERBAIKAN DISINI: Menambahkan kolom 'author'
         $data = [
             'title' => $this->title,
             'slug' => Str::slug($this->title),
@@ -88,6 +89,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
             'excerpt' => $this->excerpt ?: Str::limit(strip_tags($this->content), 150),
             'published_at' => $this->published_at,
             'user_id' => Auth::id(),
+            'author' => Auth::user()->name, // <--- TAMBAHAN: Mengisi kolom author dengan nama user login
         ];
 
         if ($this->image) {
@@ -222,7 +224,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                                 <flux:badge size="sm" color="zinc">{{ $item->category }}</flux:badge>
                             </td>
                             <td class="px-6 py-4 text-xs">
-                                {{ $item->user->name ?? 'Admin' }}
+                                {{ $item->user->name ?? ($item->author ?? 'Admin') }}
                             </td>
                             <td class="px-6 py-4 text-xs whitespace-nowrap">
                                 {{ $item->published_at->format('d M Y') }}
