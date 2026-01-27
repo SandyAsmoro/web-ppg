@@ -166,7 +166,7 @@
     {{-- MODAL FORM --}}
     {{-- ========================================== --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
-        <form wire:submit="{{ $isEdit ? 'update' : 'save' }}" class="space-y-6">
+        <form wire:submit="{{ $isEdit ? 'update' : 'store' }}" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
                     {{ $isEdit ? 'Edit Agenda' : 'Buat Agenda Baru' }}
