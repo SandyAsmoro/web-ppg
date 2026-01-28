@@ -83,12 +83,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
             'description' => 'nullable|string',
         ]);
 
+        $cleanUrl = trim($this->url);
+
         Video::updateOrCreate(
             ['id' => $this->editId],
             [
                 'title' => $this->title,
                 'category' => $this->category,
-                'url' => $this->url,
+                'url' => $cleanUrl, // Gunakan variabel yg sudah di-trim
                 'published_at' => $this->published_at,
                 'description' => $this->description,
             ],
@@ -164,8 +166,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                                 {{ $this->videos->firstItem() + $loop->index }}
                             </td>
                             <td class="px-6 py-4">
-                                <span class="font-bold text-zinc-900 dark:text-zinc-100 block">{{ $video->title }}</span>
-                                <span class="text-xs text-zinc-500 truncate block max-w-xs">{{ $video->description }}</span>
+                                <span
+                                    class="font-bold text-zinc-900 dark:text-zinc-100 block">{{ $video->title }}</span>
+                                <span
+                                    class="text-xs text-zinc-500 truncate block max-w-xs">{{ $video->description }}</span>
                             </td>
                             <td class="px-6 py-4">
                                 <flux:badge size="sm" color="zinc">{{ $video->category }}</flux:badge>
@@ -181,8 +185,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                             </td>
                             <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $video->id }})" size="sm" icon="pencil-square"
-                                        variant="ghost" class="text-zinc-500 hover:text-blue-600" />
+                                    <flux:button wire:click="edit({{ $video->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
                                     <flux:button wire:click="confirmDelete({{ $video->id }})" size="sm"
                                         icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
                                 </div>
@@ -238,7 +243,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                         <button wire:click="edit({{ $video->id }})" class="text-zinc-500 hover:text-blue-600">
                             <flux:icon icon="pencil-square" class="size-5" />
                         </button>
-                        <button wire:click="confirmDelete({{ $video->id }})" class="text-red-500 hover:text-red-600">
+                        <button wire:click="confirmDelete({{ $video->id }})"
+                            class="text-red-500 hover:text-red-600">
                             <flux:icon icon="trash" class="size-5" />
                         </button>
                     </div>
@@ -292,8 +298,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
-                <div
-                    class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
                     <flux:icon.exclamation-triangle class="size-5" />
                 </div>
                 <div>
