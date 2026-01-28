@@ -107,12 +107,7 @@ class extends Component {
                 </svg>
             </div>
 
-            {{--
-                FILTER KATEGORI (HORIZONTAL SCROLL)
-                - overflow-x-auto: Agar bisa discroll menyamping
-                - flex-nowrap: Agar tombol tidak turun ke baris baru
-                - no-scrollbar: Class custom (di atas) untuk menyembunyikan bar scroll
-            --}}
+            {{-- FILTER KATEGORI (HORIZONTAL SCROLL) --}}
             <div class="mb-10 relative">
                 <div class="flex overflow-x-auto flex-nowrap gap-3 pb-2 no-scrollbar mask-linear-fade justify-start md:justify-center">
 
@@ -141,7 +136,6 @@ class extends Component {
                     @endforeach
                 </div>
 
-                {{-- Indikator gradasi (opsional, visual cue kalau bisa di scroll) --}}
                 <div class="absolute right-0 top-0 h-full w-12 bg-gradient-to-l from-zinc-50 to-transparent pointer-events-none md:hidden"></div>
             </div>
 
@@ -151,12 +145,39 @@ class extends Component {
                     <div class="bg-white rounded-2xl overflow-hidden border border-zinc-200 shadow-sm hover:shadow-xl hover:border-primary/50 transition-all duration-300 group flex flex-col h-full animate-fade-in-up">
 
                         <div class="relative w-full aspect-video bg-black">
+                            {{-- LOGIC PHP UNTUK MEMPERBAIKI URL SECARA OTOMATIS --}}
+                            @php
+                                $rawUrl = $video->url;
+                                $videoId = null;
+
+                                // 1. Cek Pola Shorts (youtube.com/shorts/ID)
+                                if (preg_match('/\/shorts\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+                                // 2. Cek Pola Share (youtu.be/ID)
+                                elseif (preg_match('/youtu\.be\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+                                // 3. Cek Pola Biasa (youtube.com/watch?v=ID)
+                                elseif (preg_match('/[?&]v=([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+                                // 4. Cek Pola Embed (youtube.com/embed/ID)
+                                elseif (preg_match('/\/embed\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+
+                                // Jika ID ketemu, pakai URL Embed yang pasti benar. Jika tidak, pakai URL asli (fallback)
+                                $finalUrl = $videoId ? 'https://www.youtube.com/embed/' . $videoId : $rawUrl;
+                            @endphp
+
                             <iframe
-                                src="{{ $video->url }}"
+                                src="{{ $finalUrl }}"
                                 title="{{ $video->title }}"
                                 frameborder="0"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                 allowfullscreen
+                                referrerpolicy="strict-origin-when-cross-origin"
                                 class="absolute top-0 left-0 w-full h-full"
                             ></iframe>
                         </div>
@@ -182,10 +203,10 @@ class extends Component {
                             </p>
 
                             <div class="pt-4 border-t border-zinc-200 mt-auto">
-                                <button class="text-sm font-semibold text-zinc-700 group-hover:text-primary flex items-center gap-2 transition-colors">
-                                    Tonton Video
+                                <a href="{{ $video->url }}" target="_blank" class="text-sm font-semibold text-zinc-700 group-hover:text-primary flex items-center gap-2 transition-colors">
+                                    Tonton di YouTube
                                     <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
