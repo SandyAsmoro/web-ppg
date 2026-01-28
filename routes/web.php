@@ -201,3 +201,15 @@ Route::get('/download-file/{id}', function ($id) {
 
     return Storage::disk('public')->download($document->file_path, $filename);
 })->name('download.file');
+
+Route::get('/link-storage', function () {
+    $target = storage_path('app/public');
+    $link = public_path('storage');
+
+    if (file_exists($link)) {
+        unlink($link);
+    }
+
+    symlink($target, $link);
+    return 'Symlink berhasil dibuat!';
+});
