@@ -146,20 +146,36 @@ new #[Layout('components.layouts.landing')] #[Title('Video Kegiatan - PPG Kediri
                         {{-- Aspect Ratio 9:16 untuk Shorts --}}
                         <div class="relative w-full aspect-[9/16] bg-black">
                             @php
-                                $embedUrl = $video->url;
-                                // Ubah format shorts menjadi embed
-                                if (Str::contains($embedUrl, '/shorts/')) {
-                                    $embedUrl = Str::replace('/shorts/', '/embed/', $embedUrl);
+                                $rawUrl = $video->url;
+                                $videoId = null;
+
+                                // 1. Cek Pola Shorts (youtube.com/shorts/ID)
+                                if (preg_match('/\/shorts\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
                                 }
-                                // Opsional: Ubah format watch?v= menjadi embed (jika ada yg input link biasa)
-                                elseif (Str::contains($embedUrl, 'watch?v=')) {
-                                    $embedUrl = Str::replace('watch?v=', 'embed/', $embedUrl);
+                                // 2. Cek Pola Share (youtu.be/ID)
+                                elseif (preg_match('/youtu\.be\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
                                 }
+                                // 3. Cek Pola Biasa (youtube.com/watch?v=ID)
+                                elseif (preg_match('/[?&]v=([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+                                // 4. Cek Pola Embed yang sudah benar (youtube.com/embed/ID)
+                                elseif (preg_match('/\/embed\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                    $videoId = $matches[1];
+                                }
+
+                                // Jika ID ditemukan, buat URL Embed yang Valid & Bersih
+                                // Jika tidak, gunakan URL asli sebagai fallback
+                                $finalUrl = $videoId ? 'https://www.youtube.com/embed/' . $videoId : $rawUrl;
                             @endphp
 
-                            <iframe src="{{ $embedUrl }}" title="{{ $video->title }}" frameborder="0"
+                            <iframe src="{{ $finalUrl }}" title="{{ $video->title }}" frameborder="0"
                                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                allowfullscreen class="absolute top-0 left-0 w-full h-full"></iframe>
+                                allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
+                                class="absolute top-0 left-0 w-full h-full">
+                            </iframe>
 
                             {{-- Overlay saat hover --}}
                             <div
