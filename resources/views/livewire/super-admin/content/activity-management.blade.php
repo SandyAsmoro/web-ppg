@@ -86,11 +86,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Kegiatan (Short
             'category' => 'required|string|max:100',
         ]);
 
+        $cleanUrl = $this->url;
+        if (Str::contains($cleanUrl, '/shorts/')) {
+            $cleanUrl = Str::replace('/shorts/', '/embed/', $cleanUrl);
+        }
+
         ActivityVideo::updateOrCreate(
             ['id' => $this->editId],
             [
                 'title' => $this->title,
-                'url' => $this->url,
+                'url' => $cleanUrl, // Gunakan URL yang sudah dibersihkan
                 'date' => $this->date,
                 'category' => $this->category,
             ],
