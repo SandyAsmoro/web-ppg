@@ -80,7 +80,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     }
 
     // METHOD VIEW DETAIL
-    public function view($id)
+    public function showDetail($id)
     {
         $this->viewData = Generus::with('location')->findOrFail($id);
         $this->viewModalOpen = true;
@@ -394,8 +394,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             </td>
                             <td class="px-6 py-4 text-end whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye"
-                                        variant="ghost" title="Lihat Detail"
+                                    <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
+                                        icon="eye" variant="ghost" title="Lihat Detail"
                                         class="text-zinc-500 hover:text-blue-600" />
 
                                     <flux:button wire:click="edit({{ $item->id }})" size="sm"
@@ -524,8 +524,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
                     <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
                     <div class="flex gap-4">
-                        <button wire:click="view({{ $item->id }})" class="text-zinc-500 hover:text-blue-600"
-                            title="Detail">
+                        <button wire:click="showDetail({{ $item->id }})"
+                            class="text-zinc-500 hover:text-blue-600" title="Detail">
                             <flux:icon icon="eye" class="size-5" />
                         </button>
                         <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600"
