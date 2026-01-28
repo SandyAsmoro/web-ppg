@@ -58,18 +58,6 @@ new #[Layout('components.layouts.landing')] #[Title('Video Kegiatan - PPG Kediri
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
-
-        /* .filter-active {
-            background: linear-gradient(90deg, #2563eb 0%, #0ea5e9 100%);
-            color: #fff !important;
-            border-color: #2563eb !important;
-            box-shadow: 0 2px 8px 0 #2563eb22;
-        }
-        .filter-inactive {
-            background: #fff;
-            color: #334155;
-            border-color: #e5e7eb;
-        } */
     </style>
 
     {{-- Header: bg-zinc-700 --}}
@@ -132,8 +120,6 @@ new #[Layout('components.layouts.landing')] #[Title('Video Kegiatan - PPG Kediri
                         </button>
                     @endforeach
                 </div>
-                {{-- Indikator gradasi untuk mobile (opsional)
-                <div class="absolute right-0 top-0 h-full w-12 bg-gradient-to-l from-zinc-50 to-transparent pointer-events-none md:hidden"></div> --}}
             </div>
 
             {{-- Grid Video Shorts --}}
@@ -143,44 +129,62 @@ new #[Layout('components.layouts.landing')] #[Title('Video Kegiatan - PPG Kediri
                     <div
                         class="bg-white rounded-2xl overflow-hidden border border-zinc-200 shadow-sm hover:shadow-xl hover:border-primary/50 transition-all duration-300 group flex flex-col h-full animate-fade-in-up">
 
-                        {{-- Aspect Ratio 9:16 untuk Shorts --}}
-                        <div class="relative w-full aspect-[9/16] bg-black">
+                        {{-- Aspect Ratio 9:16 untuk Shorts + Alpine.js Lazy Load --}}
+                        <div x-data="{ playing: false }" class="relative w-full aspect-[9/16] bg-black cursor-pointer group/video">
                             @php
-                                $rawUrl = $video->url;
+                                $rawUrl = trim($video->url);
                                 $videoId = null;
 
-                                // 1. Cek Pola Shorts (youtube.com/shorts/ID)
-                                if (preg_match('/\/shorts\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
+                                // Regex All-in-One untuk menangkap ID Video
+                                $pattern = '/(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i';
+                                if (preg_match($pattern, $rawUrl, $matches)) {
                                     $videoId = $matches[1];
                                 }
-                                // 2. Cek Pola Share (youtu.be/ID)
-                                elseif (preg_match('/youtu\.be\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
-                                    $videoId = $matches[1];
-                                }
-                                // 3. Cek Pola Biasa (youtube.com/watch?v=ID)
-                                elseif (preg_match('/[?&]v=([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
-                                    $videoId = $matches[1];
-                                }
-                                // 4. Cek Pola Embed yang sudah benar (youtube.com/embed/ID)
-                                elseif (preg_match('/\/embed\/([a-zA-Z0-9_-]{11})/', $rawUrl, $matches)) {
-                                    $videoId = $matches[1];
-                                }
-
-                                // Jika ID ditemukan, buat URL Embed yang Valid & Bersih
-                                // Jika tidak, gunakan URL asli sebagai fallback
-                                $finalUrl = $videoId ? 'https://www.youtube.com/embed/' . $videoId : $rawUrl;
                             @endphp
 
-                            <iframe src="{{ $finalUrl }}" title="{{ $video->title }}" frameborder="0"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                allowfullscreen referrerpolicy="strict-origin-when-cross-origin"
-                                class="absolute top-0 left-0 w-full h-full">
-                            </iframe>
+                            @if($videoId)
+                                {{-- 1. STATE BELUM DIPUTAR (THUMBNAIL) --}}
+                                <div x-show="!playing" @click="playing = true" class="absolute inset-0 z-10 flex items-center justify-center">
+                                    {{-- Thumbnail --}}
+                                    {{-- Menggunakan hqdefault untuk amannya. Untuk shorts vertical, object-cover akan zoom ke tengah --}}
+                                    <img src="https://i.ytimg.com/vi/{{ $videoId }}/hqdefault.jpg"
+                                         class="absolute inset-0 w-full h-full object-cover opacity-80 group-hover/video:opacity-100 group-hover/video:scale-105 transition-all duration-500"
+                                         alt="{{ $video->title }}" loading="lazy">
 
-                            {{-- Overlay saat hover --}}
-                            <div
-                                class="absolute inset-0 pointer-events-none border-b-4 border-primary/0 group-hover:border-primary transition-all duration-300">
-                            </div>
+                                    {{-- Overlay Gelap --}}
+                                    <div class="absolute inset-0 bg-black/20 group-hover/video:bg-transparent transition-colors"></div>
+
+                                    {{-- Tombol Play --}}
+                                    <div class="relative z-20 w-12 h-12 bg-red-600/90 rounded-full flex items-center justify-center shadow-lg group-hover/video:scale-110 group-hover/video:bg-red-600 transition-transform duration-300 backdrop-blur-sm">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M8 5v14l11-7z" />
+                                        </svg>
+                                    </div>
+                                </div>
+
+                                {{-- 2. STATE DIPUTAR (IFRAME) --}}
+                                <template x-if="playing">
+                                    <iframe
+                                        src="https://www.youtube.com/embed/{{ $videoId }}?autoplay=1&rel=0"
+                                        title="{{ $video->title }}"
+                                        frameborder="0"
+                                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                        allowfullscreen
+                                        class="absolute top-0 left-0 w-full h-full"
+                                    ></iframe>
+                                </template>
+                            @else
+                                {{-- Fallback Error jika URL rusak --}}
+                                <div class="absolute inset-0 flex flex-col items-center justify-center bg-zinc-100 text-zinc-400 p-4 text-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="size-8 mb-2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                                    </svg>
+                                    <span class="text-[10px] font-medium">Video tidak valid</span>
+                                </div>
+                            @endif
+
+                            {{-- Border Bottom Decoration --}}
+                            <div class="absolute inset-0 pointer-events-none border-b-4 border-primary/0 group-hover:border-primary transition-all duration-300 z-30"></div>
                         </div>
 
                         <div class="p-5 flex flex-col flex-grow">
