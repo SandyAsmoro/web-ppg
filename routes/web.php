@@ -202,21 +202,32 @@ Route::get('/download-file/{id}', function ($id) {
     return Storage::disk('public')->download($document->file_path, $filename);
 })->name('download.file');
 
-// Ganti bagian route link-storage yang lama dengan ini:
-Route::get('/link-storage', function () {
-    try {
-        // Cek apakah folder public/storage sudah ada sebagai folder fisik
-        $linkPath = public_path('storage');
+Route::get('/fix-storage', function () {
+    $targetFolder = storage_path('app/public');
+    $linkFolder = public_path('storage');
 
-        if (file_exists($linkPath) && is_dir($linkPath) && !is_link($linkPath)) {
-            return "GAGAL: 'public/storage' adalah folder asli. Silakan hapus folder 'storage' di dalam folder 'public' melalui File Manager hosting Anda terlebih dahulu.";
+    // 1. Cek apakah folder target aslinya ada?
+    if (!file_exists($targetFolder)) {
+        return "ERROR: Folder target '$targetFolder' tidak ditemukan. Pastikan struktur project benar.";
+    }
+
+    // 2. Cek apakah di public sudah ada file/folder bernama 'storage'?
+    if (file_exists($linkFolder)) {
+        // Jika ada, kita coba hapus.
+        // Jika itu folder asli (bukan symlink), rmdir bisa gagal jika ada isinya,
+        // makanya langkah 1 (Hapus Manual) di atas sangat penting.
+        if (is_link($linkFolder)) {
+            unlink($linkFolder); // Hapus symlink lama
+        } else {
+            return "GAGAL: Ada folder asli bernama 'storage' di public. Silakan hapus folder 'storage' di dalam 'public' secara manual lewat File Manager, lalu refresh halaman ini.";
         }
+    }
 
-        // Jalankan perintah artisan native Laravel
-        \Illuminate\Support\Facades\Artisan::call('storage:link');
-
-        return 'Symlink berhasil dibuat! (Output: ' . \Illuminate\Support\Facades\Artisan::output() . ')';
+    // 3. Buat Symlink
+    try {
+        symlink($targetFolder, $linkFolder);
+        return "SUKSES! Symlink berhasil dibuat. Silakan cek website Anda.";
     } catch (\Exception $e) {
-        return "TERJADI ERROR: " . $e->getMessage();
+        return "ERROR SYSTEM: " . $e->getMessage();
     }
 });
