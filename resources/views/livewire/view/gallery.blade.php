@@ -119,11 +119,13 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
                         @foreach ($galleries as $item)
                             {{-- Card: Border zinc-200 --}}
-                            <div wire:key="gallery-item-{{ $item->id }}" class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-200"
+                            <div wire:key="gallery-item-{{ $item->id }}"
+                                class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-200"
                                 x-data="{ activeSlide: 0, totalSlides: {{ $item->images->count() }} }">
 
                                 {{-- Image Area --}}
-                                <div class="relative aspect-[4/3] overflow-hidden bg-zinc-200">
+                                {{-- PERBAIKAN 1: Tambahkan wire:ignore di sini --}}
+                                <div wire:ignore class="relative aspect-[4/3] overflow-hidden bg-zinc-200">
                                     @if ($item->images->count() > 0)
                                         @foreach ($item->images as $index => $img)
                                             <img src="{{ Storage::url($img->image_path) }}" alt="{{ $item->title }}"
@@ -136,28 +138,35 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                                                 x-transition:leave-end="opacity-0"
                                                 class="w-full h-full object-cover absolute inset-0">
                                         @endforeach
-                                        {{-- ... (Navigation & Dots Logic tetap sama) ... --}}
+
                                         @if ($item->images->count() > 1)
+                                            {{-- PERBAIKAN 2: Ubah z-20 menjadi z-30 pada tombol navigasi --}}
                                             <button
                                                 @click.stop="activeSlide = (activeSlide === 0 ? totalSlides - 1 : activeSlide - 1)"
-                                                class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                class="absolute left-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                                                     viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
                                                     class="size-4">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
                                                         d="M15.75 19.5 8.25 12l7.5-7.5" />
-                                                </svg></button>
+                                                </svg>
+                                            </button>
+
+                                            {{-- PERBAIKAN 2: Ubah z-20 menjadi z-30 pada tombol navigasi --}}
                                             <button
                                                 @click.stop="activeSlide = (activeSlide === totalSlides - 1 ? 0 : activeSlide + 1)"
-                                                class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20"><svg
-                                                    xmlns="http://www.w3.org/2000/svg" fill="none"
+                                                class="absolute right-2 top-1/2 -translate-y-1/2 bg-black/30 hover:bg-black/50 text-white p-1.5 rounded-full backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-30">
+                                                <svg xmlns="http://www.w3.org/2000/svg" fill="none"
                                                     viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor"
                                                     class="size-4">
                                                     <path stroke-linecap="round" stroke-linejoin="round"
                                                         d="m8.25 4.5 7.5 7.5-7.5 7.5" />
-                                                </svg></button>
+                                                </svg>
+                                            </button>
+
+                                            {{-- PERBAIKAN 2: Ubah z-20 menjadi z-30 pada indikator --}}
                                             <div
-                                                class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-20">
+                                                class="absolute bottom-3 left-0 right-0 flex justify-center gap-1.5 z-30">
                                                 @foreach ($item->images as $index => $img)
                                                     <div class="h-1.5 rounded-full transition-all duration-300 shadow-sm"
                                                         :class="activeSlide === {{ $index }} ? 'w-4 bg-white' :
@@ -165,8 +174,9 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                                                     </div>
                                                 @endforeach
                                             </div>
+
                                             <div
-                                                class="absolute top-3 right-3 bg-black/40 p-1 rounded-md backdrop-blur-sm z-20">
+                                                class="absolute top-3 right-3 bg-black/40 p-1 rounded-md backdrop-blur-sm z-30">
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"
                                                     fill="currentColor" class="size-4 text-white/90">
                                                     <path fill-rule="evenodd"
@@ -176,6 +186,7 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                                             </div>
                                         @endif
                                     @else
+                                        {{-- Placeholder Image --}}
                                         <div
                                             class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
                                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
@@ -186,9 +197,12 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                                         </div>
                                     @endif
 
+                                    {{-- Overlay Gradient --}}
                                     <div
                                         class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-10 pointer-events-none">
                                     </div>
+
+                                    {{-- Text Container (Tetap z-20, jadi tombol z-30 akan ada di atasnya) --}}
                                     <div
                                         class="absolute bottom-0 left-0 right-0 p-6 translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-300 z-20 flex flex-col justify-end">
                                         <span
