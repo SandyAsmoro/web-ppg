@@ -247,7 +247,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         $this->resetForm();
     }
 
-    public function view($id)
+    public function showDetail($id)
     {
         $this->viewData = Generus::with('location')->findOrFail($id);
         $this->viewModalOpen = true;
@@ -412,7 +412,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
                                     {{-- BUTTON VIEW --}}
-                                    <flux:button wire:click="view({{ $item->id }})" size="sm" icon="eye"
+                                    <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye"
                                         variant="ghost" title="Lihat Detail" />
 
                                     <flux:button wire:click="edit({{ $item->id }})" size="sm"
@@ -561,7 +561,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
                 {{-- Actions --}}
                 <div class="grid grid-cols-3 gap-2 mt-2">
-                    <button wire:click="view({{ $item->id }})"
+                    <button wire:click="showDetail({{ $item->id }})"
                         class="flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
                         <flux:icon.eye class="size-4" /> Detail
                     </button>
