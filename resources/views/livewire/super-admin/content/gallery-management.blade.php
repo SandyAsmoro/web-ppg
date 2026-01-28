@@ -210,20 +210,20 @@
                 <div>
                     <flux:heading size="sm">Foto Dokumentasi</flux:heading>
                     <div class="text-xs text-zinc-500 mt-1.5 space-y-1">
+                        {{-- PERUBAHAN TEKS INFORMASI --}}
                         <p class="flex items-center gap-1.5">
                             <span class="w-1 h-1 rounded-full bg-zinc-400"></span>
-                            Tekan <strong class="text-zinc-700 dark:text-zinc-300">CTRL + Klik</strong> untuk memilih
-                            banyak.
+                            Max: <strong class="text-red-600 dark:text-red-400">2MB / foto</strong>.
                         </p>
                         <p class="flex items-center gap-1.5">
                             <span class="w-1 h-1 rounded-full bg-zinc-400"></span>
-                            Max: <strong class="text-zinc-700 dark:text-zinc-300">10MB / foto</strong>.
+                            Format: jpg, jpeg, png, webp.
                         </p>
                     </div>
                 </div>
 
                 <div class="flex gap-2">
-                    {{-- TOMBOL PREVIEW --}}
+                    {{-- TOMBOL PREVIEW (Biarkan Tetap Sama) --}}
                     @if (count($photos) > 0)
                         <button type="button" wire:click="$toggle('previewModalOpen')"
                             class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 bg-zinc-50 hover:bg-zinc-100 hover:border-zinc-300 transition-all dark:bg-zinc-800 dark:border-zinc-700">
@@ -235,9 +235,10 @@
                         </button>
                     @endif
 
-                    {{-- TOMBOL KOMPRES --}}
+                    {{-- TOMBOL KOMPRES (Biarkan Tetap Sama) --}}
                     <a href="https://www.iloveimg.com/id/kompres-gambar" target="_blank" rel="noopener noreferrer"
                         class="group flex items-center gap-2 px-3 py-1.5 rounded-lg border border-zinc-200 bg-white shadow-sm hover:border-blue-300 hover:bg-blue-50 transition-all dark:bg-zinc-800 dark:border-zinc-700 dark:hover:bg-zinc-700">
+                        {{-- Icon SVG Code ... --}}
                         <div
                             class="p-1 bg-blue-100 text-blue-600 rounded-md group-hover:bg-blue-200 transition-colors">
                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
@@ -259,7 +260,7 @@
             </div>
 
             <div class="relative">
-                {{-- MENGGUNAKAN UPLOADS (TEMPORARY) AGAR FOTO SEBELUMNYA TIDAK HILANG --}}
+                {{-- PERUBAHAN ATTRIBUTE ACCEPT --}}
                 <input type="file" wire:model="uploads" multiple
                     class="block w-full text-sm text-zinc-500
                     file:mr-4 file:py-2 file:px-4
@@ -269,7 +270,7 @@
                     hover:file:bg-blue-100 transition-colors
                     cursor-pointer
                     border border-zinc-200 dark:border-zinc-700 rounded-lg p-1"
-                    accept="image/png, image/jpeg, image/jpg, image/webp" />
+                    accept="image/png, image/jpeg, image/jpg, image/webp, image/gif, image/svg+xml, image/x-icon" />
 
                 <div wire:loading wire:target="uploads"
                     class="text-xs text-blue-500 mt-2 font-medium flex items-center gap-2">
@@ -284,9 +285,10 @@
                     Sedang memproses foto...
                 </div>
 
-                @error('uploads.*')
-                    <span class="text-red-500 text-xs block mt-1">{{ $message }}</span>
-                @enderror
+                {{--
+                   Hapus @error('uploads.*') di sini karena kita sudah menangani
+                   error lewat notifikasi (toast) di backend.
+                --}}
             </div>
 
             {{-- PREVIEW FOTO BARU (DIAMBIL DARI $photos) --}}
@@ -347,123 +349,136 @@
                 </div>
             @endif
         </div>
-
-        {{-- MODAL PREVIEW UPLOAD FULL --}}
-        <flux:modal wire:model="previewModalOpen" class="min-w-[600px] md:min-w-[800px]">
-            <div class="space-y-6">
-                <div>
-                    <flux:heading size="lg">Preview Upload</flux:heading>
-                    <flux:subheading>Menampilkan {{ count($photos) }} foto yang akan diunggah.</flux:subheading>
-                </div>
-
-                <div class="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
-                    @foreach ($photos as $index => $photo)
-                        <div
-                            class="relative group aspect-square rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800">
-                            @php
-                                $ext = strtolower($photo->extension());
-                                $isPreviewable = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg']);
-                            @endphp
-
-                            @if ($isPreviewable)
-                                <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
-                            @else
-                                <div
-                                    class="flex flex-col h-full w-full items-center justify-center text-zinc-400 p-4 text-center">
-                                    <flux:icon icon="document" class="size-10 mb-2" />
-                                    <span class="text-xs font-bold uppercase">{{ $ext }}</span>
-                                </div>
-                            @endif
-
-                            <button type="button" wire:click="removePhoto({{ $index }})"
-                                class="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-sm">
-                                <flux:icon icon="x-mark" class="size-4" />
-                            </button>
-
-                            <span
-                                class="absolute bottom-2 left-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-md backdrop-blur-sm">
-                                #{{ $index + 1 }}
-                            </span>
-                        </div>
-                    @endforeach
-                </div>
-
-                <div class="flex justify-end pt-4 border-t border-zinc-100 dark:border-zinc-700">
-                    <flux:button wire:click="$toggle('previewModalOpen')">Tutup Preview</flux:button>
-                </div>
-            </div>
-        </flux:modal>
     </x-modal-form>
 
+    {{-- MODAL PREVIEW UPLOAD FULL --}}
+    <flux:modal wire:model="previewModalOpen" class="min-w-[600px] md:min-w-[800px]">
+        <div class="space-y-6">
+            <div>
+                <flux:heading size="lg">Preview Upload</flux:heading>
+                <flux:subheading>Menampilkan {{ count($photos) }} foto yang akan diunggah.</flux:subheading>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                @foreach ($photos as $index => $photo)
+                    <div
+                        class="relative group aspect-square rounded-xl overflow-hidden border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800">
+                        @php
+                            $ext = strtolower($photo->extension());
+                            $isPreviewable = in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg']);
+                        @endphp
+
+                        @if ($isPreviewable)
+                            <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
+                        @else
+                            <div
+                                class="flex flex-col h-full w-full items-center justify-center text-zinc-400 p-4 text-center">
+                                <flux:icon icon="document" class="size-10 mb-2" />
+                                <span class="text-xs font-bold uppercase">{{ $ext }}</span>
+                            </div>
+                        @endif
+
+                        <button type="button" wire:click="removePhoto({{ $index }})"
+                            class="absolute top-2 right-2 bg-red-500 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-sm">
+                            <flux:icon icon="x-mark" class="size-4" />
+                        </button>
+
+                        <span
+                            class="absolute bottom-2 left-2 bg-black/50 text-white text-[10px] px-2 py-0.5 rounded-md backdrop-blur-sm">
+                            #{{ $index + 1 }}
+                        </span>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="flex justify-end pt-4 border-t border-zinc-100 dark:border-zinc-700">
+                <flux:button wire:click="$toggle('previewModalOpen')">Tutup Preview</flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
     {{-- ================= MODAL VIEW GALLERY (READ ONLY) ================= --}}
-    <flux:modal wire:model="viewModalOpen" class="min-w-[600px] md:min-w-[900px]">
+    <flux:modal wire:model="viewModalOpen" class="w-full sm:w-auto sm:min-w-[600px] md:min-w-[900px] !max-h-[90vh]">
+
         @if ($selectedGallery)
-            <div class="space-y-6">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <flux:heading size="lg">{{ $selectedGallery->title }}</flux:heading>
-                        <div class="flex items-center gap-3 mt-1 text-sm text-zinc-500">
-                            <span class="flex items-center gap-1">
-                                <flux:icon icon="calendar-days" class="size-4" />
+            <div class="space-y-4 sm:space-y-6">
+                {{-- Header Section: Flex col di mobile agar rapi jika judul panjang --}}
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-4">
+                    <div class="w-full">
+                        <flux:heading size="lg" class="leading-snug text-lg sm:text-xl">
+                            {{ $selectedGallery->title }}
+                        </flux:heading>
+
+                        <div
+                            class="flex flex-wrap items-center gap-2 sm:gap-3 mt-1.5 text-xs sm:text-sm text-zinc-500">
+                            <span class="flex items-center gap-1.5">
+                                <flux:icon icon="calendar-days" class="size-3.5 sm:size-4" />
                                 {{ $selectedGallery->date->format('d M Y') }}
                             </span>
-                            <span>&bull;</span>
-                            <flux:badge size="sm" color="zinc">{{ ucfirst($selectedGallery->category) }}
+                            <span class="hidden sm:inline">&bull;</span>
+                            <flux:badge size="sm" color="zinc" class="max-sm:scale-90 max-sm:origin-left">
+                                {{ ucfirst($selectedGallery->category) }}
                             </flux:badge>
                         </div>
                     </div>
-                    {{-- <flux:button wire:click="$set('viewModalOpen', false)" icon="x-mark" variant="ghost"
-                        size="sm" /> --}}
                 </div>
 
+                {{-- Description Box --}}
                 @if ($selectedGallery->description)
                     <div
-                        class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl text-sm text-zinc-600 dark:text-zinc-300 border border-zinc-100 dark:border-zinc-700">
+                        class="p-3 sm:p-4 bg-zinc-50 dark:bg-zinc-800 rounded-xl text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 border border-zinc-100 dark:border-zinc-700 leading-relaxed">
                         {{ $selectedGallery->description }}
                     </div>
                 @endif
 
+                {{-- Image Grid Section --}}
                 <div>
-                    <div class="flex items-center justify-between mb-3">
-                        <flux:heading size="sm">Dokumentasi ({{ $selectedGallery->images->count() }} Foto)
+                    <div class="flex items-center justify-between mb-2 sm:mb-3">
+                        <flux:heading size="sm">
+                            Dokumentasi <span
+                                class="text-zinc-400 font-normal">({{ $selectedGallery->images->count() }})</span>
                         </flux:heading>
                     </div>
 
                     @if ($selectedGallery->images->count() > 0)
+                        {{-- Grid disesuaikan: gap lebih kecil di mobile, height responsif --}}
                         <div
-                            class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-h-[60vh] overflow-y-auto pr-2 custom-scrollbar">
+                            class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4 max-h-[50vh] sm:max-h-[60vh] overflow-y-auto pr-1 sm:pr-2 custom-scrollbar">
                             @foreach ($selectedGallery->images as $img)
                                 <div wire:click="openZoom('{{ Storage::url($img->image_path) }}')"
-                                    class="group relative aspect-square rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 cursor-zoom-in">
+                                    class="group relative aspect-square rounded-lg sm:rounded-xl overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 cursor-zoom-in">
 
                                     <img src="{{ Storage::url($img->image_path) }}"
                                         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                                         loading="lazy">
 
-
+                                    {{-- Hover Icon (Hidden on mobile touch, visible on desktop hover) --}}
                                     <div
                                         class="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                                         <flux:icon icon="magnifying-glass-plus"
-                                            class="text-white size-8 drop-shadow-md" />
+                                            class="text-white size-6 sm:size-8 drop-shadow-md" />
                                     </div>
                                 </div>
                             @endforeach
                         </div>
                     @else
                         <div
-                            class="text-center py-12 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700">
-                            <flux:icon icon="photo" class="size-10 text-zinc-300 mx-auto mb-2" />
-                            <p class="text-zinc-500 text-sm">Belum ada foto yang diupload.</p>
+                            class="text-center py-8 sm:py-12 bg-zinc-50 dark:bg-zinc-800/50 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-700">
+                            <flux:icon icon="photo" class="size-8 sm:size-10 text-zinc-300 mx-auto mb-2" />
+                            <p class="text-zinc-500 text-xs sm:text-sm">Belum ada foto yang diupload.</p>
                         </div>
                     @endif
                 </div>
 
-                <div class="flex justify-end gap-2 pt-4 border-t border-zinc-100 dark:border-zinc-700">
-                    <flux:button wire:click="edit({{ $selectedGallery->id }})" icon="pencil-square">
-                        Edit Galeri
-                    </flux:button>
-                    <flux:button wire:click="$set('viewModalOpen', false)">
+                {{-- Footer Actions --}}
+                <div
+                    class="flex flex-col-reverse sm:flex-row justify-end gap-2 sm:gap-3 pt-4 border-t border-zinc-100 dark:border-zinc-700">
+                    <flux:button wire:click="$set('viewModalOpen', false)" class="w-full sm:w-auto justify-center">
                         Tutup
+                    </flux:button>
+                    <flux:button wire:click="edit({{ $selectedGallery->id }})" icon="pencil-square"
+                        variant="primary" class="w-full sm:w-auto justify-center">
+                        Edit Galeri
                     </flux:button>
                 </div>
             </div>
@@ -499,12 +514,6 @@
                 <img src="{{ $zoomedImageUrl }}"
                     class="max-w-full max-h-[85vh] object-contain rounded-lg shadow-2xl ring-1 ring-white/10">
             @endif
-
-            {{-- Tombol Tutup Floating --}}
-            <button wire:click="$set('zoomModalOpen', false)"
-                class="absolute top-6 right-6 p-2 bg-black/50 hover:bg-black/70 text-white rounded-full backdrop-blur-sm transition-all shadow-lg hover:scale-110">
-                <flux:icon icon="x-mark" class="size-6" />
-            </button>
         </div>
     </flux:modal>
 

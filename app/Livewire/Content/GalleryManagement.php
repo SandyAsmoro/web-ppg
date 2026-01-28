@@ -4,23 +4,26 @@ namespace App\Livewire\Content;
 
 use App\Models\Gallery;
 use App\Models\GalleryImage;
-use Livewire\Component;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Livewire\WithPagination;
+use Livewire\Component;
 use Livewire\WithFileUploads;
-use Illuminate\Support\Facades\Storage;
+use Livewire\WithPagination;
 
 #[Layout('components.layouts.app')]
 #[Title('Gallery Management')]
 class GalleryManagement extends Component
 {
-    use WithPagination, WithFileUploads;
+    use WithFileUploads, WithPagination;
 
     // --- FORM PROPERTIES ---
     public $title;
+
     public $date;
+
     public $category = 'kegiatan';
+
     public $description;
 
     // Array Utama: Menampung semua foto baru yang sudah diproses dari input sementara
@@ -32,17 +35,26 @@ class GalleryManagement extends Component
 
     // --- STATE UTAMA ---
     public $galleryId;
+
     public $existingPhotos = []; // Collection foto lama dari DB
+
     public $modalOpen = false;
+
     public $isEdit = false;
 
     // --- STATE FITUR TAMBAHAN ---
     public $previewModalOpen = false;
+
     public $viewModalOpen = false;
+
     public $selectedGallery = null;
+
     public $photoIdToDelete = null;
+
     public $confirmDeletePhotoModalOpen = false;
+
     public $zoomModalOpen = false;
+
     public $zoomedImageUrl = null;
 
     // Array Antrian Hapus: Menyimpan ID foto lama yang ditandai untuk dihapus
@@ -55,7 +67,7 @@ class GalleryManagement extends Component
         'category' => 'required|in:kegiatan,pengajian,sosial',
         'description' => 'nullable|string',
         'photos' => 'array',
-        'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240', // Max 10MB
+        'photos.*' => 'image|mimes:jpg,jpeg,png,webp|max:2048', // Max 2MB
     ];
 
     // --- LIFECYCLE HOOKS ---
@@ -63,17 +75,39 @@ class GalleryManagement extends Component
     // Berjalan otomatis setiap kali user selesai memilih file di input
     public function updatedUploads()
     {
-        // 1. Validasi file yang baru masuk saja
-        $this->validate([
-            'uploads.*' => 'image|mimes:jpg,jpeg,png,webp|max:10240',
-        ]);
-
-        // 2. Gabungkan (Append) file baru ke array utama $photos
         foreach ($this->uploads as $upload) {
+            // 1. Buat Validator Manual untuk file ini
+            $validator = \Illuminate\Support\Facades\Validator::make(
+                ['file' => $upload],
+                [
+                    'file' => 'mimes:jpg,jpeg,png,webp|max:2048',
+                ],
+                [
+                    'file.max' => 'File ":attribute" terlalu besar (Max 2MB).',
+                    'file.mimes' => 'Format file ":attribute" tidak didukung.',
+                ]
+            );
+
+            // 2. Cek apakah validasi gagal
+            if ($validator->fails()) {
+                // Ambil pesan error pertama
+                $errorMessage = $validator->errors()->first('file');
+
+                // Ganti :attribute dengan nama file asli agar user tahu file mana yang salah
+                $finalMessage = str_replace(':attribute', $upload->getClientOriginalName(), $errorMessage);
+
+                // Kirim Notifikasi Error
+                $this->dispatch('notify', variant: 'danger', message: $finalMessage);
+
+                // Skip loop (file ini TIDAK dimasukkan ke array photos)
+                continue;
+            }
+
+            // 3. Jika Valid, masukkan ke array utama
             $this->photos[] = $upload;
         }
 
-        // 3. Kosongkan input file sementara agar bisa digunakan lagi
+        // 4. Reset input file sementara
         $this->reset('uploads');
     }
 
@@ -83,7 +117,7 @@ class GalleryManagement extends Component
             'galleries' => Gallery::with('images')
                 ->orderBy('date', 'desc')       // Prioritas 1: Sesuai Tanggal Acara (Terbaru)
                 ->orderBy('created_at', 'desc') // Prioritas 2: Sesuai Waktu Upload (Jika tanggal sama)
-                ->paginate(10)
+                ->paginate(10),
         ]);
     }
 
@@ -109,7 +143,7 @@ class GalleryManagement extends Component
         ]);
 
         // Proses Upload Foto Baru
-        if (!empty($this->photos)) {
+        if (! empty($this->photos)) {
             foreach ($this->photos as $photo) {
                 $path = $photo->store('gallery-uploads', 'public');
                 $gallery->images()->create(['image_path' => $path]);
@@ -160,7 +194,7 @@ class GalleryManagement extends Component
         ]);
 
         // 1. EKSEKUSI PENGHAPUSAN (Hanya yang ada di antrian)
-        if (!empty($this->photosToDelete)) {
+        if (! empty($this->photosToDelete)) {
             $imagesToDelete = GalleryImage::whereIn('id', $this->photosToDelete)->get();
 
             foreach ($imagesToDelete as $img) {
@@ -172,7 +206,7 @@ class GalleryManagement extends Component
         }
 
         // 2. EKSEKUSI UPLOAD FOTO BARU
-        if (!empty($this->photos)) {
+        if (! empty($this->photos)) {
             foreach ($this->photos as $photo) {
                 $path = $photo->store('gallery-uploads', 'public');
                 $gallery->images()->create(['image_path' => $path]);
@@ -267,7 +301,7 @@ class GalleryManagement extends Component
             'galleryId',
             'isEdit',
             'previewModalOpen',
-            'photosToDelete'
+            'photosToDelete',
         ]);
 
         if ($this->viewModalOpen) {
@@ -302,7 +336,7 @@ class GalleryManagement extends Component
             'photoIdToDelete',
             'zoomModalOpen',
             'zoomedImageUrl',
-            'photosToDelete'
+            'photosToDelete',
         ]);
     }
 }
