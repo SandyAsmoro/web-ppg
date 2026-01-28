@@ -29,24 +29,27 @@ Route::get('/', function () {
     return redirect()->route('login');
 });
 
-// PERUBAHAN 2: Landing Page dipindah ke '/home'
-Volt::route('/home', 'view.home')->name('home');
+Route::middleware(['auth'])->group(function () {
+    // PERUBAHAN 2: Landing Page dipindah ke '/home'
+    Volt::route('/home', 'view.home')->name('home');
 
-// Route halaman publik lainnya
-Volt::route('/tentang', 'view.about')->name('about');
-Volt::route('/lokasi', 'view.location')->name('location');
-Volt::route('/struktur', 'view.structure')->name('structure');
-Volt::route('/tugas', 'view.duties')->name('duties');
-Volt::route('/program', 'view.program')->name('program');
-Volt::route('/galeri', 'view.gallery')->name('gallery');
-Volt::route('/activity', 'view.activity')->name('activity');
-Volt::route('/video', 'view.video')->name('video');
-Volt::route('/kelas', 'view.classes')->name('classes');
-Volt::route('/gun', 'view.gun')->name('gun');
-Volt::route('/tahfidz', 'view.tahfidz')->name('tahfidz');
-Volt::route('/download', 'view.download')->name('download');
-Volt::route('/berita', 'view.index')->name('news.index');
-Volt::route('/berita/{slug}', 'view.show')->name('news.show');
+    // Route halaman publik lainnya
+    Volt::route('/tentang', 'view.about')->name('about');
+    Volt::route('/lokasi', 'view.location')->name('location');
+    Volt::route('/struktur', 'view.structure')->name('structure');
+    Volt::route('/tugas', 'view.duties')->name('duties');
+    Volt::route('/program', 'view.program')->name('program');
+    Volt::route('/galeri', 'view.gallery')->name('gallery');
+    Volt::route('/activity', 'view.activity')->name('activity');
+    Volt::route('/video', 'view.video')->name('video');
+    Volt::route('/kelas', 'view.classes')->name('classes');
+    Volt::route('/gun', 'view.gun')->name('gun');
+    Volt::route('/tahfidz', 'view.tahfidz')->name('tahfidz');
+    Volt::route('/download', 'view.download')->name('download');
+    Volt::route('/berita', 'view.index')->name('news.index');
+    Volt::route('/berita/{slug}', 'view.show')->name('news.show');
+
+});
 
 /*
 |--------------------------------------------------------------------------
