@@ -119,7 +119,7 @@ new #[Layout('components.layouts.landing')] #[Title('Galeri Kegiatan - PPG Kedir
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
                         @foreach ($galleries as $item)
                             {{-- Card: Border zinc-200 --}}
-                            <div class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-200"
+                            <div wire:key="{{ $item->id }}" class="group relative overflow-hidden rounded-2xl bg-white shadow-sm hover:shadow-xl transition-all duration-500 border border-zinc-200"
                                 x-data="{ activeSlide: 0, totalSlides: {{ $item->images->count() }} }">
 
                                 {{-- Image Area --}}

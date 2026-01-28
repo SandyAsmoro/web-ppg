@@ -156,6 +156,8 @@ class GalleryManagement extends Component
 
     public function edit($id)
     {
+        $this->reset(['photos', 'uploads']);
+        
         $gallery = Gallery::with('images')->findOrFail($id);
 
         $this->galleryId = $gallery->id;
@@ -213,6 +215,7 @@ class GalleryManagement extends Component
             }
         }
 
+        $this->reset(['photos', 'uploads']);
         $this->modalOpen = false;
         $this->dispatch('notify', message: 'Galeri berhasil diperbarui!');
 
