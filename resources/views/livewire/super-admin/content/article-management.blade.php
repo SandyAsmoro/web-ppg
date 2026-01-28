@@ -201,6 +201,28 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                 pointer-events: none;
             }
 
+            .ProseMirror {
+                outline: none !important;
+                min-height: 300px !important;
+                /* Wajib pakai !important agar tidak tertimpa */
+                padding: 1rem;
+                /* p-4 setara 1rem */
+                color: #18181b;
+                width: 100%;
+            }
+
+            /* Dark mode text color */
+            :is(.dark .ProseMirror) {
+                color: #e4e4e7;
+            }
+
+            /* Pastikan Container pembungkus juga punya tinggi */
+            .tiptap-wrapper {
+                display: flex;
+                flex-direction: column;
+                min-height: 300px;
+            }
+
             /* Typography Styling yang lebih lengkap */
             .tiptap h1 {
                 font-size: 1.8em;
@@ -337,7 +359,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                                 content: this.content,
                                 editorProps: {
                                     attributes: {
-                                        class: 'prose dark:prose-invert max-w-none focus:outline-none min-h-[300px] p-4',
+                                        class: 'prose dark:prose-invert max-w-none focus:outline-none',
                                     },
                                 },
                                 // Update timestamp agar tombol toolbar berubah warna (aktif/tidak)
@@ -835,7 +857,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                         </div>
 
                         {{-- AREA EDITOR --}}
-                        <div wire:ignore x-ref="element" class="tiptap-content"></div>
+                        <div wire:ignore x-ref="element"
+                            class="tiptap-content min-h-[300px] w-full bg-white dark:bg-zinc-900 cursor-text"
+                            style="min-height: 300px;"></div>
                     </div>
                 </div>
 
