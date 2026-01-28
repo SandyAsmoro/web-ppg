@@ -202,14 +202,21 @@ Route::get('/download-file/{id}', function ($id) {
     return Storage::disk('public')->download($document->file_path, $filename);
 })->name('download.file');
 
+// Ganti bagian route link-storage yang lama dengan ini:
 Route::get('/link-storage', function () {
-    $target = storage_path('app/public');
-    $link = public_path('storage');
+    try {
+        // Cek apakah folder public/storage sudah ada sebagai folder fisik
+        $linkPath = public_path('storage');
 
-    if (file_exists($link)) {
-        unlink($link);
+        if (file_exists($linkPath) && is_dir($linkPath) && !is_link($linkPath)) {
+            return "GAGAL: 'public/storage' adalah folder asli. Silakan hapus folder 'storage' di dalam folder 'public' melalui File Manager hosting Anda terlebih dahulu.";
+        }
+
+        // Jalankan perintah artisan native Laravel
+        \Illuminate\Support\Facades\Artisan::call('storage:link');
+
+        return 'Symlink berhasil dibuat! (Output: ' . \Illuminate\Support\Facades\Artisan::output() . ')';
+    } catch (\Exception $e) {
+        return "TERJADI ERROR: " . $e->getMessage();
     }
-
-    symlink($target, $link);
-    return 'Symlink berhasil dibuat!';
 });
