@@ -18,6 +18,7 @@ class Generus extends Model
         'birth_date',
         'gender',
         'level',
+        'caberawit_level',
         'is_gun',
         'is_tahfidz',
         'parent_name',

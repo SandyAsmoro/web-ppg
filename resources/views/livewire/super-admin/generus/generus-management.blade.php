@@ -22,6 +22,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public $birth_date = '';
     public $gender = '';
     public $level = '';
+    public $caberawit_level = '';
     public $location_id = '';
     public $selectedVillage = '';
 
@@ -110,7 +111,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 $query->where('name', 'like', '%' . $this->search . '%')->orWhere('parent_name', 'like', '%' . $this->search . '%');
             })
             ->when($this->filterLevel, function ($query) {
-                $query->where('level', $this->filterLevel);
+                if (str_contains($this->filterLevel, 'Caberawit:')) {
+                    $levelPart = explode(':', $this->filterLevel)[1];
+                    $query->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
+                } else {
+                    $query->where('level', $this->filterLevel);
+                }
             })
             ->orderBy('created_at', 'desc')
             ->paginate(10);
@@ -153,6 +159,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'birth_date' => $this->birth_date ? $this->birth_date : null,
             'gender' => $this->gender,
             'level' => $this->level,
+            'caberawit_level' => $this->level === 'Caberawit' ? $this->caberawit_level : null,
             'whatsapp' => $this->whatsapp,
             'parent_name' => Str::title($this->parent_name),
             'parent_phone' => $this->parent_phone,
@@ -212,6 +219,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->birth_date = $generus->birth_date ? $generus->birth_date->format('Y-m-d') : '';
         $this->gender = $generus->gender;
         $this->level = $generus->level;
+        $this->caberawit_level = $generus->caberawit_level;
         $this->whatsapp = $generus->whatsapp;
         $this->parent_name = $generus->parent_name;
         $this->parent_phone = $generus->parent_phone;
@@ -263,6 +271,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->birth_date = '';
         $this->gender = '';
         $this->level = '';
+        $this->caberawit_level = '';
         $this->whatsapp = '';
         $this->parent_name = '';
         $this->parent_phone = '';
@@ -305,11 +314,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             <select wire:model.live="filterLevel"
                 class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Jenjang</option>
-                <option value="Caberawit">Caberawit</option>
-                <option value="Pra-Remaja">Pra-Remaja</option>
-                <option value="Remaja">Remaja</option>
-                <option value="Pra-Nikah">Pra-Nikah</option>
-                <option value="Mahasiswa">Mahasiswa</option>
+
+                <optgroup label="Caberawit">
+                    <option value="Caberawit">Semua Caberawit</option>
+                    <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                    <option value="Caberawit:A">Caberawit - Kelas A</option>
+                    <option value="Caberawit:B">Caberawit - Kelas B</option>
+                    <option value="Caberawit:C">Caberawit - Kelas C</option>
+                </optgroup>
+
+                <optgroup label="Lainnya">
+                    <option value="Pra-Remaja">Pra-Remaja</option>
+                    <option value="Remaja">Remaja</option>
+                    <option value="Pra-Nikah">Pra-Nikah</option>
+                    <option value="Mahasiswa">Mahasiswa</option>
+                </optgroup>
             </select>
         </div>
     </div>
@@ -360,7 +379,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-col gap-1">
-                                    <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
+                                    <div class="flex items-center gap-2">
+                                        <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
+                                        @if ($item->level === 'Caberawit')
+                                            <span
+                                                class="text-xs text-zinc-500">({{ $item->caberawit_level ?? '-' }})</span>
+                                        @endif
+                                    </div>
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                                         @if ($item->is_gun)
@@ -371,6 +396,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                         @endif
                                     </div>
                                 </div>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-center">
+                                {{-- kolom ini dihapus, info caberawit_level sudah di samping badge jenjang --}}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-zinc-600 dark:text-zinc-400">
@@ -427,7 +455,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         @foreach ($this->generus as $item)
             <div
                 class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
-
                 {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-center gap-3">
@@ -447,6 +474,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 <span
                                     class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                     {{ $item->level }}
+                                    @if ($item->level === 'Caberawit')
+                                        <span class="ml-1">({{ $item->caberawit_level ?? '-' }})</span>
+                                    @endif
                                 </span>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                             </div>
@@ -456,7 +486,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         #{{ $this->generus->firstItem() + $loop->index }}
                     </span>
                 </div>
-
                 {{-- Badges --}}
                 @if ($item->is_gun || $item->is_tahfidz)
                     <div class="flex flex-wrap gap-2 mt-3">
@@ -470,9 +499,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         @endif
                     </div>
                 @endif
-
                 <hr class="border-dashed border-zinc-200 dark:border-zinc-700 my-4">
-
                 {{-- Info Details --}}
                 <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm mb-3">
                     <div>
@@ -484,7 +511,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
                         </div>
                     </div>
-
                     <div>
                         <div class="mb-1 text-[10px] text-zinc-400 uppercase tracking-wide font-semibold">Lokasi</div>
                         <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate text-xs">
@@ -494,7 +520,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             {{ $item->location->village ?? '' }}
                         </div>
                     </div>
-
                     <div class="col-span-2">
                         <div class="mb-1 text-[10px] text-zinc-400 uppercase tracking-wide font-semibold">Orang Tua &
                             Kontak</div>
@@ -518,7 +543,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         </div>
                     </div>
                 </div>
-
                 {{-- Footer Action Bar --}}
                 <div
                     class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
@@ -538,7 +562,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         </button>
                     </div>
                 </div>
-
             </div>
         @endforeach
     </div>
@@ -733,6 +756,29 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     <flux:select.option value="Pra-Nikah">Pra-Nikah (Usia Mandiri)</flux:select.option>
                     <flux:select.option value="Mahasiswa">Mahasiswa</flux:select.option>
                 </flux:select>
+
+                {{-- KHUSUS CABERAWIT --}}
+                @if ($level === 'Caberawit')
+                    <div
+                        class="md:col-span-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-200 dark:border-zinc-700">
+                            <flux:icon.academic-cap class="size-4 text-primary" />
+                            <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Keterangan Kelas Caberawit
+                            </h4>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="md:col-span-2">
+                                <flux:select wire:model="caberawit_level" label="Kelas Caberawit"
+                                    placeholder="Pilih kelas..." required>
+                                    <flux:select.option value="PAUD">PAUD</flux:select.option>
+                                    <flux:select.option value="A">A</flux:select.option>
+                                    <flux:select.option value="B">B</flux:select.option>
+                                    <flux:select.option value="C">C</flux:select.option>
+                                </flux:select>
+                            </div>
+                        </div>
+                    </div>
+                @endif
 
                 {{-- Status Khusus (Checkbox Added) --}}
                 <div
