@@ -234,6 +234,7 @@
             <flux:select.option value="pembina">Pembina</flux:select.option>
             <flux:select.option value="admin-bidang">Admin Bidang</flux:select.option>
             <flux:select.option value="pjp-wilayah">PJP Wilayah (Desa/Kelompok)</flux:select.option>
+            <flux:select.option value="guest">Tamu</flux:select.option>
         </flux:select>
 
         @if (in_array($role, ['admin-bidang']))

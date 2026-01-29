@@ -166,12 +166,6 @@ class extends Component {
                             <p class="text-sm text-zinc-500 line-clamp-3 mb-4 flex-grow">
                                 {{ $video->description }}
                             </p>
-                            <div class="pt-4 border-t border-zinc-200 mt-auto">
-                                <a href="{{ $video->url }}" target="_blank" class="text-sm font-semibold text-zinc-700 group-hover:text-primary flex items-center gap-2">
-                                    Buka di YouTube
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
-                                </a>
-                            </div>
                         </div>
                     </div>
                 @empty

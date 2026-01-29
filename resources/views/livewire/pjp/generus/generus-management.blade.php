@@ -653,8 +653,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 {{-- Status Khusus (PJP Exclusive) --}}
                 <div
                     class="md:col-span-2 flex flex-col gap-3 mt-2 bg-zinc-50 dark:bg-zinc-800 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Status Khusus
-                        (PJP)</label>
+                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Status Khusus</label>
                     <div class="flex gap-4">
                         <flux:checkbox wire:model="is_gun" label="GUN" />
                         <flux:checkbox wire:model="is_tahfidz" label="Tahfidz" />

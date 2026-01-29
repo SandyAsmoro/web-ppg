@@ -84,6 +84,10 @@
                         :current="request()->routeIs('dashboard')" wire:navigate>
                         Dashboard
                     </flux:navlist.item>
+                    <flux:navlist.item icon="book-open-text" :href="route('dashboard')"
+                        :current="request()->routeIs('dashboard')" wire:navigate>
+                        Panduan Pengguna
+                    </flux:navlist.item>
                 </flux:navlist.group>
 
                 {{-- 2. MENU KHUSUS SUPER ADMIN --}}
@@ -323,12 +327,12 @@
         {{-- ===== SIDEBAR FOOTER ===== --}}
         <div class="shrink-0 border-t border-zinc-200 dark:border-zinc-700 px-2 py-3">
 
-            <flux:navlist variant="outline">
+            {{-- <flux:navlist variant="outline">
                 <flux:navlist.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire"
                     target="_blank">
                     Documentation
                 </flux:navlist.item>
-            </flux:navlist>
+            </flux:navlist> --}}
 
             <flux:dropdown class="hidden lg:block mt-3" position="bottom" align="start">
                 <flux:profile :name="auth()->user()->name" :initials="auth()->user()->initials()"
