@@ -2,20 +2,26 @@
 
 namespace App\Livewire\Roles;
 
-use Livewire\Component;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
+use Livewire\Component;
 use Spatie\Permission\Models\Permission;
-use Illuminate\Validation\Rule;
 
 #[Layout('components.layouts.app')]
 #[Title('Permission Management')]
 class PermissionManagement extends Component
 {
     public $modalOpen = false;
+
     public $isEdit = false;
 
+    public $deleteModalOpen = false;
+
+    public $deleteId = null;
+
     public $permissionId;
+
     public $name;
 
     public $permissions;
@@ -84,13 +90,21 @@ class PermissionManagement extends Component
         $this->modalOpen = false;
     }
 
-    public function delete($id)
+    public function confirmDelete($id)
     {
-        $permission = Permission::findOrFail($id);
+        $this->deleteId = $id;
+        $this->deleteModalOpen = true;
+    }
+
+    public function destroy()
+    {
+        $permission = Permission::findOrFail($this->deleteId);
 
         // Proteksi: Cek apakah permission ini dipakai oleh Role
         if ($permission->roles()->count() > 0) {
             $this->dispatch('notify', type: 'error', title: 'Gagal', message: 'Permission ini sedang digunakan oleh Role tertentu. Lepaskan dulu dari Role sebelum menghapus.');
+            $this->deleteModalOpen = false;
+
             return;
         }
 
@@ -98,6 +112,7 @@ class PermissionManagement extends Component
 
         $this->dispatch('notify', type: 'success', title: 'Terhapus', message: 'Permission berhasil dihapus.');
         $this->loadData();
+        $this->deleteModalOpen = false;
     }
 
     public function cancel()

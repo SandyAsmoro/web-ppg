@@ -45,8 +45,7 @@
                                 <flux:button wire:click="edit({{ $perm->id }})" size="sm" icon="pencil-square"
                                     variant="ghost" class="text-zinc-500 hover:text-blue-600" />
                                 <flux:button
-                                    wire:confirm="Yakin hapus? Ini dapat merusak fitur jika permission sedang dipakai di kodingan."
-                                    wire:click="delete({{ $perm->id }})" size="sm" icon="trash"
+                                    wire:click="confirmDelete({{ $perm->id }})" size="sm" icon="trash"
                                     variant="ghost" class="text-red-500 hover:text-red-600" />
                             </div>
                         </td>
@@ -96,8 +95,7 @@
                             <flux:icon icon="pencil-square" class="size-5" />
                         </button>
                         <button
-                            wire:confirm="Yakin hapus? Ini dapat merusak fitur jika permission sedang dipakai di kodingan."
-                            wire:click="delete({{ $perm->id }})" class="text-red-500 hover:text-red-600">
+                            wire:click="confirmDelete({{ $perm->id }})" class="text-red-500 hover:text-red-600">
                             <flux:icon icon="trash" class="size-5" />
                         </button>
                     </div>
@@ -137,5 +135,26 @@
             description="Gunakan format: module.action (huruf kecil)" />
 
     </x-modal-form>
+
+    {{-- MODAL DELETE PERMISSION --}}
+    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <flux:icon.exclamation-triangle class="size-5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Permission?</h3>
+                    <p class="text-sm text-zinc-500">Tindakan ini tidak dapat dibatalkan.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-0">
+                    Hapus Permanen
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 
 </div>

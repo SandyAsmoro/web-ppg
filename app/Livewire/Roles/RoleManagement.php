@@ -2,27 +2,35 @@
 
 namespace App\Livewire\Roles;
 
-use Livewire\Component;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
-use Spatie\Permission\Models\Role;
+use Livewire\Component;
 use Spatie\Permission\Models\Permission;
-use Illuminate\Validation\Rule;
+use Spatie\Permission\Models\Role;
 
 #[Layout('components.layouts.app')]
 #[Title('Role Management')]
 class RoleManagement extends Component
 {
     public $modalOpen = false;
+
     public $isEdit = false;
+
+    public $deleteModalOpen = false;
+
+    public $deleteId = null;
 
     // Form Properties
     public $roleId;
+
     public $name;
+
     public $selectedPermissions = []; // Array untuk menampung ID permission yang dicentang
 
     // Data List
     public $roles;
+
     public $allPermissions;
 
     public function mount()
@@ -72,7 +80,7 @@ class RoleManagement extends Component
     {
         $this->validate([
             'name' => 'required|min:3|unique:roles,name',
-            'selectedPermissions' => 'array'
+            'selectedPermissions' => 'array',
         ]);
 
         // 1. Buat Role
@@ -92,15 +100,16 @@ class RoleManagement extends Component
     {
         $this->validate([
             'name' => ['required', 'min:3', Rule::unique('roles', 'name')->ignore($this->roleId)],
-            'selectedPermissions' => 'array'
+            'selectedPermissions' => 'array',
         ]);
 
         $role = Role::findOrFail($this->roleId);
 
         // Proteksi: Jangan biarkan nama Super Admin diubah sembarangan
         if ($role->name === 'super-admin' && $this->name !== 'super-admin') {
-             $this->dispatch('notify', type: 'error', title: 'Gagal', message: 'Nama Role Super Admin tidak boleh diubah.');
-             return;
+            $this->dispatch('notify', type: 'error', title: 'Gagal', message: 'Nama Role Super Admin tidak boleh diubah.');
+
+            return;
         }
 
         // 1. Update Nama
@@ -115,19 +124,30 @@ class RoleManagement extends Component
         $this->modalOpen = false;
     }
 
-    public function delete($id)
+    public function confirmDelete($id)
     {
-        $role = Role::findOrFail($id);
+        $this->deleteId = $id;
+        $this->deleteModalOpen = true;
+    }
+
+    // 2. Method eksekusi hapus (dipanggil dari tombol 'Hapus' di dalam modal)
+    public function destroy()
+    {
+        $role = Role::findOrFail($this->deleteId);
 
         // Proteksi: Jangan hapus Super Admin
         if ($role->name === 'super-admin') {
             $this->dispatch('notify', type: 'error', title: 'Dilarang', message: 'Role Super Admin tidak boleh dihapus!');
+            $this->deleteModalOpen = false;
+
             return;
         }
 
         // Proteksi: Jangan hapus jika masih ada user yang memakainya
         if ($role->users()->count() > 0) {
             $this->dispatch('notify', type: 'error', title: 'Gagal', message: 'Role ini masih dipakai oleh user. Ganti role user tersebut terlebih dahulu.');
+            $this->deleteModalOpen = false;
+
             return;
         }
 
@@ -135,6 +155,7 @@ class RoleManagement extends Component
 
         $this->dispatch('notify', type: 'success', title: 'Terhapus', message: 'Role berhasil dihapus.');
         $this->loadData();
+        $this->deleteModalOpen = false; // Tutup modal
     }
 
     public function cancel()

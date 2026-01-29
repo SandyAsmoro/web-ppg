@@ -61,7 +61,7 @@
                                     variant="ghost" class="text-zinc-500 hover:text-blue-600" />
 
                                 @if ($role->name !== 'super-admin')
-                                    <flux:button wire:confirm="Hapus role ini?" wire:click="delete({{ $role->id }})"
+                                    <flux:button wire:click="confirmDelete({{ $role->id }})"
                                         size="sm" icon="trash" variant="ghost"
                                         class="text-red-500 hover:text-red-600" />
                                 @endif
@@ -110,7 +110,7 @@
                             <flux:icon icon="pencil-square" class="size-5" />
                         </button>
                         @if ($role->name !== 'super-admin')
-                            <button wire:confirm="Hapus?" wire:click="delete({{ $role->id }})"
+                            <button wire:click="confirmDelete({{ $role->id }})"
                                 class="text-red-500 hover:text-red-600">
                                 <flux:icon icon="trash" class="size-5" />
                             </button>
@@ -169,5 +169,26 @@
             </div>
         </div>
     </x-modal-form>
+
+    {{-- MODAL DELETE ROLE --}}
+    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                    <flux:icon.exclamation-triangle class="size-5" />
+                </div>
+                <div>
+                    <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Role?</h3>
+                    <p class="text-sm text-zinc-500">Role dan permission terkait akan dihapus permanen.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 mt-6">
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-0">
+                    Hapus Permanen
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 
 </div>
