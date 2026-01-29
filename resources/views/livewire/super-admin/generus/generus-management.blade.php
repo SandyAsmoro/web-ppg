@@ -397,9 +397,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-center">
-                                {{-- kolom ini dihapus, info caberawit_level sudah di samping badge jenjang --}}
-                            </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-zinc-600 dark:text-zinc-400">
                                     {{ $item->birth_place }}
@@ -798,7 +795,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             type="tel" />
                         <div class="hidden md:block"></div>
 
-                        <flux:input wire:model="parent_name" label="Nama Orang Tua" placeholder="Nama Ayah/Wali"
+                        <flux:input wire:model="parent_name" label="Nama Orang Tua/Wali" placeholder="Nama Ayah & Ibu/Wali"
                             required />
                         <flux:input wire:model="parent_phone" label="No. WA Orang Tua" placeholder="08..."
                             type="tel" required />

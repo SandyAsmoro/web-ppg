@@ -11,6 +11,7 @@ use App\Models\Location;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Flux\Flux; // Pastikan import ini ada untuk Toast
 
 new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class extends Component {
     use WithPagination, WithFileUploads;
@@ -23,6 +24,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     public $birth_date = '';
     public $gender = '';
     public $level = '';
+    public $caberawit_level = '';
     public $location_id = ''; // Kelompok
 
     public $is_gun = false;
@@ -72,9 +74,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
         // Jika PJP Desa: Ambil semua kelompok dalam satu desa yang sama
         if ($user->pjp_level === 'desa') {
-            // [PERBAIKAN] Ambil nama desa dari scope_bidang, bukan location->village
             $userVillage = $user->scope_bidang;
-
             return Location::where('village', $userVillage)->orderBy('name')->get();
         }
 
@@ -90,23 +90,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         return Generus::query()
             ->with('location')
             ->where(function ($query) use ($user) {
-                // 1. Jika Super Admin / Pembina / Admin Bidang (Bisa lihat semua atau difilter lain)
-                // (Tambahkan logika ini jika role selain PJP juga mengakses halaman ini)
                 if ($user->hasRole(['super-admin', 'admin-bidang', 'pembina'])) {
-                    // Biarkan lolos (atau sesuaikan filter jika perlu)
                     return;
                 }
-
-                // 2. Logika PJP Wilayah
                 if ($user->pjp_level === 'desa') {
-                    // [PERBAIKAN] Gunakan scope_bidang sebagai kunci Desa
                     $userVillage = $user->scope_bidang;
-
                     $query->whereHas('location', function ($q) use ($userVillage) {
                         $q->where('village', $userVillage);
                     });
                 } else {
-                    // PJP Kelompok
                     $query->where('location_id', $user->location_id);
                 }
             })
@@ -116,9 +108,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 });
             })
             ->when($this->filterLevel, function ($q) {
-                $q->where('level', $this->filterLevel);
+                if (str_contains($this->filterLevel, 'Caberawit:')) {
+                    $levelPart = explode(':', $this->filterLevel)[1];
+                    $query->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
+                } else {
+                    $query->where('level', $this->filterLevel);
+                }
             })
-            ->orderBy('name', 'asc')
+            ->orderBy('created_at', 'desc') // Diurutkan terbaru
             ->paginate(10);
     }
 
@@ -137,8 +134,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     {
         $data = Generus::findOrFail($id);
         $user = Auth::user();
+
+        // Security check for PJP Kelompok
         if ($user->pjp_level === 'kelompok' && $data->location_id != $user->location_id) {
-            Flux::toast(text: 'Anda tidak memiliki akses ke data ini.', variant: 'danger');
+            $this->dispatch('notify', type: 'error', text: 'Anda tidak memiliki akses ke data ini.');
             return;
         }
 
@@ -149,11 +148,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         $this->birth_date = $data->birth_date ? $data->birth_date->format('Y-m-d') : '';
         $this->gender = $data->gender;
         $this->level = $data->level;
+        $this->caberawit_level = $data->caberawit_level;
         $this->is_gun = (bool) $data->is_gun;
         $this->is_tahfidz = (bool) $data->is_tahfidz;
         $this->location_id = $data->location_id;
 
-        $this->whatsapp = $data->whatsapp; // Add whatsapp mapping
+        $this->whatsapp = $data->whatsapp;
         $this->parent_name = $data->parent_name;
         $this->parent_phone = $data->parent_phone;
 
@@ -171,7 +171,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
     public function save()
     {
-        // 1. Validasi Dasar (Wajib untuk semua)
         $rules = [
             'name' => 'required|string|max:255',
             'birth_place' => 'required|string',
@@ -184,7 +183,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             'photo' => 'nullable|image|max:2048',
         ];
 
-        // 2. Validasi Khusus Mahasiswa
+        if ($this->level === 'Caberawit') {
+            $rules['caberawit_level'] = 'required|in:PAUD,A,B,C';
+        }
+
         if ($this->level === 'Mahasiswa') {
             $rules['university'] = 'required';
             $rules['major'] = 'required';
@@ -193,7 +195,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             $rules['current_address'] = 'required';
             $rules['living_with'] = 'required';
 
-            // 3. Validasi Khusus Anak Kost
             if ($this->living_with === 'Kost') {
                 $rules['boarding_owner_whatsapp'] = 'required';
             }
@@ -206,6 +207,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             if (in_array($this->living_with, ['Ortu', 'Kost'])) {
                 $livingWith = $this->living_with;
             }
+        } else {
+             // Reset data mahasiswa jika bukan mahasiswa
+             $this->university = null; $this->major = null; $this->semester = null;
+             $this->origin_group = null; $this->current_address = null; $this->boarding_owner_whatsapp = null;
         }
 
         $photoPath = $this->existingPhoto;
@@ -225,6 +230,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 'birth_date' => $this->birth_date,
                 'gender' => $this->gender,
                 'level' => $this->level,
+                'caberawit_level' => $this->level === 'Caberawit' ? $this->caberawit_level : null,
                 'is_gun' => $this->is_gun,
                 'is_tahfidz' => $this->is_tahfidz,
                 'location_id' => $this->location_id,
@@ -241,7 +247,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             ],
         );
 
-        Flux::toast(text: $this->editId ? 'Data generus diperbarui.' : 'Data generus ditambahkan.', variant: 'success');
+        $this->dispatch('notify', type: 'success', title: 'Berhasil', message: $this->editId ? 'Data diperbarui.' : 'Data ditambahkan.');
 
         $this->modalOpen = false;
         $this->resetForm();
@@ -263,35 +269,35 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     {
         if ($this->deleteId) {
             $data = Generus::find($this->deleteId);
-            if ($data && $data->photo) {
-                Storage::disk('public')->delete($data->photo);
+            if ($data) {
+                 if ($data->photo) {
+                    Storage::disk('public')->delete($data->photo);
+                }
+                $data->delete();
+                $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data dihapus.');
             }
-            $data->delete();
-            Flux::toast(text: 'Data dihapus.', variant: 'success');
         }
         $this->deleteModalOpen = false;
     }
 
     public function resetForm()
     {
-        $this->reset(['name', 'photo', 'existingPhoto', 'birth_place', 'birth_date', 'gender', 'level', 'location_id', 'parent_name', 'parent_phone', 'whatsapp', 'university', 'major', 'semester', 'origin_group', 'current_address', 'living_with', 'boarding_owner_whatsapp', 'editId', 'is_gun', 'is_tahfidz']);
+        $this->reset(['name', 'photo', 'existingPhoto', 'birth_place', 'birth_date', 'gender', 'level', 'caberawit_level', 'location_id', 'parent_name', 'parent_phone', 'whatsapp', 'university', 'major', 'semester', 'origin_group', 'current_address', 'living_with', 'boarding_owner_whatsapp', 'editId', 'is_gun', 'is_tahfidz']);
     }
 }; ?>
 
 <div class="flex flex-col gap-6">
+    {{-- HEADER --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data Generus Wilayah</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
                 Mengelola data generus untuk
                 @if (Auth::user()->pjp_level === 'desa')
-                    {{-- PJP Desa: Ambil dari scope_bidang --}}
                     Desa <span class="font-bold text-primary">{{ Auth::user()->scope_bidang ?? '-' }}</span>
                 @elseif (Auth::user()->location)
-                    {{-- PJP Kelompok: Ambil dari relasi location --}}
                     Kelompok <span class="font-bold text-primary">{{ Auth::user()->location->name ?? '-' }}</span>
                 @else
-                    {{-- Fallback untuk Super Admin / Admin Bidang --}}
                     Seluruh Wilayah
                 @endif
             </p>
@@ -300,20 +306,28 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         </flux:button>
     </div>
 
-    {{-- Filter --}}
+    {{-- FILTER --}}
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..."
             class="w-full md:w-80" />
-        <div class="w-full md:w-48">
+        <div class="w-full md:w-64">
             <select wire:model.live="filterLevel"
                 class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Jenjang</option>
-                <option value="Caberawit">Caberawit</option>
-                <option value="Pra-Remaja">Pra-Remaja</option>
-                <option value="Remaja">Remaja</option>
-                <option value="Pra-Nikah">Pra-Nikah</option>
-                <option value="Mahasiswa">Mahasiswa</option>
+                <optgroup label="Caberawit">
+                    <option value="Caberawit">Semua Caberawit</option>
+                    <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                    <option value="Caberawit:A">Caberawit - Kelas A</option>
+                    <option value="Caberawit:B">Caberawit - Kelas B</option>
+                    <option value="Caberawit:C">Caberawit - Kelas C</option>
+                </optgroup>
+                <optgroup label="Lainnya">
+                    <option value="Pra-Remaja">Pra-Remaja</option>
+                    <option value="Remaja">Remaja</option>
+                    <option value="Pra-Nikah">Pra-Nikah</option>
+                    <option value="Mahasiswa">Mahasiswa</option>
+                </optgroup>
             </select>
         </div>
     </div>
@@ -324,10 +338,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        {{-- KOLOM NOMOR --}}
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
                             No</th>
-
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Lengkap</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
@@ -345,11 +357,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->generus as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            {{-- NOMOR URUT (Paginator Aware) --}}
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
                                 {{ $this->generus->firstItem() + $loop->index }}
                             </td>
-
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
@@ -374,10 +384,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex flex-col gap-1">
-                                    <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
+                                    <div class="flex items-center gap-2">
+                                        <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
+                                        @if ($item->level === 'Caberawit')
+                                            <span
+                                                class="text-xs text-zinc-500">({{ $item->caberawit_level ?? '-' }})</span>
+                                        @endif
+                                    </div>
                                     <div class="flex items-center gap-2">
                                         <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
-                                        {{-- Added Badges for Table --}}
                                         @if ($item->is_gun)
                                             <span
                                                 class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">GUN</span>
@@ -411,10 +426,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    {{-- BUTTON VIEW --}}
-                                    <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye"
-                                        variant="ghost" title="Lihat Detail" />
-
+                                    <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
+                                        icon="eye" variant="ghost" title="Lihat Detail" />
                                     <flux:button wire:click="edit({{ $item->id }})" size="sm"
                                         icon="pencil-square" variant="ghost" />
                                     <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
@@ -439,11 +452,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
     {{-- CARD MOBILE --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
-        @foreach ($this->generus() as $item)
+        @foreach ($this->generus as $item)
             <div
                 class="relative flex flex-col gap-4 p-5 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
-
-                {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <div class="shrink-0 size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
@@ -462,17 +473,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                 <span
                                     class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                     {{ $item->level }}
+                                    @if ($item->level === 'Caberawit')
+                                        <span class="ml-1">({{ $item->caberawit_level ?? '-' }})</span>
+                                    @endif
                                 </span>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                             </div>
                         </div>
                     </div>
-                    <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
-                        #{{ $this->generus()->firstItem() + $loop->index }}
-                    </span>
                 </div>
 
-                {{-- Badges Status Khusus --}}
                 @if ($item->is_gun || $item->is_tahfidz)
                     <div class="flex flex-wrap gap-2">
                         @if ($item->is_gun)
@@ -489,10 +499,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         @endif
                     </div>
                 @endif
-
                 <hr class="border-dashed border-zinc-200 dark:border-zinc-700">
 
-                {{-- Info Details --}}
                 <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
                     <div>
                         <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Lahir</div>
@@ -503,7 +511,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
                         </div>
                     </div>
-
                     <div>
                         <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Lokasi</div>
                         <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate">
@@ -513,7 +520,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             {{ $item->location->village ?? '' }}
                         </div>
                     </div>
-
                     <div class="col-span-2">
                         <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Orang Tua & Kontak</div>
                         <div class="flex items-start justify-between">
@@ -524,42 +530,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                     <flux:icon.phone class="size-3" /> {{ $item->parent_phone ?? '-' }}
                                 </div>
                             </div>
-                            @if ($item->whatsapp)
-                                <div class="text-right">
-                                    <div class="text-[10px] text-zinc-400">Generus</div>
-                                    <div
-                                        class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
-                                        {{ $item->whatsapp }} <flux:icon.chat-bubble-left-ellipsis class="size-3" />
-                                    </div>
-                                </div>
-                            @endif
                         </div>
                     </div>
-
-                    @if ($item->level === 'Mahasiswa' && $item->university)
-                        <div
-                            class="col-span-2 p-3 mt-1 rounded-lg bg-zinc-50 border border-zinc-100 dark:bg-zinc-800/50 dark:border-zinc-700/50">
-                            <div class="flex items-center gap-2 mb-2">
-                                <flux:icon.academic-cap class="size-4 text-zinc-400" />
-                                <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300">Data Akademik</span>
-                            </div>
-                            <div class="grid grid-cols-2 gap-2">
-                                <div>
-                                    <div class="text-[10px] text-zinc-400">Kampus</div>
-                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
-                                        {{ $item->university }}</div>
-                                </div>
-                                <div>
-                                    <div class="text-[10px] text-zinc-400">Jurusan</div>
-                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
-                                        {{ $item->major }}</div>
-                                </div>
-                            </div>
-                        </div>
-                    @endif
                 </div>
 
-                {{-- Actions --}}
                 <div class="grid grid-cols-3 gap-2 mt-2">
                     <button wire:click="showDetail({{ $item->id }})"
                         class="flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
@@ -574,12 +548,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         <flux:icon.trash class="size-4" /> Hapus
                     </button>
                 </div>
-
             </div>
         @endforeach
     </div>
 
-    <div class="mt-2">{{ $this->generus()->links() }}</div>
+    <div class="mt-2">{{ $this->generus->links() }}</div>
 
     {{-- MODAL FORM --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
@@ -592,7 +565,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {{-- Foto Profile (Layout Baru Super Admin) --}}
+                {{-- Foto Profile --}}
                 <div class="md:col-span-2 flex items-center gap-4">
                     <div
                         class="relative w-20 h-20 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200">
@@ -624,7 +597,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
                         @if (Auth::user()->pjp_level === 'kelompok') disabled @endif required>
                         <option value="">Pilih Kelompok</option>
-                        @foreach ($this->allowedLocations() as $loc)
+                        @foreach ($this->allowedLocations as $loc)
                             <option value="{{ $loc->id }}">{{ $loc->name }}</option>
                         @endforeach
                     </select>
@@ -637,20 +610,35 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 <flux:input wire:model="birth_place" label="Tempat Lahir" required />
                 <flux:input type="date" wire:model="birth_date" label="Tanggal Lahir" required />
 
+                {{-- FIXED: Added Opening Flux Select and Level --}}
                 <flux:select wire:model="gender" label="Jenis Kelamin" placeholder="Pilih..." required>
                     <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
                     <flux:select.option value="Perempuan">Perempuan</flux:select.option>
                 </flux:select>
 
-                <flux:select wire:model.live="level" label="Jenjang" placeholder="Pilih..." required>
+                <flux:select wire:model.live="level" label="Jenjang" placeholder="Pilih jenjang..." required>
                     <flux:select.option value="Caberawit">Caberawit (PAUD - SD)</flux:select.option>
-                    <flux:select.option value="Pra-remaja">Pra-Remaja (SMP)</flux:select.option>
+                    <flux:select.option value="Pra-Remaja">Pra-Remaja (SMP)</flux:select.option>
                     <flux:select.option value="Remaja">Remaja (SMA)</flux:select.option>
-                    <flux:select.option value="Pra-nikah">Pra-Nikah (Usia Mandiri)</flux:select.option>
+                    <flux:select.option value="Pra-Nikah">Pra-Nikah (Usia Mandiri)</flux:select.option>
                     <flux:select.option value="Mahasiswa">Mahasiswa</flux:select.option>
                 </flux:select>
 
-                {{-- Status Khusus (PJP Exclusive) --}}
+                {{-- KHUSUS CABERAWIT (ADDED) --}}
+                @if ($level === 'Caberawit')
+                    <div
+                        class="md:col-span-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 animate-in fade-in slide-in-from-top-2 duration-300">
+                        <flux:select wire:model="caberawit_level" label="Kelas Caberawit" placeholder="Pilih kelas..."
+                            required>
+                            <flux:select.option value="PAUD">PAUD</flux:select.option>
+                            <flux:select.option value="A">A</flux:select.option>
+                            <flux:select.option value="B">B</flux:select.option>
+                            <flux:select.option value="C">C</flux:select.option>
+                        </flux:select>
+                    </div>
+                @endif
+
+                {{-- Status Khusus (ADDED) --}}
                 <div
                     class="md:col-span-2 flex flex-col gap-3 mt-2 bg-zinc-50 dark:bg-zinc-800 p-3 rounded-lg border border-zinc-200 dark:border-zinc-700">
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">Status Khusus</label>
@@ -660,7 +648,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                     </div>
                 </div>
 
-                {{-- Kontak --}}
                 <div class="md:col-span-2 space-y-4 pt-2 border-t border-zinc-100 dark:border-zinc-800">
                     <h4 class="text-sm font-bold text-zinc-700 dark:text-zinc-300">Kontak & Orang Tua</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -668,15 +655,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             type="tel" />
                         <div class="hidden md:block"></div>
 
-                        <flux:input wire:model="parent_name" label="Nama Orang Tua" placeholder="Nama Ayah/Wali"
-                            required />
+                        <flux:input wire:model="parent_name" label="Nama Orang Tua/Wali"
+                            placeholder="Nama Ayah & Ibu/Wali" required />
                         <flux:input wire:model="parent_phone" label="No. WA Orang Tua" placeholder="08..."
                             type="tel" required />
                     </div>
                 </div>
             </div>
 
-            {{-- Form Khusus Mahasiswa (Updated Layout to Match Super Admin) --}}
+            {{-- Form Khusus Mahasiswa --}}
             @if ($level === 'Mahasiswa')
                 <div
                     class="md:col-span-2 p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
@@ -730,7 +717,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-2xl">
         @if ($viewData)
             <div class="flex flex-col gap-6">
-                {{-- Header Modal View --}}
                 <div class="flex items-center gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-700">
                     <div
                         class="relative w-16 h-16 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200">
@@ -751,10 +737,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                     </div>
                 </div>
 
-                {{-- Detail Content --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 text-sm">
-
-                    {{-- Section: Data Diri --}}
                     <div>
                         <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Tempat,
                             Tanggal Lahir</span>
@@ -773,7 +756,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         </p>
                     </div>
 
-                    {{-- Section: Status Khusus --}}
                     <div>
                         <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Status
                             Khusus</span>
@@ -790,7 +772,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         </div>
                     </div>
 
-                    {{-- Section: Kontak & Ortu --}}
                     <div>
                         <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Data Orang
                             Tua</span>
@@ -808,7 +789,6 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                         </p>
                     </div>
 
-                    {{-- Section: Akademik (Hanya Jika Mahasiswa) --}}
                     @if ($viewData->level === 'Mahasiswa')
                         <div class="col-span-1 md:col-span-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
                             <div class="flex items-center gap-2 mb-4">
@@ -824,13 +804,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                     <p class="text-zinc-500">{{ $viewData->major }} (Smt {{ $viewData->semester }})
                                     </p>
                                 </div>
-
                                 <div>
                                     <span class="block text-xs font-medium text-zinc-400 mb-1">Asal Kelompok</span>
                                     <p class="text-zinc-800 dark:text-zinc-200">{{ $viewData->origin_group ?? '-' }}
                                     </p>
                                 </div>
-
                                 <div class="col-span-1 md:col-span-2">
                                     <span class="block text-xs font-medium text-zinc-400 mb-1">Alamat Domisili</span>
                                     <p class="text-zinc-800 dark:text-zinc-200">
@@ -847,10 +825,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             </div>
                         </div>
                     @endif
-
                 </div>
 
-                {{-- Footer Modal View --}}
                 <div class="flex justify-end pt-4 border-t border-zinc-200 dark:border-zinc-700">
                     <flux:button wire:click="$set('viewModalOpen', false)">Tutup</flux:button>
                 </div>
