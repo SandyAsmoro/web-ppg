@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Flux\Flux;
 
-new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] class extends Component {
+new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel Kegiatan')] class extends Component {
     use WithPagination, WithFileUploads;
 
     // LOGIC LIVEWIRE
@@ -496,7 +496,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
     {{-- HEADER --}}
     <div class="flex items-center justify-between">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Artikel & Berita</flux:heading>
+            <flux:heading size="lg" class="lg:text-xl">Artikel & Kegiatan</flux:heading>
             <flux:subheading>Publikasikan informasi dan kegiatan terbaru.</flux:subheading>
         </div>
         <flux:button wire:click="create" variant="primary" icon="plus"
@@ -642,7 +642,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel & Berita')] c
                 <flux:input wire:model="title" label="Judul Artikel" placeholder="Judul menarik..." required />
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Berita, Kegiatan"
+                    <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Kemandirian, Kegiatan Muda-mudi"
                         required />
                     <flux:input wire:model="published_at" type="date" label="Tanggal Publish" required />
                 </div>

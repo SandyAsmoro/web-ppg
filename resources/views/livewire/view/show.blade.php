@@ -17,7 +17,7 @@ new #[Layout('components.layouts.landing')] class extends Component {
         // Ambil data dari Database berdasarkan slug
         $this->article = Article::where('slug', $slug)->firstOrFail();
 
-        // Ambil berita lain secara acak (2 item) selain berita ini
+        // Ambil artikel lain secara acak (2 item) selain artikel ini
         $this->relatedNews = Article::where('id', '!=', $this->article->id)->inRandomOrder()->take(2)->get();
     }
 
@@ -57,7 +57,7 @@ new #[Layout('components.layouts.landing')] class extends Component {
                 <div class="flex items-center gap-2 text-zinc-300 text-sm mb-4">
                     <a href="{{ route('home') }}" class="hover:text-white">Home</a>
                     <span>/</span>
-                    <a href="{{ route('news.index') }}" class="hover:text-white">Berita</a>
+                    <a href="{{ route('news.index') }}" class="hover:text-white">Artikel</a>
                     <span>/</span>
                     <span
                         class="text-primary truncate max-w-[150px] md:max-w-none">{{ $this->article->category }}</span>
@@ -135,7 +135,7 @@ new #[Layout('components.layouts.landing')] class extends Component {
 
             {{-- Sidebar Search --}}
             <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-200">
-                <h3 class="text-lg font-bold text-zinc-700 mb-4">Cari Berita</h3>
+                <h3 class="text-lg font-bold text-zinc-700 mb-4">Cari Artikel</h3>
                 <form action="{{ route('news.index') }}" method="GET">
                     <div class="relative">
                         <input type="text" name="search" placeholder="Kata kunci..."
@@ -155,7 +155,7 @@ new #[Layout('components.layouts.landing')] class extends Component {
             <div class="bg-white p-6 rounded-2xl shadow-lg border border-zinc-200">
                 <h3 class="text-lg font-bold text-zinc-700 mb-6 flex items-center gap-2">
                     <span class="w-1 h-6 bg-primary rounded-full"></span>
-                    Berita Lainnya
+                    Artikel Lainnya
                 </h3>
                 <div class="space-y-6">
                     @forelse($relatedNews as $item)
@@ -188,12 +188,12 @@ new #[Layout('components.layouts.landing')] class extends Component {
                             </a>
                         </div>
                     @empty
-                        <p class="text-sm text-zinc-400">Belum ada berita lainnya.</p>
+                        <p class="text-sm text-zinc-400">Belum ada artikel lainnya.</p>
                     @endforelse
                 </div>
                 <a href="{{ route('news.index') }}" wire:navigate
                     class="block w-full text-center mt-6 text-sm font-bold text-primary hover:underline">Lihat Semua
-                    Berita &rarr;</a>
+                    Artikel &rarr;</a>
             </div>
 
         </div>

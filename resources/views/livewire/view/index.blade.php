@@ -9,7 +9,7 @@ use Livewire\WithPagination;
 use App\Models\Article;
 use Illuminate\Support\Facades\Storage;
 
-new #[Layout('components.layouts.landing')] #[Title('Berita & Artikel - PPG Kediri Barat')]
+new #[Layout('components.layouts.landing')] #[Title('Artikel Kegiatan - PPG Kediri Barat')]
 class extends Component {
     use WithPagination;
 
@@ -72,10 +72,10 @@ class extends Component {
             <div class="absolute top-[20%] right-[30%] w-96 h-96 bg-primary rounded-full mix-blend-screen filter blur-[100px]"></div>
         </div>
         <div class="mb-6 animate-fade-in-up">
-            <span class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Berita</span>
+            <span class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Artikel</span>
         </div>
         <div class="relative z-10 max-w-3xl mx-auto">
-            <h1 class="text-4xl md:text-5xl font-bold mb-6">Berita & Artikel</h1>
+            <h1 class="text-4xl md:text-5xl font-bold mb-6">Artikel Kegiatan</h1>
         </div>
     </div>
 
@@ -85,7 +85,7 @@ class extends Component {
 
             {{-- Search Box --}}
             <div class="max-w-xl mx-auto mb-10 relative">
-                <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari berita..."
+                <input wire:model.live.debounce.300ms="search" type="text" placeholder="Cari artikel..."
                     class="w-full pl-12 pr-4 py-4 rounded-xl border border-zinc-200 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all bg-white text-zinc-700 placeholder-zinc-400">
                 <svg xmlns="http://www.w3.org/2000/svg"
                     class="h-6 w-6 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" fill="none"
@@ -182,7 +182,7 @@ class extends Component {
                     <div class="inline-flex justify-center items-center w-20 h-20 bg-zinc-100 rounded-full text-zinc-400 mb-4">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                     </div>
-                    <h3 class="text-lg font-bold text-zinc-700">Tidak ada berita ditemukan</h3>
+                    <h3 class="text-lg font-bold text-zinc-700">Tidak ada artikel ditemukan</h3>
                     <p class="text-zinc-500">Coba gunakan kata kunci lain atau ubah filter kategori.</p>
                 </div>
             @endif

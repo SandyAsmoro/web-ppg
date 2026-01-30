@@ -15,10 +15,10 @@
     <div class="relative z-20 container mx-auto px-6 text-center">
 
         <h1 class="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-6 leading-tight tracking-tight drop-shadow-[0_5px_5px_rgba(0,0,0,0.8)]">
-            Penggerak Pembina Generus <br class="hidden md:block" />
+            PENGGERAK PEMBINA GENERUS <br class="hidden md:block" />
 
             {{-- Menggunakan zinc-200 (#BFD3E6) sebagai warna aksen terang --}}
-            <span class="text-zinc-400 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">Kediri Barat</span>
+            <span class="text-zinc-400 drop-shadow-[0_2px_2px_rgba(0,0,0,0.8)]">KEDIRI BARAT</span>
         </h1>
 
     </div>
