@@ -526,6 +526,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         @foreach ($this->generus as $item)
             <div
                 class="relative flex flex-col gap-4 p-5 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
+
+                {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-center gap-3">
                         <div class="shrink-0 size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
@@ -541,84 +543,128 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                             <div class="font-bold text-zinc-900 line-clamp-1 dark:text-zinc-100">{{ $item->name }}
                             </div>
                             <div class="flex items-center gap-2 mt-1">
-                                <span
-                                    class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
-                                    {{ $item->level }}
-                                    @if ($item->level === 'Caberawit')
-                                        <span class="ml-1">({{ $item->caberawit_level ?? '-' }})</span>
-                                    @endif
-                                </span>
+                                <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                             </div>
                         </div>
                     </div>
+                    {{-- Nomor Urut --}}
+                    <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                        #{{ $this->generus->firstItem() + $loop->index }}
+                    </span>
                 </div>
 
+                {{-- Badges Status Khusus --}}
                 @if ($item->is_gun || $item->is_tahfidz)
-                    <div class="flex flex-wrap gap-2">
+                    <div class="flex flex-wrap gap-2 -mt-1">
                         @if ($item->is_gun)
-                            <div
-                                class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-amber-50 text-amber-700 border border-amber-100 dark:bg-amber-900/20 dark:text-amber-400 dark:border-amber-800">
-                                <flux:icon.star class="size-3" variant="solid" /> GUN
-                            </div>
+                            <flux:badge size="sm" color="amber" icon="star" variant="solid">GUN
+                            </flux:badge>
                         @endif
                         @if ($item->is_tahfidz)
-                            <div
-                                class="inline-flex items-center gap-1 px-2 py-1 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-700 border border-emerald-100 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800">
-                                <flux:icon.book-open class="size-3" variant="solid" /> Tahfidz
-                            </div>
+                            <flux:badge size="sm" color="green" icon="book-open" variant="solid">Tahfidz
+                            </flux:badge>
                         @endif
                     </div>
                 @endif
+
                 <hr class="border-dashed border-zinc-200 dark:border-zinc-700">
 
+                {{-- Info Details --}}
                 <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm">
+                    {{-- Lahir --}}
                     <div>
-                        <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Lahir</div>
-                        <div class="font-medium text-zinc-700 dark:text-zinc-300">
+                        <div class="mb-1 text-[10px] uppercase tracking-wide font-bold text-zinc-400">Lahir</div>
+                        <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs">
                             {{ $item->birth_place }}
                         </div>
-                        <div class="text-xs text-zinc-500">
+                        <div class="text-[10px] text-zinc-500">
                             {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
                         </div>
                     </div>
+
+                    {{-- Lokasi --}}
                     <div>
-                        <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Lokasi</div>
-                        <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate">
+                        <div class="mb-1 text-[10px] uppercase tracking-wide font-bold text-zinc-400">Lokasi</div>
+                        <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate text-xs">
                             {{ $item->location->name ?? '-' }}
                         </div>
-                        <div class="text-xs text-zinc-500 truncate">
+                        <div class="text-[10px] text-zinc-500 truncate">
                             {{ $item->location->village ?? '' }}
                         </div>
                     </div>
+
+                    {{-- Orang Tua & Kontak --}}
                     <div class="col-span-2">
-                        <div class="mb-1 text-xs text-zinc-400 uppercase tracking-wide">Orang Tua & Kontak</div>
                         <div class="flex items-start justify-between">
+                            {{-- Kiri: Ortu --}}
                             <div>
-                                <div class="font-medium text-zinc-700 dark:text-zinc-300">{{ $item->parent_name }}
+                                <div class="mb-1 text-[10px] uppercase tracking-wide font-bold text-zinc-400">Orang Tua
+                                    & Kontak</div>
+                                <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs">
+                                    {{ $item->parent_name }}
                                 </div>
-                                <div class="text-xs text-zinc-500 flex items-center gap-1">
+                                <div class="text-[10px] text-zinc-500 flex items-center gap-1">
                                     <flux:icon.phone class="size-3" /> {{ $item->parent_phone ?? '-' }}
                                 </div>
                             </div>
+
+                            {{-- Kanan: Generus --}}
+                            @if ($item->whatsapp)
+                                <div class="text-right">
+                                    <div class="mb-1 text-[10px] text-zinc-400">Generus</div>
+                                    <div
+                                        class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center justify-end gap-1">
+                                        {{ $item->whatsapp }} <flux:icon.chat-bubble-left-ellipsis class="size-3" />
+                                    </div>
+                                </div>
+                            @endif
                         </div>
+                    </div>
+
+                    {{-- Data Akademik (Jika Mahasiswa) --}}
+                    @if ($item->level === 'Mahasiswa' && $item->university)
+                        <div
+                            class="col-span-2 p-3 mt-1 rounded-lg bg-zinc-50 border border-zinc-100 dark:bg-zinc-800/50 dark:border-zinc-700/50">
+                            <div class="flex items-center gap-2 mb-2">
+                                <flux:icon.academic-cap class="size-4 text-zinc-400" />
+                                <span class="text-xs font-bold text-zinc-600 dark:text-zinc-300">Data Akademik</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div>
+                                    <div class="text-[10px] text-zinc-400">Kampus</div>
+                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
+                                        {{ $item->university }}</div>
+                                </div>
+                                <div>
+                                    <div class="text-[10px] text-zinc-400">Jurusan</div>
+                                    <div class="text-xs font-medium text-zinc-700 dark:text-zinc-200 truncate">
+                                        {{ $item->major }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                {{-- Action Footer (Desain Baru: Ikon) --}}
+                <div class="flex items-center justify-between pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800">
+                    <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Aksi</span>
+                    <div class="flex items-center gap-4">
+                        <button wire:click="showDetail({{ $item->id }})"
+                            class="text-zinc-400 hover:text-blue-600 transition-colors">
+                            <flux:icon.eye class="size-5" />
+                        </button>
+                        <button wire:click="edit({{ $item->id }})"
+                            class="text-zinc-400 hover:text-amber-500 transition-colors">
+                            <flux:icon.pencil-square class="size-5" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $item->id }})"
+                            class="text-red-400 hover:text-red-600 transition-colors">
+                            <flux:icon.trash class="size-5" />
+                        </button>
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-2 mt-2">
-                    <button wire:click="showDetail({{ $item->id }})"
-                        class="flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
-                        <flux:icon.eye class="size-4" /> Detail
-                    </button>
-                    <button wire:click="edit({{ $item->id }})"
-                        class="flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-amber-600 border-amber-200 bg-amber-50 hover:bg-amber-100 hover:border-amber-300 dark:bg-amber-900/10 dark:text-amber-500 dark:border-amber-800 dark:hover:bg-amber-900/20">
-                        <flux:icon.pencil-square class="size-4" /> Edit
-                    </button>
-                    <button wire:click="confirmDelete({{ $item->id }})"
-                        class="flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-red-600 border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-300 dark:bg-red-900/10 dark:text-red-500 dark:border-red-800 dark:hover:bg-red-900/20">
-                        <flux:icon.trash class="size-4" /> Hapus
-                    </button>
-                </div>
             </div>
         @endforeach
     </div>

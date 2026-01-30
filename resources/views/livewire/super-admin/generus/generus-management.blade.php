@@ -356,7 +356,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <flux:heading size="lg" class="lg:text-xl">Manajemen Data Generus</flux:heading>
-            <flux:subheading>Kelola data peserta didik (Caberawit, Remaja, Mahasiswa, dll).</flux:subheading>
+            <flux:subheading>Kelola data generus Kediri Barat.</flux:subheading>
         </div>
 
         {{-- BUTTON GROUP --}}
