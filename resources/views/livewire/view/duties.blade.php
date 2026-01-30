@@ -32,7 +32,8 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Tugas & Tanggung Jawab</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Panduan kerja masing-masing bidang dalam menjalankan amanah organisasi untuk mencapai visi dan misi bersama.
+                {{-- Panduan kerja masing-masing bidang dalam menjalankan amanah organisasi untuk mencapai visi dan misi bersama. --}}
+                Uraian tugas Pengurus Harian dan Pengurus Bidang PPG, serta Penanggung Jawab Program (PJP) dalam menjalankan tugas amalsholih
             </p>
         </div>
     </div>

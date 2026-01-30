@@ -32,8 +32,7 @@ class extends Component {
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Susunan Pengurus</h1>
             {{-- Menggunakan text-zinc-200 --}}
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Menampilkan susunan kepengurusan Penggerak Pembina Generus (PPG) <br class="hidden md:block">
-                yang berkhidmat untuk wilayah Daerah Kediri Barat.
+                Menampilkan Database Pengurus Harian dan Pengurus Bidang Penggerak Pembina Generus (PPG) Daerah Kediri Barat
             </p>
         </div>
     </div>

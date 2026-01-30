@@ -11,7 +11,9 @@ use App\Models\Location;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
-use Flux\Flux; // Pastikan import ini ada untuk Toast
+use Flux\Flux;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\GenerusExport;
 
 new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class extends Component {
     use WithPagination, WithFileUploads;
@@ -68,6 +70,25 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     public function updatedFilterLocation()
     {
         $this->resetPage();
+    }
+
+    // --- 2. METHOD EXPORT BARU ---
+    public function export()
+    {
+        $timestamp = date('Y-m-d_H-i');
+
+        // Kirim parameter filter PJP ke Export Class
+        // $filterVillage dikosongkan (null) karena PJP sudah discoping by User
+        return Excel::download(
+            new GenerusExport(
+                $this->search,
+                $this->filterLevel,
+                null, // Village Filter (Unused for PJP UI)
+                $this->filterLocation,
+                Auth::user(), // Pass User for Scoping
+            ),
+            "data_generus_wilayah_{$timestamp}.xlsx",
+        );
     }
 
     // --- SCOPING LOGIC ---
@@ -318,12 +339,26 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 @endif
             </p>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus" class="w-full md:w-auto">Tambah Generus
-        </flux:button>
+        {{-- 3. TOMBOL EXPORT & TAMBAH (Layout Baru: Sebelah-sebelahan di HP) --}}
+        <div class="flex flex-row gap-2 w-full md:w-auto">
+
+            {{-- Tombol Export --}}
+            <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
+                class="flex-1 md:flex-none justify-center">
+                Export
+            </flux:button>
+
+            {{-- Tombol Tambah --}}
+            <flux:button wire:click="create" variant="primary" icon="plus"
+                class="flex-1 md:flex-none justify-center">
+                Tambah Generus
+            </flux:button>
+        </div>
     </div>
 
     {{-- FILTER --}}
-    <div class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    <div
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
         {{-- Search Bar (Lebar tetap 80 pada desktop) --}}
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..."
@@ -333,13 +368,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
 
             {{-- Filter Kelompok (HANYA MUNCUL JIKA PJP DESA) --}}
-            @if(Auth::user()->pjp_level === 'desa')
+            @if (Auth::user()->pjp_level === 'desa')
                 {{-- Ubah width container menjadi md:w-56 (cukup lebar tapi tidak full) --}}
                 <div class="w-full md:w-56">
                     <select wire:model.live="filterLocation"
                         class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Kelompok</option>
-                        @foreach($this->allowedLocations as $loc)
+                        @foreach ($this->allowedLocations as $loc)
                             <option value="{{ $loc->id }}">{{ $loc->name }}</option>
                         @endforeach
                     </select>

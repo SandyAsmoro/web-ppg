@@ -110,7 +110,8 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Program Kerja</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Garis besar kegiatan yang dirancang untuk mencapai visi organisasi dalam satu periode kepengurusan.
+                {{-- Garis besar kegiatan yang dirancang untuk mencapai visi organisasi dalam satu periode kepengurusan. --}}
+                Program Kegiatan yang dirancang untuk mewujudkan keberhasilan pembinaan generus
             </p>
         </div>
     </div>

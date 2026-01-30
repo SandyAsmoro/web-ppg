@@ -10,6 +10,8 @@ use App\Models\Generus;
 use App\Models\Location;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\GenerusExport;
 
 new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class extends Component {
     use WithPagination, WithFileUploads;
@@ -83,6 +85,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         if (!$this->editId) {
             $this->location_id = '';
         }
+    }
+
+    public function export()
+    {
+        $timestamp = date('Y-m-d_H-i');
+        return Excel::download(new GenerusExport($this->search, $this->filterLevel, $this->filterVillage, $this->filterLocation), "data_generus_{$timestamp}.xlsx");
     }
 
     public function create()
@@ -340,10 +348,23 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             <flux:heading size="lg" class="lg:text-xl">Manajemen Data Generus</flux:heading>
             <flux:subheading>Kelola data peserta didik (Caberawit, Remaja, Mahasiswa, dll).</flux:subheading>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="plus"
-            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
-            <span class="hidden sm:inline">Tambah Data</span>
-        </flux:button>
+
+        {{-- BUTTON GROUP --}}
+        {{-- Mobile: flex-row (berdampingan), Desktop: flex-row (berdampingan) --}}
+        <div class="flex flex-row gap-2 w-full md:w-auto">
+
+            {{-- Tombol Export --}}
+            {{-- flex-1: Memenuhi setengah lebar layar di HP --}}
+            {{-- md:flex-none: Ukuran otomatis sesuai konten di Laptop --}}
+            <flux:button wire:click="export" variant="outline" icon="arrow-down-tray" class="flex-1 md:flex-none justify-center">
+                Export
+            </flux:button>
+
+            {{-- Tombol Tambah --}}
+            <flux:button wire:click="create" variant="primary" icon="plus" class="flex-1 md:flex-none justify-center">
+                Tambah Data
+            </flux:button>
+        </div>
     </div>
 
     {{-- FILTER & SEARCH --}}
