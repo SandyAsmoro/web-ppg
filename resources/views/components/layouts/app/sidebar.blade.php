@@ -285,14 +285,20 @@
                             Artikel
                         </flux:navlist.item>
 
+                        {{-- Download Area (tanpa Badge) --}}
+                        <flux:navlist.item icon="arrow-down-tray" :href="route('admin-bidang.file.index')"
+                            :current="request()->routeIs('admin-bidang.file.*')" wire:navigate>
+                            Download Area
+                        </flux:navlist.item>
+
                         {{-- Download Area (Dengan Badge) --}}
-                        <flux:navlist.item icon="arrow-down-tray" :href="route('file-management.index')"
-                            :current="request()->routeIs('file-management.*')" wire:navigate>
+                        {{-- <flux:navlist.item icon="arrow-down-tray" :href="route('admin-bidang.file.index')"
+                            :current="request()->routeIs('admin-bidang.file.*')" wire:navigate>
                             <div class="flex w-full items-center justify-between">
                                 <span>Download Area</span>
                                 <livewire:layout.download-badge />
                             </div>
-                        </flux:navlist.item>
+                        </flux:navlist.item> --}}
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Generus Management" expandable class="mt-4">

@@ -162,6 +162,8 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
         Volt::route('/lokasi', 'admin-bidang.profile.location')->name('internal.location');
     });
 
+    Volt::route('files', 'admin-bidang.content.file-management')->name('admin-bidang.file.index');
+
     Volt::route('generus', 'admin-bidang.generus.view-generus-management')->name('admin-bidang.generus.index');
 
     // --- Muslimun Form Filling ---
