@@ -223,13 +223,10 @@
                             Artikel
                         </flux:navlist.item>
 
-                        {{-- Download Area (Dengan Badge) --}}
-                        <flux:navlist.item icon="arrow-down-tray" :href="route('file-management.index')"
-                            :current="request()->routeIs('file-management.*')" wire:navigate>
-                            <div class="flex w-full items-center justify-between">
-                                <span>Download Area</span>
-                                <livewire:layout.download-badge />
-                            </div>
+                        {{-- Download Area (tanpa Badge) --}}
+                        <flux:navlist.item icon="arrow-down-tray" :href="route('pembina.file.index')"
+                            :current="request()->routeIs('pembina.file.*')" wire:navigate>
+                            Download Area
                         </flux:navlist.item>
                     </flux:navlist.group>
 

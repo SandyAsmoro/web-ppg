@@ -141,6 +141,9 @@ Route::middleware(['auth', 'role:pembina'])->prefix('pembina')->group(function (
     // Generus Management (Read Only)
     Volt::route('generus', 'pembina.generus.view-generus-management')->name('pembina.generus.index');
 
+    // File Management (Read Only)
+    Volt::route('files', 'pembina.content.view-file-management')->name('pembina.file.index');
+
     // Data Muslimun (Form Responses)
     Route::get('/muslimun-data', \App\Livewire\Pembina\MuslimunData::class)
         ->name('pembina.muslimun.index');
