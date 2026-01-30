@@ -67,6 +67,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // 1. Dashboard Utama
         Route::view('dashboard', 'dashboard')->name('dashboard');
 
+        Volt::route('panduan', 'guide.index')->name('guide.index');
+
         // 2. User Settings & Profile
         Route::prefix('settings')->group(function () {
             Route::redirect('/', 'settings/profile');

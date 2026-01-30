@@ -84,8 +84,8 @@
                         :current="request()->routeIs('dashboard')" wire:navigate>
                         Dashboard
                     </flux:navlist.item>
-                    <flux:navlist.item icon="book-open-text" :href="route('dashboard')"
-                        :current="request()->routeIs('dashboard')" wire:navigate>
+                    <flux:navlist.item icon="book-open-text" :href="route('guide.index')"
+                        :current="request()->routeIs('guide.index')" wire:navigate>
                         Panduan Pengguna
                     </flux:navlist.item>
                 </flux:navlist.group>
