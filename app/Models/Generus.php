@@ -24,6 +24,7 @@ class Generus extends Model
         'parent_name',
         'parent_phone',
         'location_id',
+        'whatsapp',
         'university',
         'major',
         'semester',

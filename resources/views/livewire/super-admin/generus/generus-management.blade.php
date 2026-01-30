@@ -49,20 +49,31 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public $modalOpen = false;
     public $deleteModalOpen = false;
     public $deleteId = null;
-
-    // STATE UNTUK VIEW DETAIL
     public $viewModalOpen = false;
     public $viewData = null;
 
     // Filter Table
     public $search = '';
     public $filterLevel = '';
+    public $filterVillage = '';
+    public $filterLocation = '';
 
     public function updatedSearch()
     {
         $this->resetPage();
     }
     public function updatedFilterLevel()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterVillage()
+    {
+        $this->filterLocation = '';
+        $this->resetPage();
+    }
+
+    public function updatedFilterLocation()
     {
         $this->resetPage();
     }
@@ -90,7 +101,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     #[Computed]
     public function villages()
     {
-        return Location::select('village')->distinct()->orderBy('village')->pluck('village');
+        return Location::select('village')
+            ->distinct()
+            ->where('village', '!=', 'Pondok Pesantren') // <--- TAMBAHKAN INI
+            ->orderBy('village')
+            ->pluck('village');
     }
 
     #[Computed]
@@ -103,13 +118,30 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     }
 
     #[Computed]
+    public function filterLocationsOption()
+    {
+        if (empty($this->filterVillage)) {
+            return [];
+        }
+
+        return Location::where('village', $this->filterVillage)
+            ->where('name', '!=', 'Pondok Pesantren') // <--- TAMBAHKAN INI
+            ->orderBy('name')
+            ->get();
+    }
+
+    #[Computed]
     public function generus()
     {
         return Generus::query()
             ->with('location')
+            // 1. Filter Search
             ->when($this->search, function ($query) {
-                $query->where('name', 'like', '%' . $this->search . '%')->orWhere('parent_name', 'like', '%' . $this->search . '%');
+                $query->where(function ($q) {
+                    $q->where('name', 'like', '%' . $this->search . '%')->orWhere('parent_name', 'like', '%' . $this->search . '%');
+                });
             })
+            // 2. Filter Level
             ->when($this->filterLevel, function ($query) {
                 if (str_contains($this->filterLevel, 'Caberawit:')) {
                     $levelPart = explode(':', $this->filterLevel)[1];
@@ -117,6 +149,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 } else {
                     $query->where('level', $this->filterLevel);
                 }
+            })
+            // 3. Filter Desa
+            ->when($this->filterVillage, function ($query) {
+                $query->whereHas('location', function ($q) {
+                    $q->where('village', $this->filterVillage);
+                });
+            })
+            // 4. Filter Kelompok
+            ->when($this->filterLocation, function ($query) {
+                $query->where('location_id', $this->filterLocation);
             })
             ->orderBy('created_at', 'desc')
             ->paginate(10);
@@ -310,26 +352,52 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
             placeholder="Cari nama, orang tua..." class="w-full md:w-80" />
 
-        <div class="w-full md:w-64">
-            <select wire:model.live="filterLevel"
-                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
-                <option value="">Semua Jenjang</option>
+        {{-- Wrapper Dropdown (Ubah Grid menjadi Flex agar compact ke kiri) --}}
+        <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
 
-                <optgroup label="Caberawit">
-                    <option value="Caberawit">Semua Caberawit</option>
-                    <option value="Caberawit:PAUD">Caberawit - PAUD</option>
-                    <option value="Caberawit:A">Caberawit - Kelas A</option>
-                    <option value="Caberawit:B">Caberawit - Kelas B</option>
-                    <option value="Caberawit:C">Caberawit - Kelas C</option>
-                </optgroup>
+            {{-- Filter Desa --}}
+            <div class="w-full md:w-56">
+                <select wire:model.live="filterVillage"
+                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    <option value="">Semua Desa</option>
+                    @foreach ($this->villages as $village)
+                        <option value="{{ $village }}">{{ $village }}</option>
+                    @endforeach
+                </select>
+            </div>
 
-                <optgroup label="Lainnya">
-                    <option value="Pra-Remaja">Pra-Remaja</option>
-                    <option value="Remaja">Remaja</option>
-                    <option value="Pra-Nikah">Pra-Nikah</option>
-                    <option value="Mahasiswa">Mahasiswa</option>
-                </optgroup>
-            </select>
+            {{-- Filter Kelompok --}}
+            <div class="w-full md:w-56">
+                <select wire:model.live="filterLocation"
+                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
+                    @if (empty($filterVillage)) disabled @endif>
+                    <option value="">Semua Kelompok</option>
+                    @foreach ($this->filterLocationsOption as $loc)
+                        <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            {{-- Filter Jenjang --}}
+            <div class="w-full md:w-56">
+                <select wire:model.live="filterLevel"
+                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    <option value="">Semua Jenjang</option>
+                    <optgroup label="Caberawit">
+                        <option value="Caberawit">Semua Caberawit</option>
+                        <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                        <option value="Caberawit:A">Caberawit - Kelas A</option>
+                        <option value="Caberawit:B">Caberawit - Kelas B</option>
+                        <option value="Caberawit:C">Caberawit - Kelas C</option>
+                    </optgroup>
+                    <optgroup label="Lainnya">
+                        <option value="Pra-Remaja">Pra-Remaja</option>
+                        <option value="Remaja">Remaja</option>
+                        <option value="Pra-Nikah">Pra-Nikah</option>
+                        <option value="Mahasiswa">Mahasiswa</option>
+                    </optgroup>
+                </select>
+            </div>
         </div>
     </div>
 
@@ -567,125 +635,196 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         {{ $this->generus->links() }}
     </div>
 
-    {{-- MODAL VIEW DETAIL (Tidak Ada Perubahan Signifikan pada Logic) --}}
+    {{-- MODAL VIEW DETAIL --}}
     <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-2xl">
         @if ($viewData)
-            <div class="flex flex-col gap-6">
-                {{-- Header Modal View --}}
-                <div class="flex items-center gap-4 pb-4 border-b border-zinc-200 dark:border-zinc-700">
+            <div class="flex flex-col h-full">
+                {{-- 1. Header: Foto, Nama, Jenjang Utama --}}
+                <div class="flex items-start gap-5 pb-6 border-b border-zinc-200 dark:border-zinc-700">
                     <div
-                        class="relative w-16 h-16 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200">
+                        class="relative w-20 h-20 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200 shadow-sm">
                         @if ($viewData->photo)
                             <img src="{{ Storage::url($viewData->photo) }}" class="w-full h-full object-cover">
                         @else
                             <div class="flex w-full h-full items-center justify-center text-zinc-300">
-                                <flux:icon.user class="size-8" />
+                                <flux:icon.user class="size-10" />
                             </div>
                         @endif
                     </div>
-                    <div>
-                        <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ $viewData->name }}</h3>
-                        <div class="flex items-center gap-2 mt-1">
+                    <div class="flex-1 space-y-1">
+                        <h3 class="text-xl font-bold text-zinc-900 dark:text-white leading-tight">
+                            {{ $viewData->name }}
+                        </h3>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            {{-- Badge Gender --}}
+                            <span
+                                class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
+                                {{ $viewData->gender }}
+                            </span>
+
+                            {{-- Badge Level --}}
                             <flux:badge color="zinc">{{ $viewData->level }}</flux:badge>
-                            <span class="text-sm text-zinc-500">{{ $viewData->gender }}</span>
+
+                            {{-- Badge Caberawit (Jika Ada) --}}
+                            @if ($viewData->level === 'Caberawit' && $viewData->caberawit_level)
+                                <flux:badge color="teal">Kelas: {{ $viewData->caberawit_level }}</flux:badge>
+                            @endif
+                        </div>
+
+                        {{-- Status Khusus --}}
+                        <div class="flex gap-2 mt-1">
+                            @if ($viewData->is_gun)
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                                    <flux:icon.star class="size-3 mr-1" variant="solid" /> GUN
+                                </span>
+                            @endif
+                            @if ($viewData->is_tahfidz)
+                                <span
+                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                    <flux:icon.book-open class="size-3 mr-1" variant="solid" /> Tahfidz
+                                </span>
+                            @endif
                         </div>
                     </div>
                 </div>
 
-                {{-- Detail Content --}}
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8 text-sm">
+                {{-- 2. Content Scrollable --}}
+                <div class="flex-1 overflow-y-auto py-6 space-y-8">
 
-                    {{-- Section: Data Diri --}}
-                    <div>
-                        <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Tempat,
-                            Tanggal Lahir</span>
-                        <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                            {{ $viewData->birth_place ?? '-' }},
-                            {{ $viewData->birth_date ? \Carbon\Carbon::parse($viewData->birth_date)->format('d F Y') : '-' }}
-                        </p>
-                    </div>
+                    {{-- Section A: Informasi Dasar & Lokasi --}}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
+                        <div>
+                            <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                Tempat & Tanggal Lahir
+                            </span>
+                            <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                {{ $viewData->birth_place ?? '-' }},
+                                {{ $viewData->birth_date ? \Carbon\Carbon::parse($viewData->birth_date)->format('d F Y') : '-' }}
+                            </p>
+                        </div>
 
-                    <div>
-                        <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Lokasi
-                            Kelompok</span>
-                        <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                            {{ $viewData->location->name ?? '-' }} <span
-                                class="text-zinc-400 text-xs font-normal">({{ $viewData->location->village ?? '' }})</span>
-                        </p>
-                    </div>
-
-                    {{-- Section: Status Khusus (Added) --}}
-                    <div>
-                        <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Status
-                            Khusus</span>
-                        <div class="flex gap-2">
-                            @if (!$viewData->is_gun && !$viewData->is_tahfidz)
-                                <span class="text-zinc-400 font-medium">-</span>
-                            @endif
-                            @if ($viewData->is_gun)
-                                <flux:badge size="sm" color="amber">GUN</flux:badge>
-                            @endif
-                            @if ($viewData->is_tahfidz)
-                                <flux:badge size="sm" color="green">Tahfidz</flux:badge>
-                            @endif
+                        <div>
+                            <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                Lokasi Sambung
+                            </span>
+                            <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                {{ $viewData->location->name ?? '-' }}
+                            </p>
+                            <p class="text-xs text-zinc-500">
+                                Desa {{ $viewData->location->village ?? '-' }}
+                            </p>
                         </div>
                     </div>
 
-                    {{-- Section: Kontak & Ortu --}}
+                    {{-- Section B: Kontak & Keluarga --}}
                     <div>
-                        <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Data Orang
-                            Tua</span>
-                        <p class="text-zinc-800 dark:text-zinc-200 font-medium">{{ $viewData->parent_name }}</p>
-                        <p class="text-zinc-500 flex items-center gap-1 mt-0.5">
-                            <flux:icon.phone class="size-3" /> {{ $viewData->parent_phone ?? '-' }}
-                        </p>
-                    </div>
-
-                    <div>
-                        <span class="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-1">Kontak
-                            Pribadi</span>
-                        <p class="text-zinc-800 dark:text-zinc-200 font-medium flex items-center gap-1">
-                            <flux:icon.phone class="size-3 text-primary" /> {{ $viewData->whatsapp ?? '-' }}
-                        </p>
-                    </div>
-
-                    {{-- Section: Akademik (Hanya Jika Mahasiswa) --}}
-                    @if ($viewData->level === 'Mahasiswa')
-                        <div class="col-span-1 md:col-span-2 pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                            <div class="flex items-center gap-2 mb-4">
-                                <flux:icon.academic-cap class="size-4 text-primary" />
-                                <h4 class="font-bold text-zinc-900 dark:text-zinc-100">Informasi Akademik & Tempat
-                                    Tinggal</h4>
+                        <h4
+                            class="flex items-center gap-2 text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-800">
+                            <flux:icon.users class="size-4 text-zinc-400" /> Kontak & Keluarga
+                        </h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
+                            <div>
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    Nama Orang Tua / Wali
+                                </span>
+                                <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                    {{ $viewData->parent_name }}
+                                </p>
                             </div>
 
-                            <div class="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8">
-                                <div>
-                                    <span class="block text-xs font-medium text-zinc-400 mb-1">Kampus &
-                                        Jurusan</span>
-                                    <p class="text-zinc-800 dark:text-zinc-200">{{ $viewData->university }}</p>
-                                    <p class="text-zinc-500">{{ $viewData->major }} (Smt
-                                        {{ $viewData->semester }})
-                                    </p>
+                            <div>
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    WhatsApp Orang Tua
+                                </span>
+                                <div class="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-medium">
+                                    <flux:icon.phone class="size-3 text-zinc-400" />
+                                    {{ $viewData->parent_phone ?? '-' }}
+                                </div>
+                            </div>
+
+                            <div>
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    WhatsApp Pribadi (Generus)
+                                </span>
+                                <div class="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-medium">
+                                    <flux:icon.chat-bubble-left-ellipsis class="size-3 text-primary" />
+                                    {{ $viewData->whatsapp ?? '-' }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Section C: Data Akademik (Khusus Mahasiswa) --}}
+                    @if ($viewData->level === 'Mahasiswa')
+                        <div
+                            class="bg-zinc-50 dark:bg-zinc-800/50 rounded-xl p-4 border border-zinc-100 dark:border-zinc-700">
+                            <h4 class="flex items-center gap-2 text-sm font-bold text-primary mb-4">
+                                <flux:icon.academic-cap class="size-4" /> Data Akademik & Domisili
+                            </h4>
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-8">
+                                {{-- Kolom Kiri --}}
+                                <div class="space-y-4">
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                            Universitas
+                                        </span>
+                                        <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
+                                            {{ $viewData->university }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                            Jurusan & Semester
+                                        </span>
+                                        <p class="text-sm text-zinc-800 dark:text-zinc-200">
+                                            {{ $viewData->major }} <span class="text-zinc-400">•</span> Semester
+                                            {{ $viewData->semester }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                            Kelompok Asal
+                                        </span>
+                                        <p class="text-sm text-zinc-800 dark:text-zinc-200">
+                                            {{ $viewData->origin_group }}
+                                        </p>
+                                    </div>
                                 </div>
 
-                                <div>
-                                    <span class="block text-xs font-medium text-zinc-400 mb-1">Asal Kelompok</span>
-                                    <p class="text-zinc-800 dark:text-zinc-200">
-                                        {{ $viewData->origin_group ?? '-' }}
-                                    </p>
-                                </div>
+                                {{-- Kolom Kanan --}}
+                                <div class="space-y-4">
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                            Alamat Domisili Sekarang
+                                        </span>
+                                        <p class="text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                                            {{ $viewData->current_address }}
+                                        </p>
+                                    </div>
+                                    <div>
+                                        <span
+                                            class="block text-[10px] font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                            Status Tempat Tinggal
+                                        </span>
+                                        <div class="flex flex-col gap-1">
+                                            <flux:badge size="sm" color="zinc">
+                                                Tinggal bersama: {{ $viewData->living_with }}
+                                            </flux:badge>
 
-                                <div class="col-span-1 md:col-span-2">
-                                    <span class="block text-xs font-medium text-zinc-400 mb-1">Alamat Domisili</span>
-                                    <p class="text-zinc-800 dark:text-zinc-200">
-                                        {{ $viewData->current_address ?? '-' }}</p>
-                                    <div class="mt-1 flex items-center gap-2">
-                                        <flux:badge size="sm" color="zinc">Tinggal:
-                                            {{ $viewData->living_with ?? '-' }}</flux:badge>
-                                        @if ($viewData->living_with === 'Kost' && $viewData->boarding_owner_whatsapp)
-                                            <span class="text-xs text-zinc-500">(WA Pemilik:
-                                                {{ $viewData->boarding_owner_whatsapp }})</span>
-                                        @endif
+                                            @if ($viewData->living_with === 'Kost' && $viewData->boarding_owner_whatsapp)
+                                                <span class="text-xs text-zinc-500 flex items-center gap-1 mt-1">
+                                                    <flux:icon.phone class="size-3" /> WA Pemilik:
+                                                    {{ $viewData->boarding_owner_whatsapp }}
+                                                </span>
+                                            @endif
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -694,7 +833,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
                 </div>
 
-                {{-- Footer Modal View --}}
+                {{-- 3. Footer --}}
                 <div class="flex justify-end pt-4 border-t border-zinc-200 dark:border-zinc-700">
                     <flux:button wire:click="$set('viewModalOpen', false)">Tutup</flux:button>
                 </div>
@@ -795,8 +934,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             type="tel" />
                         <div class="hidden md:block"></div>
 
-                        <flux:input wire:model="parent_name" label="Nama Orang Tua/Wali" placeholder="Nama Ayah & Ibu/Wali"
-                            required />
+                        <flux:input wire:model="parent_name" label="Nama Orang Tua/Wali"
+                            placeholder="Nama Ayah & Ibu/Wali" required />
                         <flux:input wire:model="parent_phone" label="No. WA Orang Tua" placeholder="08..."
                             type="tel" required />
                     </div>
