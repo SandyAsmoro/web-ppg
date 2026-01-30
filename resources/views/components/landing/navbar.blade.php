@@ -111,7 +111,7 @@
 
             @php
                 $isMediaActive =
-                    request()->routeIs('gallery') || request()->routeIs('activity') || request()->routeIs('video');
+                    request()->routeIs('gallery') || request()->routeIs('news.index') || request()->routeIs('news.show') || request()->routeIs('activity') || request()->routeIs('video');
             @endphp
             <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
@@ -123,9 +123,13 @@
                     </svg>
                 </button>
                 <div x-show="expanded" class="space-y-1 pl-4 mt-1">
-                    <a href="{{ route('gallery') }}" wire:navigate @click="open = false"
+                    {{-- <a href="{{ route('gallery') }}" wire:navigate @click="open = false"
                         class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('gallery') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
                         Galeri
+                    </a> --}}
+                    <a href="{{ route('news.index') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
+                        Artikel Kegiatan
                     </a>
                     <a href="{{ route('activity') }}" wire:navigate @click="open = false"
                         class="block px-4 py-2 rounded-lg text-sm font-medium transition {{ request()->routeIs('activity') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
@@ -169,10 +173,6 @@
                 <a href="{{ route('download') }}" wire:navigate @click="open = false"
                     class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('download') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
                     Download
-                </a>
-                <a href="{{ route('news.index') }}" wire:navigate @click="open = false"
-                    class="block px-4 py-3 rounded-lg text-base font-medium transition {{ request()->routeIs('news.index') || request()->routeIs('news.show') ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
-                    Artikel Kegiatan
                 </a>
 
                 {{-- PERUBAHAN DISINI: Logic Tombol Auth --}}

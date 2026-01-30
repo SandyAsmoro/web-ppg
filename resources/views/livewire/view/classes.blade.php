@@ -133,13 +133,12 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         </div>
         <div class="mb-6 animate-fade-in-up">
             <span
-                class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Siswa
-                Ajar</span>
+                class="px-3 py-1 rounded-full border border-white/30 text-white text-xs font-semibold uppercase tracking-wider bg-white/10 backdrop-blur-sm">Generus</span>
         </div>
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Daftar Generus</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Data siswa generus penerus PPG Kediri Barat berdasarkan jenjang dan kelompok sambung.
+                Database Generus Kediri Barat Jenjang Caberawit, Pra Remaja, Remaja, Usia Mandiri / Pra Nikah & Mahasiswa
             </p>
         </div>
     </div>
