@@ -405,8 +405,10 @@
         </flux:dropdown>
     </flux:header>
 
-    <main class="h-screen overflow-y-auto lg:ml-72">
-        <flux:main class="no-scrollbar">
+    {{-- <main class="h-screen overflow-y-auto lg:ml-72"> --}}
+    <main class="flex-1 h-full overflow-y-auto overflow-x-hidden lg:ml-72 relative" style="-webkit-overflow-scrolling: touch;">
+        <flux:main class="pb-32 lg:pb-8 pt-6 px-4 md:px-8 no-scrollbar">
+        {{-- <flux:main class="pb-32 lg:pb-8 pt-6 px-4 md:px-8 max-w-full mx-auto no-scrollbar"> --}}
             {{ $slot }}
         </flux:main>
     </main>
