@@ -9,6 +9,7 @@ use Livewire\WithPagination;
 use App\Models\Document;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Flux\Flux; // Import Flux class
 
 new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] class extends Component {
     use WithFileUploads, WithPagination;
@@ -78,10 +79,29 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
     // --- Actions ---
 
-    // FUNGSI INI YANG HILANG SEBELUMNYA
     public function create()
     {
         $this->reset(['title', 'category', 'file', 'status', 'editId']);
+        $this->resetValidation();
+        $this->modalOpen = true;
+    }
+
+    // FITUR EDIT BARU
+    public function edit($id)
+    {
+        $doc = Document::findOrFail($id);
+
+        // Cek hak akses (Super Admin atau Pemilik)
+        if (!Auth::user()->hasRole('super-admin') && $doc->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $this->editId = $id;
+        $this->title = $doc->title;
+        $this->category = $doc->category;
+        $this->file = null; // Reset file input (opsional saat edit)
+        $this->status = $doc->status;
+
         $this->resetValidation();
         $this->modalOpen = true;
     }
@@ -100,34 +120,75 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
     public function save()
     {
-        $this->validate([
+        // Validasi Kondisional
+        $rules = [
             'title' => 'required|string|max:255',
             'category' => 'required|string',
-            'file' => 'required|file|max:10240',
-        ]);
+        ];
 
-        $path = $this->file->store('documents', 'public');
-        $size = $this->formatSize($this->file->getSize());
-        $ext = $this->file->getClientOriginalExtension();
+        // Jika mode Edit, file bersifat opsional (nullable)
+        // Jika mode Create, file wajib (required)
+        if ($this->editId) {
+            $rules['file'] = 'nullable|file|max:10240'; // Max 10MB
+        } else {
+            $rules['file'] = 'required|file|max:10240';
+        }
 
-        // PERBAIKAN DI SINI:
-        // Hapus logika pengecekan Super Admin.
-        // Semua upload baru dipaksa menjadi status 'new'.
+        $this->validate($rules);
 
-        Document::create([
-            'title' => $this->title,
-            'category' => $this->category,
-            'file_path' => $path,
-            'file_type' => $ext,
-            'file_size' => $size,
-            'status' => 'new',
-            'user_id' => Auth::id(),
-        ]);
+        if ($this->editId) {
+            // --- UPDATE LOGIC ---
+            $doc = Document::findOrFail($this->editId);
 
-        // TAMBAHKAN INI: Kirim sinyal agar badge di sidebar update seketika
-        $this->dispatch('document-created');
+            // Cek hak akses
+            if (!Auth::user()->hasRole('super-admin') && $doc->user_id !== Auth::id()) {
+                abort(403);
+            }
 
-        Flux::toast(text: 'Dokumen berhasil diunggah. Menunggu konfirmasi publish.', variant: 'success');
+            $dataToUpdate = [
+                'title' => $this->title,
+                'category' => $this->category,
+            ];
+
+            // Jika ada file baru yang diunggah saat edit
+            if ($this->file) {
+                // Hapus file lama fisik
+                if ($doc->file_path) {
+                    Storage::disk('public')->delete($doc->file_path);
+                }
+
+                // Simpan file baru
+                $path = $this->file->store('documents', 'public');
+                $size = $this->formatSize($this->file->getSize());
+                $ext = $this->file->getClientOriginalExtension();
+
+                $dataToUpdate['file_path'] = $path;
+                $dataToUpdate['file_type'] = $ext;
+                $dataToUpdate['file_size'] = $size;
+            }
+
+            $doc->update($dataToUpdate);
+            Flux::toast(text: 'Dokumen berhasil diperbarui.', variant: 'success');
+        } else {
+            // --- CREATE LOGIC ---
+            $path = $this->file->store('documents', 'public');
+            $size = $this->formatSize($this->file->getSize());
+            $ext = $this->file->getClientOriginalExtension();
+
+            Document::create([
+                'title' => $this->title,
+                'category' => $this->category,
+                'file_path' => $path,
+                'file_type' => $ext,
+                'file_size' => $size,
+                'status' => 'new',
+                'user_id' => Auth::id(),
+            ]);
+
+            $this->dispatch('document-created');
+            Flux::toast(text: 'Dokumen berhasil diunggah.', variant: 'success');
+        }
+
         $this->modalOpen = false;
     }
 
@@ -181,7 +242,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
         <div class="w-full md:w-48">
             <select wire:model.live="filterCategory"
-                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Kategori</option>
                 @foreach ($this->getCategories() as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
@@ -271,14 +332,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    <a href="{{ route('download.file', $doc->id) }}" target="_blank"
-                                        class="p-1 text-zinc-400 hover:text-primary transition">
-                                        <flux:icon.arrow-down-tray class="size-4" />
-                                    </a>
-                                    <button wire:click="confirmDelete({{ $doc->id }})"
-                                        class="p-1 text-red-400 hover:text-red-600 transition">
-                                        <flux:icon.trash class="size-4" />
-                                    </button>
+                                    {{-- DOWNLOAD (Dengan Style Flux Button) --}}
+                                    <flux:button href="{{ route('download.file', $doc->id) }}" target="_blank"
+                                        size="sm" icon="arrow-down-tray" variant="ghost" title="Download" />
+
+                                    {{-- EDIT --}}
+                                    <flux:button wire:click="edit({{ $doc->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost" title="Edit" />
+
+                                    {{-- DELETE --}}
+                                    <flux:button wire:click="confirmDelete({{ $doc->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600"
+                                        title="Hapus" />
                                 </div>
                             </td>
                         </tr>
@@ -347,11 +412,23 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                         <span>{{ $doc->file_size }}</span>
                     </div>
                 </div>
+
+                {{-- Action Mobile --}}
                 <div class="flex gap-2 mt-2 pt-3 border-t border-zinc-100">
                     <a href="{{ route('download.file', $doc->id) }}" target="_blank"
-                        class="flex-1 flex justify-center items-center gap-2 py-2 bg-zinc-100 rounded text-xs font-bold text-zinc-600">Download</a>
+                        class="flex-1 flex justify-center items-center gap-2 py-2 bg-zinc-100 rounded text-xs font-bold text-zinc-600">
+                        <flux:icon.arrow-down-tray class="size-4" /> Unduh
+                    </a>
+
+                    <button wire:click="edit({{ $doc->id }})"
+                        class="flex-1 flex justify-center items-center gap-2 py-2 bg-amber-50 text-amber-600 rounded text-xs font-bold border border-amber-100">
+                        <flux:icon.pencil-square class="size-4" /> Edit
+                    </button>
+
                     <button wire:click="confirmDelete({{ $doc->id }})"
-                        class="flex-1 py-2 bg-red-50 text-red-600 rounded text-xs font-bold">Hapus</button>
+                        class="flex-1 py-2 bg-red-50 text-red-600 rounded text-xs font-bold border border-red-100">
+                        Hapus
+                    </button>
                 </div>
             </div>
         @endforeach
@@ -362,12 +439,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
         {{ $this->documents()->links() }}
     </div>
 
-    {{-- Modal Upload --}}
+    {{-- Modal Form (Create & Edit) --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
         <form wire:submit="save" class="space-y-6">
             <div>
-                <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">Upload Dokumen Baru</h2>
-                <p class="text-sm text-zinc-500">File akan ditinjau oleh Admin sebelum dipublikasikan.</p>
+                {{-- Judul Modal Dinamis --}}
+                <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
+                    {{ $editId ? 'Edit Dokumen' : 'Upload Dokumen Baru' }}
+                </h2>
+                <p class="text-sm text-zinc-500">
+                    {{ $editId ? 'Perbarui informasi atau ganti file dokumen.' : 'File akan ditinjau oleh Admin sebelum dipublikasikan.' }}
+                </p>
             </div>
 
             <div class="space-y-4">
@@ -377,7 +459,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                 <div>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kategori</label>
                     <select wire:model="category"
-                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700"
+                        class="block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700"
                         required>
                         <option value="">Pilih Kategori</option>
                         @foreach ($this->getCategories() as $cat)
@@ -387,11 +469,20 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                 </div>
 
                 <div>
-                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">File</label>
+                    <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                        File {{ $editId ? '(Opsional)' : '(Wajib)' }}
+                    </label>
                     <input type="file" wire:model="file"
                         class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer"
-                        required />
-                    <p class="text-xs text-zinc-500 mt-1">PDF, DOCX, XLSX (Max 10MB)</p>
+                        {{ $editId ? '' : 'required' }} />
+
+                    <p class="text-xs text-zinc-500 mt-1">
+                        PDF, DOCX, XLSX (Max 10MB).
+                        @if ($editId)
+                            <span class="text-amber-600 italic">Biarkan kosong jika tidak ingin mengganti file.</span>
+                        @endif
+                    </p>
+
                     @error('file')
                         <span class="text-red-500 text-xs">{{ $message }}</span>
                     @enderror
@@ -400,7 +491,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
                 <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button type="submit" variant="primary">Upload</flux:button>
+                <flux:button type="submit" variant="primary">
+                    {{ $editId ? 'Simpan Perubahan' : 'Upload' }}
+                </flux:button>
             </div>
         </form>
     </flux:modal>

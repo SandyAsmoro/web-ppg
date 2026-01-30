@@ -390,7 +390,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             {{-- Filter Desa --}}
             <div class="w-full md:w-56">
                 <select wire:model.live="filterVillage"
-                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Desa</option>
                     @foreach ($this->villages as $village)
                         <option value="{{ $village }}">{{ $village }}</option>
@@ -401,7 +401,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             {{-- Filter Kelompok --}}
             <div class="w-full md:w-56">
                 <select wire:model.live="filterLocation"
-                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
                     @if (empty($filterVillage)) disabled @endif>
                     <option value="">Semua Kelompok</option>
                     @foreach ($this->filterLocationsOption as $loc)
@@ -413,7 +413,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             {{-- Filter Jenjang --}}
             <div class="w-full md:w-56">
                 <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
                     <optgroup label="Caberawit">
                         <option value="Caberawit">Semua Caberawit</option>

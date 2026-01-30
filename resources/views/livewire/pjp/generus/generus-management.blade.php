@@ -370,7 +370,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 {{-- Ubah width container menjadi md:w-56 (cukup lebar tapi tidak full) --}}
                 <div class="w-full md:w-56">
                     <select wire:model.live="filterLocation"
-                        class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Kelompok</option>
                         @foreach ($this->allowedLocations as $loc)
                             <option value="{{ $loc->id }}">{{ $loc->name }}</option>
@@ -383,7 +383,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             {{-- Ubah width container menjadi md:w-56 --}}
             <div class="w-full md:w-56">
                 <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
                     <optgroup label="Caberawit">
                         <option value="Caberawit">Semua Caberawit</option>
