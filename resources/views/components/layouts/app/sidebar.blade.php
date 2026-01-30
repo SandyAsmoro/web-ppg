@@ -314,6 +314,11 @@
                                 <livewire:layout.muslimun-badge />
                             </div>
                         </flux:navlist.item>
+
+                        <flux:navlist.item icon="clipboard-document-check" :href="route('admin-bidang.muslimun.data')"
+                            :current="request()->routeIs('admin-bidang.muslimun.data')" wire:navigate>
+                            Data Muslimun
+                        </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
 

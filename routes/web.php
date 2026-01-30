@@ -178,6 +178,9 @@ Route::middleware(['auth', 'role:admin-bidang'])->group(function () {
         // Isi Form
         Route::get('/forms/{id}/fill', AdminBidangUserFormFill::class)
             ->name('muslimun-fill.show');
+
+        Route::get('/data', \App\Livewire\AdminBidang\MuslimunData::class)
+            ->name('admin-bidang.muslimun.data');
     });
 });
 

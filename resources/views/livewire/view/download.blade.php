@@ -67,7 +67,8 @@ class extends Component {
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Download Area</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Unduh berbagai dokumen resmi, formulir, panduan, dan materi pembelajaran untuk kebutuhan organisasi.
+                {{-- Unduh berbagai dokumen resmi, formulir, panduan, dan materi pembelajaran untuk kebutuhan organisasi --}}
+                Unduh berbagai dokumen, formulir, panduan, dan lain lain materi pembelajaran untuk kebutuhan pembinaan generus
             </p>
         </div>
     </div>
