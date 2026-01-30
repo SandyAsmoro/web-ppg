@@ -44,7 +44,6 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         $this->resetPage();
     }
 
-    // FUNGSI RESET FILTER (PERBAIKAN)
     public function resetFilters()
     {
         $this->search = '';
@@ -88,8 +87,25 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
             ->when($this->groupFilter, function ($q) {
                 $q->where('location_id', $this->groupFilter);
             })
+            // --- LOGIKA FILTER JENJANG & KELAS CABERAWIT ---
             ->when($this->levelFilter, function ($q) {
-                $q->where('level', $this->levelFilter);
+                // 1. Filter Detail Caberawit (Caberawit:PAUD, Caberawit:A, dll)
+                if (str_contains($this->levelFilter, 'Caberawit:')) {
+                    $levelPart = explode(':', $this->levelFilter)[1];
+                    $q->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
+                }
+                // 2. Filter Caberawit Umum (Semua Caberawit)
+                elseif ($this->levelFilter === 'Caberawit') {
+                    $q->where('level', 'Caberawit');
+                }
+                // 3. Filter Pra-Nikah (Gabungan Pra-Nikah & Mahasiswa)
+                elseif ($this->levelFilter === 'Pra-Nikah') {
+                    $q->whereIn('level', ['Pra-Nikah', 'Mahasiswa']);
+                }
+                // 4. Filter Jenjang Lainnya (Termasuk Mahasiswa murni)
+                else {
+                    $q->where('level', $this->levelFilter);
+                }
             })
             ->orderBy('name', 'asc')
             ->paginate(12);
@@ -171,16 +187,28 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                         </select>
                     </div>
 
-                    {{-- Filter Jenjang --}}
+                    {{-- Filter Jenjang (UPDATED) --}}
                     <div class="w-full md:w-48">
                         <select wire:model.live="levelFilter"
                             class="w-full pl-3 pr-8 py-3 rounded-xl border border-zinc-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary text-sm">
                             <option value="">Semua Jenjang</option>
-                            <option value="Caberawit">Caberawit</option>
-                            <option value="Pra-Remaja">Pra-Remaja</option>
-                            <option value="Remaja">Remaja</option>
-                            <option value="Pra-Nikah">Pra-Nikah</option>
-                            <option value="Mahasiswa">Mahasiswa</option>
+
+                            {{-- Group Caberawit --}}
+                            <optgroup label="Caberawit">
+                                <option value="Caberawit">Semua Caberawit</option>
+                                <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                                <option value="Caberawit:A">Caberawit - Kelas A</option>
+                                <option value="Caberawit:B">Caberawit - Kelas B</option>
+                                <option value="Caberawit:C">Caberawit - Kelas C</option>
+                            </optgroup>
+
+                            {{-- Group Lainnya --}}
+                            <optgroup label="Lainnya">
+                                <option value="Pra-Remaja">Pra-Remaja</option>
+                                <option value="Remaja">Remaja</option>
+                                <option value="Pra-Nikah">Pra-Nikah</option>
+                                <option value="Mahasiswa">Mahasiswa</option>
+                            </optgroup>
                         </select>
                     </div>
                 </div>
@@ -200,6 +228,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                     'Pra-Remaja' => 'bg-orange-100 text-orange-700 border-orange-200',
                                     'Remaja' => 'bg-blue-100 text-blue-700 border-blue-200',
                                     'Pra-Nikah' => 'bg-purple-100 text-purple-700 border-purple-200',
+                                    'Mahasiswa' => 'bg-cyan-100 text-cyan-700 border-cyan-200',
                                     default => 'bg-zinc-100 text-zinc-700 border-zinc-200',
                                 };
                             @endphp
@@ -257,6 +286,9 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                 <span
                                     class="inline-block px-3 py-0.5 rounded-full text-xs font-semibold border {{ $levelColor }}">
                                     {{ $item->level }}
+                                    @if ($item->level === 'Caberawit' && $item->caberawit_level)
+                                        ({{ $item->caberawit_level }})
+                                    @endif
                                 </span>
                             </div>
 
