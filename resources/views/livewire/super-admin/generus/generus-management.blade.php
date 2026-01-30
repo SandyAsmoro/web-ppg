@@ -90,7 +90,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public function export()
     {
         $timestamp = date('Y-m-d_H-i');
-        return Excel::download(new GenerusExport($this->search, $this->filterLevel, $this->filterVillage, $this->filterLocation), "data_generus_{$timestamp}.xlsx");
+
+        return Excel::download(
+            new GenerusExport(
+                $this->search,
+                $this->filterLevel,
+                $this->filterVillage,
+                $this->filterLocation,
+                Auth::user(), // <--- TAMBAHKAN INI (Parameter ke-5)
+            ),
+            "data_generus_{$timestamp}.xlsx",
+        );
     }
 
     public function create()
@@ -356,7 +366,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             {{-- Tombol Export --}}
             {{-- flex-1: Memenuhi setengah lebar layar di HP --}}
             {{-- md:flex-none: Ukuran otomatis sesuai konten di Laptop --}}
-            <flux:button wire:click="export" variant="outline" icon="arrow-down-tray" class="flex-1 md:flex-none justify-center">
+            <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
+                class="flex-1 md:flex-none justify-center">
                 Export
             </flux:button>
 

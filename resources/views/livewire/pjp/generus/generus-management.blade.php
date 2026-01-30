@@ -77,15 +77,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     {
         $timestamp = date('Y-m-d_H-i');
 
-        // Kirim parameter filter PJP ke Export Class
-        // $filterVillage dikosongkan (null) karena PJP sudah discoping by User
         return Excel::download(
             new GenerusExport(
                 $this->search,
                 $this->filterLevel,
-                null, // Village Filter (Unused for PJP UI)
-                $this->filterLocation,
-                Auth::user(), // Pass User for Scoping
+                null, // Parameter 3: Village (PJP tidak pakai filter desa manual, set null)
+                $this->filterLocation, // Parameter 4: Location ID
+                Auth::user(), // Parameter 5: User (WAJIB DITAMBAHKAN)
             ),
             "data_generus_wilayah_{$timestamp}.xlsx",
         );
