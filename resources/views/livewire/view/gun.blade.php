@@ -329,35 +329,35 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Generus Unggulan (GU
         </div>
     </section>
 
-    {{-- Modal Foto dengan Fix Ukuran & Zoom --}}
+    {{-- Modal Foto Style Card (Square & Constrained) --}}
     <template x-teleport="body">
-        <div x-show="photoModalOpen" x-transition:enter="transition ease-out duration-300"
+        <div x-show="photoModalOpen"
+            x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
-            x-transition:leave-end="opacity-0" @keydown.escape.window="photoModalOpen = false"
-            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+            x-transition:leave-end="opacity-0"
+            @keydown.escape.window="photoModalOpen = false"
+            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
             style="display: none;">
 
-            <button @click="photoModalOpen = false"
-                class="absolute top-4 right-4 z-50 p-2 bg-black/50 rounded-full text-white hover:text-zinc-300 transition-colors">
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
-                    stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
+            <div @click.outside="photoModalOpen = false"
+                 class="relative w-full min-w-[20rem] max-w-xl aspect-square bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-zinc-200 dark:border-zinc-700">
 
-            <div x-data="{ zoomed: false }" class="relative flex items-center justify-center w-full h-full"
-                @click.outside="photoModalOpen = false">
+                <button @click="photoModalOpen = false"
+                    class="absolute top-4 right-4 z-50 p-2 bg-white/80 dark:bg-zinc-800/80 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-full text-zinc-500 dark:text-zinc-400 transition-colors backdrop-blur-sm shadow-sm border border-zinc-200 dark:border-zinc-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
 
-                <img :src="photoModalSrc"
-                    :class="zoomed ? 'scale-150 cursor-zoom-out' : 'max-h-[85vh] max-w-[90vw] cursor-zoom-in'"
-                    @click="zoomed = !zoomed"
-                    class="object-contain transition-transform duration-300 rounded-lg shadow-2xl select-none"
-                    alt="Foto Generus Besar">
-
-                <div x-show="!zoomed" x-transition.opacity
-                    class="absolute bottom-4 px-4 py-2 bg-black/60 text-white text-sm rounded-full pointer-events-none backdrop-blur-md">
-                    Klik gambar untuk memperbesar
+                <div x-data="{ zoomed: false }"
+                     class="w-full h-full flex items-center justify-center bg-zinc-50 dark:bg-black/50 p-6 overflow-hidden">
+                    <img :src="photoModalSrc"
+                        :class="zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'"
+                        @click="zoomed = !zoomed"
+                        class="max-w-full max-h-full object-contain transition-transform duration-300 rounded shadow-sm select-none"
+                        alt="Foto Generus Besar">
                 </div>
             </div>
         </div>
