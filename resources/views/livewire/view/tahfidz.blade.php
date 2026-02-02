@@ -329,7 +329,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Generus Tahfidz - PP
         </div>
     </section>
 
-    {{-- Modal Foto Style Card (Square & Constrained) --}}
+    {{-- Modal Foto Zoom (Fixed Z-Index & Overlay) --}}
     <template x-teleport="body">
         <div x-show="photoModalOpen"
             x-transition:enter="transition ease-out duration-300"
@@ -337,12 +337,15 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Generus Tahfidz - PP
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0"
             @keydown.escape.window="photoModalOpen = false"
-            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+            {{-- PERBAIKAN: z-[9999] agar di atas Navbar (z-50), bg-black/90 untuk overlay gelap pekat --}}
+            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
             style="display: none;">
 
+            {{-- Card Container --}}
             <div @click.outside="photoModalOpen = false"
                  class="relative w-full min-w-[20rem] max-w-xl aspect-square bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-zinc-200 dark:border-zinc-700">
 
+                {{-- Tombol Close --}}
                 <button @click="photoModalOpen = false"
                     class="absolute top-4 right-4 z-50 p-2 bg-white/80 dark:bg-zinc-800/80 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-full text-zinc-500 dark:text-zinc-400 transition-colors backdrop-blur-sm shadow-sm border border-zinc-200 dark:border-zinc-600">
                     <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="none" viewBox="0 0 24 24"
@@ -351,8 +354,10 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Generus Tahfidz - PP
                     </svg>
                 </button>
 
+                {{-- Image Container --}}
                 <div x-data="{ zoomed: false }"
                      class="w-full h-full flex items-center justify-center bg-zinc-50 dark:bg-black/50 p-6 overflow-hidden">
+
                     <img :src="photoModalSrc"
                         :class="zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'"
                         @click="zoomed = !zoomed"
