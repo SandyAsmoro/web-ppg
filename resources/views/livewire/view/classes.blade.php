@@ -58,13 +58,18 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
     #[Computed]
     public function villages()
     {
-        return Location::select('village')->distinct()->orderBy('village')->pluck('village');
+        return Location::select('village')
+            ->distinct()
+            ->where('village', '!=', 'Pondok Pesantren') // Hilangkan Pondok Pesantren dari filter Desa
+            ->orderBy('village')
+            ->pluck('village');
     }
 
     #[Computed]
     public function groups()
     {
         return Location::query()
+            ->where('village', '!=', 'Pondok Pesantren') // Hilangkan kelompok milik Pondok Pesantren
             ->when($this->villageFilter, function ($q) {
                 $q->where('village', $this->villageFilter);
             })
@@ -112,7 +117,8 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
     }
 }; ?>
 
-<div>
+{{-- 1. Tambahkan x-data state di wrapper utama --}}
+<div x-data="{ photoModalOpen: false, photoModalSrc: '' }">
     <style>
         .no-scrollbar::-webkit-scrollbar {
             display: none;
@@ -121,6 +127,15 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         .no-scrollbar {
             -ms-overflow-style: none;
             scrollbar-width: none;
+        }
+
+        /* Tambahan style untuk cursor zoom */
+        .cursor-zoom-in {
+            cursor: zoom-in;
+        }
+
+        .cursor-zoom-out {
+            cursor: zoom-out;
         }
     </style>
 
@@ -205,7 +220,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                             <optgroup label="Lainnya">
                                 <option value="Pra-Remaja">Pra-Remaja</option>
                                 <option value="Remaja">Remaja</option>
-                                <option value="Pra-Nikah">Pra-Nikah</option>
+                                <option value="Pra-Nikah">Pra-Nikah (Inc. Mhs)</option>
                                 <option value="Mahasiswa">Mahasiswa</option>
                             </optgroup>
                         </select>
@@ -217,8 +232,14 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
             @if ($this->generus_list->count() > 0)
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     @foreach ($this->generus_list as $item)
+                        {{-- CARD DESIGN (UPDATED: STRUCTURE STYLE) --}}
                         <div
-                            class="bg-white rounded-2xl border border-zinc-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 group overflow-hidden flex flex-col items-center text-center">
+                            class="bg-white rounded-2xl p-8 border border-zinc-200 shadow-sm hover:shadow-lg hover:border-primary/30 transition-all duration-300 group relative overflow-hidden flex flex-col items-center text-center">
+
+                            {{-- Dekorasi Lingkaran Background --}}
+                            <div
+                                class="absolute -right-8 -top-8 w-32 h-32 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none">
+                            </div>
 
                             {{-- LOGIKA WARNA JENJANG --}}
                             @php
@@ -232,58 +253,54 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                 };
                             @endphp
 
-                            {{-- Banner Header Gradient --}}
-                            <div
-                                class="w-full h-20 bg-gradient-to-r transition-colors duration-500
-        {{ $item->gender == 'Laki-laki'
-            ? 'from-blue-600 to-blue-400 group-hover:from-blue-700 group-hover:to-blue-500'
-            : 'from-pink-500 to-rose-400 group-hover:from-pink-600 group-hover:to-rose-500' }}">
-                            </div>
+                            {{-- Foto Besar (Centered & Larger) --}}
+                            <div class="relative mb-6 flex justify-center w-full z-10">
+                                <div class="relative">
+                                    {{-- Wrapper Foto --}}
+                                    {{-- 2. Tambahkan @click handler dan cursor-pointer pada wrapper foto --}}
+                                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 {{ $item->photo ? 'cursor-pointer hover:opacity-90' : '' }}"
+                                        @if ($item->photo) @click="photoModalSrc = '{{ Storage::url($item->photo) }}'; photoModalOpen = true" @endif>
+                                        @if ($item->photo)
+                                            <img src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}"
+                                                class="w-full h-full object-cover">
+                                        @else
+                                            <div
+                                                class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
+                                                <flux:icon.user class="size-12" />
+                                            </div>
+                                        @endif
+                                    </div>
 
-                            {{-- Foto Besar --}}
-                            <div class="-mt-10 mb-3 relative">
-                                <div
-                                    class="w-20 h-20 rounded-full bg-white border-4 border-white shadow-md overflow-hidden relative group-hover:scale-105 transition-transform duration-500">
-                                    @if ($item->photo)
-                                        <img src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}"
-                                            class="w-full h-full object-cover">
-                                    @else
-                                        <div
-                                            class="w-full h-full flex items-center justify-center bg-zinc-100 text-zinc-300">
-                                            <flux:icon.user class="size-8" />
-                                        </div>
-                                    @endif
-                                </div>
-
-                                {{-- Gender Badge --}}
-                                <div
-                                    class="absolute bottom-0 right-0 w-6 h-6 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white {{ $item->gender == 'Laki-laki' ? 'bg-blue-500' : 'bg-pink-500' }}">
-                                    @if ($item->gender == 'Laki-laki')
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
-                                            class="w-3.5 h-3.5" fill="currentColor">
-                                            <path
-                                                d="M384 96C384 78.3 398.3 64 416 64L544 64C561.7 64 576 78.3 576 96L576 224C576 241.7 561.7 256 544 256C526.3 256 512 241.7 512 224L512 173.3L417 268.3C436.5 296.7 448 331 448 368.1C448 465.3 369.2 544.1 272 544.1C174.8 544.1 96 465.2 96 368C96 270.8 174.8 192 272 192C309 192 343.4 203.4 371.8 223L466.8 128L416.1 128C398.4 128 384.1 113.7 384.1 96zM272 480C333.9 480 384 429.9 384 368C384 306.1 333.9 256 272 256C210.1 256 160 306.1 160 368C160 429.9 210.1 480 272 480z" />
-                                        </svg>
-                                    @else
-                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
-                                            class="w-3.5 h-3.5" fill="currentColor">
-                                            <path
-                                                d="M208 240C208 178.1 258.1 128 320 128C381.9 128 432 178.1 432 240C432 301.9 381.9 352 320 352C258.1 352 208 301.9 208 240zM351.9 413.1C433.9 398.1 496 326.3 496 240C496 142.8 417.2 64 320 64C222.8 64 144 142.8 144 240C144 326.3 206.1 398.1 288.1 413.1C288 414.1 288 415 288 416L288 480L256 480C238.3 480 224 494.3 224 512C224 529.7 238.3 544 256 544L288 544L288 576C288 593.7 302.3 608 320 608C337.7 608 352 593.7 352 576L352 544L384 544C401.7 544 416 529.7 416 512C416 494.3 401.7 480 384 480L352 480L352 416C352 415 352 414.1 351.9 413.1z" />
-                                        </svg>
-                                    @endif
+                                    {{-- Gender Badge --}}
+                                    <div class="absolute bottom-1 right-1 w-8 h-8 rounded-full border-2 border-white shadow-sm flex items-center justify-center text-white {{ $item->gender == 'Laki-laki' ? 'bg-blue-500' : 'bg-pink-500' }}"
+                                        title="{{ $item->gender }}">
+                                        @if ($item->gender == 'Laki-laki')
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
+                                                class="w-4 h-4" fill="currentColor">
+                                                <path
+                                                    d="M384 96C384 78.3 398.3 64 416 64L544 64C561.7 64 576 78.3 576 96L576 224C576 241.7 561.7 256 544 256C526.3 256 512 241.7 512 224L512 173.3L417 268.3C436.5 296.7 448 331 448 368.1C448 465.3 369.2 544.1 272 544.1C174.8 544.1 96 465.2 96 368C96 270.8 174.8 192 272 192C309 192 343.4 203.4 371.8 223L466.8 128L416.1 128C398.4 128 384.1 113.7 384.1 96zM272 480C333.9 480 384 429.9 384 368C384 306.1 333.9 256 272 256C210.1 256 160 306.1 160 368C160 429.9 210.1 480 272 480z" />
+                                            </svg>
+                                        @else
+                                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
+                                                class="w-4 h-4" fill="currentColor">
+                                                <path
+                                                    d="M208 240C208 178.1 258.1 128 320 128C381.9 128 432 178.1 432 240C432 301.9 381.9 352 320 352C258.1 352 208 301.9 208 240zM351.9 413.1C433.9 398.1 496 326.3 496 240C496 142.8 417.2 64 320 64C222.8 64 144 142.8 144 240C144 326.3 206.1 398.1 288.1 413.1C288 414.1 288 415 288 416L288 480L256 480C238.3 480 224 494.3 224 512C224 529.7 238.3 544 256 544L288 544L288 576C288 593.7 302.3 608 320 608C337.7 608 352 593.7 352 576L352 544L384 544C401.7 544 416 529.7 416 494.3 401.7 480 384 480L352 480L352 416C352 415 352 414.1 351.9 413.1z" />
+                                            </svg>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
 
-                            {{-- Nama & Jenjang (DENGAN WARNA DINAMIS) --}}
-                            <div class="px-4 pb-2 w-full">
-                                <h3
-                                    class="font-bold text-zinc-800 text-lg mb-1 truncate group-hover:text-blue-600 transition-colors">
+                            {{-- Nama & Jenjang --}}
+                            <div class="relative z-10 w-full mb-4">
+                                <h3 class="font-bold text-zinc-800 text-xl leading-tight mb-2 truncate group-hover:text-primary transition-colors"
+                                    title="{{ $item->name }}">
                                     {{ $item->name }}
                                 </h3>
 
-                                {{-- Badge Jenjang menggunakan variabel $levelColor --}}
+                                {{-- Badge Jenjang --}}
                                 <span
-                                    class="inline-block px-3 py-0.5 rounded-full text-xs font-semibold border {{ $levelColor }}">
+                                    class="inline-block px-3 py-1 rounded-md text-xs font-semibold border {{ $levelColor }}">
                                     {{ $item->level }}
                                     @if ($item->level === 'Caberawit' && $item->caberawit_level)
                                         ({{ $item->caberawit_level }})
@@ -291,22 +308,23 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                 </span>
                             </div>
 
-                            {{-- Info Lokasi --}}
+                            {{-- Info Lokasi (Footer Card) --}}
                             <div
-                                class="mt-auto w-full bg-zinc-50 border-t border-zinc-100 p-3 grid grid-cols-2 gap-2 text-sm">
-                                <div class="text-center border-r border-zinc-200">
+                                class="w-full mt-auto pt-4 border-t border-zinc-100 flex items-center justify-between text-sm text-zinc-500">
+                                <div class="flex flex-col items-center w-1/2 border-r border-zinc-100">
                                     <span
-                                        class="block text-[10px] text-zinc-400 uppercase font-bold tracking-wider">Desa</span>
+                                        class="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Desa</span>
                                     <span
-                                        class="text-zinc-700 font-medium truncate px-1 block">{{ $item->location->village ?? '-' }}</span>
+                                        class="font-medium truncate max-w-full px-2">{{ $item->location->village ?? '-' }}</span>
                                 </div>
-                                <div class="text-center">
+                                <div class="flex flex-col items-center w-1/2">
                                     <span
-                                        class="block text-[10px] text-zinc-400 uppercase font-bold tracking-wider">Kelompok</span>
+                                        class="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Kelompok</span>
                                     <span
-                                        class="text-zinc-700 font-medium truncate px-1 block">{{ $item->location->name ?? '-' }}</span>
+                                        class="font-medium truncate max-w-full px-2">{{ $item->location->name ?? '-' }}</span>
                                 </div>
                             </div>
+
                         </div>
                     @endforeach
                 </div>
@@ -330,7 +348,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                         Tidak ada generus yang sesuai dengan kriteria pencarian atau filter yang Anda pilih.
                     </p>
 
-                    {{-- TOMBOL RESET YANG SUDAH DIPERBAIKI --}}
+                    {{-- TOMBOL RESET --}}
                     <button wire:click="resetFilters"
                         class="mt-6 px-6 py-2 bg-white border border-zinc-200 text-zinc-600 rounded-lg hover:bg-zinc-50 hover:text-zinc-800 transition font-medium shadow-sm">
                         Reset Filter
@@ -340,4 +358,44 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
 
         </div>
     </section>
+
+    {{-- 3. Modal Foto dengan Fitur Zoom Sederhana --}}
+    <template x-teleport="body">
+        <div x-show="photoModalOpen" x-transition:enter="transition ease-out duration-300"
+            x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+            x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0" @keydown.escape.window="photoModalOpen = false"
+            class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm"
+            style="display: none;">
+
+            {{-- Tombol Close --}}
+            <button @click="photoModalOpen = false"
+                class="absolute top-4 right-4 z-50 text-white hover:text-zinc-300 transition-colors bg-black/50 rounded-full p-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            {{-- Wadah Gambar dengan fitur Zoom Toggle --}}
+            <div x-data="{ zoomed: false }"
+                class="relative w-full h-full flex items-center justify-center overflow-hidden"
+                @click.outside="photoModalOpen = false">
+
+                {{-- Gambar --}}
+                {{-- Klik pada gambar akan mengubah mode zoom --}}
+                <img :src="photoModalSrc"
+                    :class="zoomed ? 'max-w-none max-h-none cursor-zoom-out' :
+                        'max-w-full max-h-full object-contain cursor-zoom-in'"
+                    @click="zoomed = !zoomed" class="transition-all duration-300 select-none rounded-lg shadow-2xl"
+                    alt="Foto Generus Besar">
+
+                {{-- Petunjuk Zoom (Opsional, akan hilang saat di-zoom) --}}
+                <div x-show="!zoomed" x-transition.opacity
+                    class="absolute bottom-4 px-4 py-2 bg-black/60 text-white text-sm rounded-full pointer-events-none backdrop-blur-md">
+                    Klik gambar untuk memperbesar
+                </div>
+            </div>
+        </div>
+    </template>
 </div>
