@@ -153,7 +153,8 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         <div class="relative z-10 max-w-4xl mx-auto">
             <h1 class="text-4xl md:text-5xl font-bold mb-6">Daftar Generus</h1>
             <p class="text-zinc-200 text-lg leading-relaxed max-w-2xl mx-auto">
-                Database Generus Kediri Barat Jenjang Caberawit, Pra Remaja, Remaja, Usia Mandiri / Pra Nikah & Mahasiswa
+                Database Generus Kediri Barat Jenjang Caberawit, Pra Remaja, Remaja, Usia Mandiri / Pra Nikah &
+                Mahasiswa
             </p>
         </div>
     </div>
@@ -359,38 +360,41 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         </div>
     </section>
 
-    {{-- 3. Modal Foto dengan Fitur Zoom Sederhana --}}
+    {{-- 3. Modal Foto dengan Fix Ukuran & Zoom --}}
     <template x-teleport="body">
         <div x-show="photoModalOpen" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
             x-transition:leave-end="opacity-0" @keydown.escape.window="photoModalOpen = false"
-            class="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-black/90 backdrop-blur-sm"
+            class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
             style="display: none;">
 
             {{-- Tombol Close --}}
             <button @click="photoModalOpen = false"
-                class="absolute top-4 right-4 z-50 text-white hover:text-zinc-300 transition-colors bg-black/50 rounded-full p-2">
+                class="absolute top-4 right-4 z-50 p-2 bg-black/50 rounded-full text-white hover:text-zinc-300 transition-colors">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
                 </svg>
             </button>
 
-            {{-- Wadah Gambar dengan fitur Zoom Toggle --}}
-            <div x-data="{ zoomed: false }"
-                class="relative w-full h-full flex items-center justify-center overflow-hidden"
+            {{-- Wadah Gambar --}}
+            {{-- Hapus overflow-hidden agar saat di-zoom gambar tidak terpotong --}}
+            <div x-data="{ zoomed: false }" class="relative flex items-center justify-center w-full h-full"
                 @click.outside="photoModalOpen = false">
 
                 {{-- Gambar --}}
-                {{-- Klik pada gambar akan mengubah mode zoom --}}
+                {{-- PERBAIKAN:
+                     1. State Normal: max-h-[85vh] max-w-[90vw] -> Memastikan gambar selalu pas di layar.
+                     2. State Zoom: scale-150 -> Membesarkan gambar 1.5x dari titik tengah tanpa merusak layout.
+                --}}
                 <img :src="photoModalSrc"
-                    :class="zoomed ? 'max-w-none max-h-none cursor-zoom-out' :
-                        'max-w-full max-h-full object-contain cursor-zoom-in'"
-                    @click="zoomed = !zoomed" class="transition-all duration-300 select-none rounded-lg shadow-2xl"
+                    :class="zoomed ? 'scale-150 cursor-zoom-out' : 'max-h-[85vh] max-w-[90vw] cursor-zoom-in'"
+                    @click="zoomed = !zoomed"
+                    class="object-contain transition-transform duration-300 rounded-lg shadow-2xl select-none"
                     alt="Foto Generus Besar">
 
-                {{-- Petunjuk Zoom (Opsional, akan hilang saat di-zoom) --}}
+                {{-- Petunjuk Zoom --}}
                 <div x-show="!zoomed" x-transition.opacity
                     class="absolute bottom-4 px-4 py-2 bg-black/60 text-white text-sm rounded-full pointer-events-none backdrop-blur-md">
                     Klik gambar untuk memperbesar
