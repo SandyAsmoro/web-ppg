@@ -46,6 +46,7 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('/gun', 'view.gun')->name('gun');
     Volt::route('/tahfidz', 'view.tahfidz')->name('tahfidz');
     Volt::route('/teacher', 'view.teacher')->name('teacher');
+    Volt::route('/pjp', 'view.pjp')->name('pjp');
     Volt::route('/download', 'view.download')->name('download');
     Volt::route('/berita', 'view.index')->name('news.index');
     Volt::route('/berita/{slug}', 'view.show')->name('news.show');
@@ -122,6 +123,7 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
 
     // --- Generus Management ---
     Volt::route('generus', 'super-admin.generus.generus-management')->name('generus-management.index');
+    Volt::route('pjps', 'super-admin.generus.pjp-management')->name('pjp-management.index');
 
     // --- Muslimun Form Management ---
     Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');

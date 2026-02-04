@@ -144,7 +144,7 @@
 
             @php
                 $isMediaActive =
-                    request()->routeIs('classes') || request()->routeIs('gun') || request()->routeIs('tahfidz') || request()->routeIs('tahfidz') || request()->routeIs('teacher');
+                    request()->routeIs('classes') || request()->routeIs('gun') || request()->routeIs('tahfidz') || request()->routeIs('pjp') || request()->routeIs('teacher');
             @endphp
             <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
@@ -168,8 +168,8 @@
                         class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('tahfidz') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
                         Data Generus Tahfidz
                     </a>
-                    <a href="{{ route('gun') }}" wire:navigate @click="open = false"
-                        class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('gun') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
+                    <a href="{{ route('pjp') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('pjp') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
                         Data Penanggung Jawab Program
                     </a>
                     <a href="{{ route('teacher') }}" wire:navigate @click="open = false"

@@ -172,8 +172,7 @@
                             Data Generus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="users" :href="route('generus-management.index')"
-                            :current="request()->routeIs('generus-management.*')" wire:navigate>
+                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')" wire:navigate>
                             Data PJP
                         </flux:navlist.item>
 

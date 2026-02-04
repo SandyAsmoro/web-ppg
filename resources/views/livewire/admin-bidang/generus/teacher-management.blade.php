@@ -207,7 +207,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     {{-- Header --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <flux:heading size="lg">Data Tenaga Pendidik</flux:heading>
+            <flux:heading size="lg" class="lg:text-xl">Data Tenaga Pendidik</flux:heading>
             <flux:subheading>Kelola data pengajar, muballigh, dan muballighot.</flux:subheading>
         </div>
         <div class="flex gap-2">

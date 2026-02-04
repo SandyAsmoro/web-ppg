@@ -190,7 +190,7 @@ new #[Layout('components.layouts.landing')] #[Title('Data Tenaga Pendidik - PPG 
                             <div class="relative mb-6 flex justify-center w-full z-10">
                                 <div class="relative">
                                     {{-- Wrapper Foto --}}
-                                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 {{ $item->photo ? 'cursor-pointer hover:opacity-90' : '' }}"
+                                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 {{ $item->photo ? 'cursor-pointer' : '' }}"
                                         @if ($item->photo) @click="photoModalSrc = '{{ Storage::url($item->photo) }}'; photoModalOpen = true" @endif>
                                         @if ($item->photo)
                                             <img src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}"
