@@ -45,6 +45,7 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('/kelas', 'view.classes')->name('classes');
     Volt::route('/gun', 'view.gun')->name('gun');
     Volt::route('/tahfidz', 'view.tahfidz')->name('tahfidz');
+    Volt::route('/teacher', 'view.teacher')->name('teacher');
     Volt::route('/download', 'view.download')->name('download');
     Volt::route('/berita', 'view.index')->name('news.index');
     Volt::route('/berita/{slug}', 'view.show')->name('news.show');
@@ -86,6 +87,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->name('two-factor.show');
         });
 
+        Volt::route('teachers', 'admin-bidang.generus.teacher-management')
+        ->name('admin-bidang.teacher.index');
     });
 
 });

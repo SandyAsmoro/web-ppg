@@ -144,12 +144,12 @@
 
             @php
                 $isMediaActive =
-                    request()->routeIs('classes') || request()->routeIs('gun') || request()->routeIs('tahfidz');
+                    request()->routeIs('classes') || request()->routeIs('gun') || request()->routeIs('tahfidz') || request()->routeIs('tahfidz') || request()->routeIs('teacher');
             @endphp
             <div x-data="{ expanded: {{ $isMediaActive ? 'true' : 'false' }} }">
                 <button @click="expanded = !expanded"
                     class="flex items-center justify-between w-full px-4 py-3 rounded-lg text-base font-medium transition {{ $isMediaActive ? 'bg-primary text-white shadow-lg shadow-primary/30' : 'text-zinc-700 hover:text-primary hover:bg-zinc-100' }}">
-                    <span>Daftar Kelas</span>
+                    <span>Database</span>
                     <svg :class="expanded ? 'rotate-180' : ''" class="w-4 h-4 transition-transform duration-200"
                         xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -162,11 +162,19 @@
                     </a>
                     <a href="{{ route('gun') }}" wire:navigate @click="open = false"
                         class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('gun') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
-                        Generus Unggulan
+                        Data Generus Unggulan
                     </a>
                     <a href="{{ route('tahfidz') }}" wire:navigate @click="open = false"
                         class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('tahfidz') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
-                        Generus Tahfidz
+                        Data Generus Tahfidz
+                    </a>
+                    <a href="{{ route('gun') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('gun') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
+                        Data Penanggung Jawab Program
+                    </a>
+                    <a href="{{ route('teacher') }}" wire:navigate @click="open = false"
+                        class="block px-4 py-3 rounded-lg text-sm font-medium transition {{ request()->routeIs('teacher') ? 'text-primary bg-zinc-100 border border-zinc-200' : 'text-zinc-600 hover:text-primary hover:bg-zinc-100' }}">
+                        Data Tenaga Pendidik
                     </a>
                 </div>
 

@@ -166,10 +166,20 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
-                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                    <flux:navlist.group heading="Database Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" :href="route('generus-management.index')"
                             :current="request()->routeIs('generus-management.*')" wire:navigate>
                             Data Generus
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="users" :href="route('generus-management.index')"
+                            :current="request()->routeIs('generus-management.*')" wire:navigate>
+                            Data PJP
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
+                            :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
+                            Tenaga Pendidik
                         </flux:navlist.item>
                     </flux:navlist.group>
 
@@ -230,7 +240,7 @@
                         </flux:navlist.item>
                     </flux:navlist.group>
 
-                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                    <flux:navlist.group heading="Database Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" :href="route('pembina.generus.index')"
                             :current="request()->routeIs('pembina.generus.*')" wire:navigate>
                             Data Generus
@@ -298,11 +308,18 @@
                         </flux:navlist.item> --}}
                     </flux:navlist.group>
 
-                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                    <flux:navlist.group heading="Database Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" :href="route('admin-bidang.generus.index')"
                             :current="request()->routeIs('admin-bidang.generus.*')" wire:navigate>
                             Data Generus
                         </flux:navlist.item>
+
+                        @if (str_contains(auth()->user()->scope_bidang, 'Tenaga Pendidik'))
+                            <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
+                                :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
+                                Tenaga Pendidik
+                            </flux:navlist.item>
+                        @endif
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -324,7 +341,7 @@
 
                 {{-- 5. MENU KHUSUS PJP WILAYAH --}}
                 @role('pjp-wilayah')
-                    <flux:navlist.group heading="Generus Management" expandable class="mt-4">
+                    <flux:navlist.group heading="Database Management" expandable class="mt-4">
                         <flux:navlist.item icon="users" href="{{ route('pjp.generus.index') }}"
                             :current="request()->routeIs('pjp.generus.*')">
                             Data Generus
