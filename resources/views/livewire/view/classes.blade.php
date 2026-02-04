@@ -233,13 +233,19 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
             @if ($this->generus_list->count() > 0)
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                     @foreach ($this->generus_list as $item)
-                        {{-- CARD DESIGN (UPDATED: STRUCTURE STYLE) --}}
+                        {{-- CARD DESIGN --}}
                         <div
                             class="bg-white rounded-2xl p-8 border border-zinc-200 shadow-sm hover:shadow-lg hover:border-primary/30 transition-all duration-300 group relative overflow-hidden flex flex-col items-center text-center">
 
+                            {{-- [BARU] Banner Background (LinkedIn Style) --}}
+                            {{-- Membedakan warna berdasarkan Gender --}}
+                            <div
+                                class="absolute top-0 left-0 w-full h-24 {{ $item->gender == 'Laki-laki' ? 'bg-gradient-to-r from-blue-400 to-cyan-300' : 'bg-gradient-to-r from-pink-400 to-rose-300' }}">
+                            </div>
+
                             {{-- Dekorasi Lingkaran Background --}}
                             <div
-                                class="absolute -right-8 -top-8 w-32 h-32 bg-primary/5 rounded-full group-hover:bg-primary/10 transition-colors pointer-events-none">
+                                class="absolute -right-8 -top-8 w-32 h-32 bg-white/10 rounded-full transition-colors pointer-events-none">
                             </div>
 
                             {{-- LOGIKA WARNA JENJANG --}}
@@ -254,12 +260,11 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                 };
                             @endphp
 
-                            {{-- Foto Besar (Centered & Larger) --}}
+                            {{-- Foto Besar --}}
                             <div class="relative mb-6 flex justify-center w-full z-10">
                                 <div class="relative">
                                     {{-- Wrapper Foto --}}
-                                    {{-- 2. Tambahkan @click handler dan cursor-pointer pada wrapper foto --}}
-                                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 {{ $item->photo ? 'cursor-pointer hover:opacity-90' : '' }}"
+                                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-md overflow-hidden bg-zinc-100 flex items-center justify-center group-hover:scale-105 transition-transform duration-500 {{ $item->photo ? 'cursor-pointer' : '' }}"
                                         @if ($item->photo) @click="photoModalSrc = '{{ Storage::url($item->photo) }}'; photoModalOpen = true" @endif>
                                         @if ($item->photo)
                                             <img src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}"
@@ -285,7 +290,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"
                                                 class="w-4 h-4" fill="currentColor">
                                                 <path
-                                                    d="M208 240C208 178.1 258.1 128 320 128C381.9 128 432 178.1 432 240C432 301.9 381.9 352 320 352C258.1 352 208 301.9 208 240zM351.9 413.1C433.9 398.1 496 326.3 496 240C496 142.8 417.2 64 320 64C222.8 64 144 142.8 144 240C144 326.3 206.1 398.1 288.1 413.1C288 414.1 288 415 288 416L288 480L256 480C238.3 480 224 494.3 224 512C224 529.7 238.3 544 256 544L288 544L288 576C288 593.7 302.3 608 320 608C337.7 608 352 593.7 352 576L352 544L384 544C401.7 544 416 529.7 416 494.3 401.7 480 384 480L352 480L352 416C352 415 352 414.1 351.9 413.1z" />
+                                                    d="M208 240C208 178.1 258.1 128 320 128C381.9 128 432 178.1 432 240C432 301.9 381.9 352 320 352C258.1 352 208 301.9 208 240zM351.9 413.1C433.9 398.1 496 326.3 496 240C496 142.8 417.2 64 320 64C222.8 64 144 142.8 144 240C144 326.3 206.1 398.1 288.1 413.1C288 414.1 288 415 288 416L288 480L256 480C238.3 480 224 494.3 224 512C224 529.7 238.3 544 256 544L288 544L288 576C288 593.7 302.3 608 320 608C337.7 608 352 593.7 352 576L352 544L384 544C401.7 544 416 529.7 416 512C416 494.3 401.7 480 384 480L352 480L352 416C352 415 352 414.1 351.9 413.1z" />
                                             </svg>
                                         @endif
                                     </div>
@@ -311,7 +316,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
 
                             {{-- Info Lokasi (Footer Card) --}}
                             <div
-                                class="w-full mt-auto pt-4 border-t border-zinc-100 flex items-center justify-between text-sm text-zinc-500">
+                                class="w-full mt-auto pt-4 border-t border-zinc-100 flex items-center justify-between text-sm text-zinc-500 relative z-10">
                                 <div class="flex flex-col items-center w-1/2 border-r border-zinc-100">
                                     <span
                                         class="text-[10px] uppercase font-bold text-zinc-400 tracking-wider">Desa</span>
@@ -362,32 +367,30 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
 
     {{-- Modal Foto Zoom (Fixed Z-Index & Overlay) --}}
     <template x-teleport="body">
-        <div x-show="photoModalOpen"
-            x-transition:enter="transition ease-out duration-300"
+        <div x-show="photoModalOpen" x-transition:enter="transition ease-out duration-300"
             x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
             x-transition:leave="transition ease-in duration-200" x-transition:leave-start="opacity-100"
-            x-transition:leave-end="opacity-0"
-            @keydown.escape.window="photoModalOpen = false"
-            {{-- PERBAIKAN: z-[9999] agar di atas Navbar (z-50), bg-black/90 untuk overlay gelap pekat --}}
+            x-transition:leave-end="opacity-0" @keydown.escape.window="photoModalOpen = false" {{-- PERBAIKAN: z-[9999] agar di atas Navbar (z-50), bg-black/90 untuk overlay gelap pekat --}}
             class="fixed inset-0 z-[9999] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
             style="display: none;">
 
             {{-- Card Container --}}
             <div @click.outside="photoModalOpen = false"
-                 class="relative w-full min-w-[20rem] max-w-xl aspect-square bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-zinc-200 dark:border-zinc-700">
+                class="relative w-full min-w-[20rem] max-w-xl aspect-square bg-white dark:bg-zinc-900 rounded-2xl shadow-2xl overflow-hidden flex flex-col border border-zinc-200 dark:border-zinc-700">
 
                 {{-- Tombol Close --}}
                 <button @click="photoModalOpen = false"
                     class="absolute top-4 right-4 z-50 p-2 bg-white/80 dark:bg-zinc-800/80 hover:bg-zinc-100 dark:hover:bg-zinc-700 rounded-full text-zinc-500 dark:text-zinc-400 transition-colors backdrop-blur-sm shadow-sm border border-zinc-200 dark:border-zinc-600">
                     <svg xmlns="http://www.w3.org/2000/svg" class="size-5" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
                     </svg>
                 </button>
 
                 {{-- Image Container --}}
                 <div x-data="{ zoomed: false }"
-                     class="w-full h-full flex items-center justify-center bg-zinc-50 dark:bg-black/50 p-6 overflow-hidden">
+                    class="w-full h-full flex items-center justify-center bg-zinc-50 dark:bg-black/50 p-6 overflow-hidden">
 
                     <img :src="photoModalSrc"
                         :class="zoomed ? 'scale-[1.75] cursor-zoom-out' : 'scale-100 cursor-zoom-in'"
