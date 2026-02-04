@@ -180,6 +180,11 @@
                             :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
                             Tenaga Pendidik
                         </flux:navlist.item>
+
+                        <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
+                            :current="request()->routeIs('admin-bidang.aghnia.*')" wire:navigate>
+                            Data Aghnia Muda
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -313,12 +318,19 @@
                             Data Generus
                         </flux:navlist.item>
 
-                        @if (str_contains(auth()->user()->scope_bidang, 'Tenaga Pendidik'))
+                        {{-- @if (str_contains(auth()->user()->scope_bidang, 'Tenaga Pendidik')) --}}
                             <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
                                 :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
                                 Tenaga Pendidik
                             </flux:navlist.item>
-                        @endif
+                        {{-- @endif --}}
+
+                        {{-- @if (str_contains(auth()->user()->scope_bidang, 'Penggalang Dana')) --}}
+                            <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
+                                :current="request()->routeIs('admin-bidang.aghnia.*')" wire:navigate>
+                                Aghnia Muda
+                            </flux:navlist.item>
+                        {{-- @endif --}}
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">

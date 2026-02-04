@@ -88,8 +88,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 ->name('two-factor.show');
         });
 
-        Volt::route('teachers', 'admin-bidang.generus.teacher-management')
-        ->name('admin-bidang.teacher.index');
+        Volt::route('teachers', 'admin-bidang.generus.teacher-management')->name('admin-bidang.teacher.index');
+
+        Volt::route('aghnia-muda', 'admin-bidang.generus.aghnia-management')->name('admin-bidang.aghnia.index');
     });
 
 });

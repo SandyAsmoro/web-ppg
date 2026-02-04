@@ -53,8 +53,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
         abort(403, 'Akses Ditolak.');
     }
 
-    public function updatedSearch() { $this->resetPage(); }
-    public function updatedVillageFilter() {
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+    public function updatedVillageFilter()
+    {
         $this->groupFilter = '';
         $this->resetPage();
     }
@@ -199,7 +203,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
 
     public function export()
     {
-        return Excel::download(new TeacherExport, 'data_tenaga_pendidik_' . date('Y-m-d_His') . '.xlsx');
+        return Excel::download(new TeacherExport(), 'data_tenaga_pendidik_' . date('Y-m-d_His') . '.xlsx');
     }
 }; ?>
 
@@ -224,11 +228,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     </div>
 
     {{-- Filter --}}
-    <div class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..." class="w-full md:w-80" />
+    <div
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..."
+            class="w-full md:w-80" />
 
         <div class="w-full md:w-48">
-            <select wire:model.live="villageFilter" class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+            <select wire:model.live="villageFilter"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Desa</option>
                 @foreach ($this->villages as $v)
                     <option value="{{ $v }}">{{ $v }}</option>
@@ -237,7 +244,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
         </div>
 
         <div class="w-full md:w-48">
-            <select wire:model.live="groupFilter" class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+            <select wire:model.live="groupFilter"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Kelompok</option>
                 @foreach ($this->groups as $g)
                     <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
@@ -252,19 +260,32 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama Lengkap</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Kontak</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lokasi</th>
-                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi</th>
+                        {{-- KOLOM NO --}}
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-10">
+                            No</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
+                            Lengkap</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Kontak</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
+                            Lokasi</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-zinc-500 uppercase tracking-wider">Aksi
+                        </th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->teachers as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            {{-- ISI NOMOR --}}
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
+                                {{ $this->teachers->firstItem() + $loop->index }}
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="flex items-center gap-3">
-                                    <div class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
+                                    <div
+                                        class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
                                         @if ($item->photo)
                                             <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
                                         @else
@@ -274,30 +295,34 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
                                         @endif
                                     </div>
                                     <div>
-                                        <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $item->name }}</div>
+                                        <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $item->name }}
+                                        </div>
                                         <div class="text-xs text-zinc-500">
-                                            {{ $item->birth_place ?? '-' }}, {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
+                                            {{ $item->birth_place ?? '-' }},
+                                            {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
                                         </div>
                                     </div>
                                 </div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @php
-                                    $statusColor = match($item->status) {
+                                    $statusColor = match ($item->status) {
                                         'MT' => 'blue',
                                         'MS' => 'green',
                                         'Guru Bantu' => 'amber',
-                                        default => 'zinc'
+                                        default => 'zinc',
                                     };
                                 @endphp
-                                <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
-                                @if($item->status === 'MT' && $item->origin_group)
+                                <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}
+                                </flux:badge>
+                                @if ($item->status === 'MT' && $item->origin_group)
                                     <div class="text-[10px] text-zinc-500 mt-1">Asal: {{ $item->origin_group }}</div>
                                 @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                @if($item->whatsapp)
-                                    <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 font-medium">
+                                @if ($item->whatsapp)
+                                    <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank"
+                                        class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 font-medium">
                                         <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
                                     </a>
                                 @else
@@ -310,15 +335,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
-                                    {{-- Action Buttons Style Generus Management --}}
-                                    <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square" variant="ghost" class="text-zinc-500 hover:text-blue-600" />
-                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash" variant="ghost" class="text-zinc-500 hover:text-red-600" />
+                                    <flux:button wire:click="edit({{ $item->id }})" size="sm"
+                                        icon="pencil-square" variant="ghost"
+                                        class="text-zinc-500 hover:text-blue-600" />
+                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-zinc-500 hover:text-red-600" />
                                 </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            {{-- Update colspan menjadi 6 --}}
+                            <td colspan="6" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center gap-2 text-zinc-500">
                                     <flux:icon.users class="size-8 text-zinc-300" />
                                     <p>Belum ada data tenaga pendidik.</p>
@@ -334,7 +362,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     {{-- Mobile Cards (Generus Style) --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->teachers as $item)
-            <div class="relative flex flex-col p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+            <div
+                class="relative flex flex-col p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
                 {{-- Header Card --}}
                 <div class="flex justify-between items-start mb-4">
@@ -349,7 +378,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
                             @endif
                         </div>
                         <div>
-                            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">{{ $item->name }}</h3>
+                            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">{{ $item->name }}
+                            </h3>
                             <div class="text-xs text-zinc-500">
                                 {{ $item->location->name ?? '-' }}
                             </div>
@@ -358,33 +388,35 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
 
                     {{-- Badge Status --}}
                     @php
-                        $statusColor = match($item->status) {
+                        $statusColor = match ($item->status) {
                             'MT' => 'blue',
                             'MS' => 'green',
                             'Guru Bantu' => 'amber',
-                            default => 'zinc'
+                            default => 'zinc',
                         };
                     @endphp
                     <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
                 </div>
 
                 {{-- Body Info --}}
-                <div class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
+                <div
+                    class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
                     <div class="flex justify-between">
                         <span class="text-xs text-zinc-400">Desa</span>
                         <span class="font-medium">{{ $item->location->village ?? '-' }}</span>
                     </div>
                     <div class="flex justify-between">
                         <span class="text-xs text-zinc-400">Whatsapp</span>
-                        @if($item->whatsapp)
-                            <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
+                        @if ($item->whatsapp)
+                            <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank"
+                                class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
                                 <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
                             </a>
                         @else
                             <span>-</span>
                         @endif
                     </div>
-                    @if($item->status === 'MT')
+                    @if ($item->status === 'MT')
                         <div class="flex justify-between">
                             <span class="text-xs text-zinc-400">Asal</span>
                             <span class="font-medium">{{ $item->origin_group ?? '-' }}</span>
@@ -394,10 +426,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
 
                 {{-- Action Buttons --}}
                 <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                    <button wire:click="edit({{ $item->id }})"
+                        class="flex-1 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
                         <flux:icon.pencil-square class="size-4" /> Edit
                     </button>
-                    <button wire:click="confirmDelete({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                    <button wire:click="confirmDelete({{ $item->id }})"
+                        class="flex-1 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
                         <flux:icon.trash class="size-4" /> Hapus
                     </button>
                 </div>
@@ -411,7 +445,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
         <form wire:submit="save" class="space-y-4">
             <div>
-                <h2 class="text-lg font-bold text-zinc-900 dark:text-white">{{ $editId ? 'Edit Data' : 'Tambah Tenaga Pendidik' }}</h2>
+                <h2 class="text-lg font-bold text-zinc-900 dark:text-white">
+                    {{ $editId ? 'Edit Data' : 'Tambah Tenaga Pendidik' }}</h2>
             </div>
 
             {{-- Foto --}}
@@ -429,8 +464,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
                 </div>
                 <div class="flex-1">
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Foto Profil</label>
-                    <input type="file" wire:model="photo" class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer" />
-                    @error('photo') <span class="text-red-500 text-xs">{{ $message }}</span> @enderror
+                    <input type="file" wire:model="photo"
+                        class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer" />
+                    @error('photo')
+                        <span class="text-red-500 text-xs">{{ $message }}</span>
+                    @enderror
                 </div>
             </div>
 
@@ -439,7 +477,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Status</label>
-                    <select wire:model.live="status" class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                    <select wire:model.live="status"
+                        class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                         <option value="Guru Bantu">Guru Bantu</option>
                         <option value="MS">MS (Muballigh Setempat)</option>
                         <option value="MT">MT (Muballigh Tugas)</option>
@@ -460,13 +499,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
 
             <div>
                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelompok / Desa</label>
-                <select wire:model="location_id" class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                <select wire:model="location_id"
+                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                     <option value="">Pilih Kelompok</option>
                     @foreach ($this->groups as $g)
                         <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
                     @endforeach
                 </select>
-                @error('location_id') <span class="text-red-500 text-xs">Wajib dipilih</span> @enderror
+                @error('location_id')
+                    <span class="text-red-500 text-xs">Wajib dipilih</span>
+                @enderror
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
@@ -490,7 +532,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                <flux:button wire:click="destroy" variant="filled"
+                    class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
             </div>
         </div>
     </flux:modal>

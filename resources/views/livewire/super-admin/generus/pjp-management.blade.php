@@ -41,10 +41,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     public function mount()
     {
         $user = Auth::user();
-        // Cek Hak Akses (Sesuaikan dengan kebutuhan, misal sama dengan Tenaga Pendidik)
         if ($user->hasRole('super-admin')) { return; }
-
-        // Jika ingin PJP punya scope sendiri, bisa diganti logic di atas.
+        if ($user->hasRole('admin-bidang') && str_contains($user->scope_bidang, 'Tenaga Pendidik')) { return; }
         abort(403, 'Akses Ditolak.');
     }
 
@@ -72,19 +70,27 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     #[Computed]
     public function pjps()
     {
-        return Pjp::with('location')
+        // PJP Desa diatas, Sisanya urut berdasarkan Nama Desa, lalu Nama Kelompok
+        return Pjp::query()
+            ->select('pjps.*') // Pilih kolom pjps agar id tidak tertimpa join
+            ->join('locations', 'pjps.location_id', '=', 'locations.id')
+            ->with('location')
             ->when($this->search, function ($q) {
-                $q->where('name', 'like', '%' . $this->search . '%');
+                $q->where('pjps.name', 'like', '%' . $this->search . '%');
             })
             ->when($this->villageFilter, function ($q) {
-                $q->whereHas('location', function ($sub) {
-                    $sub->where('village', $this->villageFilter);
-                });
+                $q->where('locations.village', $this->villageFilter);
             })
             ->when($this->groupFilter, function ($q) {
-                $q->where('location_id', $this->groupFilter);
+                $q->where('pjps.location_id', $this->groupFilter);
             })
-            ->orderBy('name', 'asc')
+            // --- LOGIKA SORTING CUSTOM ---
+            // 1. Prioritaskan PJP Desa (Status 'PJP Desa' = 1, Lainnya = 2)
+            ->orderByRaw("CASE WHEN pjps.status = 'PJP Desa' THEN 1 ELSE 2 END")
+            // 2. Jika bukan PJP Desa, urutkan berdasarkan Nama Desa
+            ->orderBy('locations.village', 'asc')
+            // 3. Terakhir urutkan berdasarkan Nama Kelompok
+            ->orderBy('locations.name', 'asc')
             ->paginate(10);
     }
 
@@ -128,7 +134,6 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
         $this->validate($rules);
 
-        // Format Whatsapp (0 -> 62)
         $formattedWhatsapp = $this->whatsapp;
         if ($formattedWhatsapp) {
             $formattedWhatsapp = preg_replace('/[^0-9]/', '', $formattedWhatsapp);
@@ -192,19 +197,12 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {{-- Header --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Data Penanggung Jawab Program</flux:heading>
+            <flux:heading size="lg">Data PJP</flux:heading>
             <flux:subheading>Kelola data Penanggung Jawab Program (Desa & Kelompok).</flux:subheading>
         </div>
         <div class="flex gap-2">
-            <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
-                class="flex-1 md:flex-none justify-center">
-                Export
-            </flux:button>
-
-            {{-- Tombol Tambah --}}
-            <flux:button wire:click="create" variant="primary" icon="plus" class="flex-1 md:flex-none justify-center">
-                Tambah Data
-            </flux:button>
+            <flux:button wire:click="export" variant="ghost" icon="arrow-down-tray">Export Excel</flux:button>
+            <flux:button wire:click="create" variant="primary" icon="plus">Tambah Data</flux:button>
         </div>
     </div>
 
@@ -231,12 +229,27 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
         </div>
     </div>
 
+    @php
+        // LOGIC PENGELOMPOKKAN DATA UTAMA
+        // Menggunakan getCollection() karena pagination object
+        $groupedPjps = $this->pjps->getCollection()->groupBy(function($item) {
+            // Jika Status PJP Desa, masukkan ke grup khusus "PJP Tingkat Desa"
+            if ($item->status === 'PJP Desa') {
+                return 'PJP Tingkat Desa';
+            }
+            // Jika PJP Kelompok, kelompokkan berdasarkan Nama Desa
+            return 'Desa ' . ($item->location->village ?? 'Lainnya');
+        });
+    @endphp
+
     {{-- Table (Desktop) --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
+                        {{-- KOLOM NO --}}
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-10">No</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama Lengkap</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Kontak</th>
@@ -245,60 +258,79 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
-                    @forelse ($this->pjps as $item)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-3">
-                                    <div class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
-                                        @if ($item->photo)
-                                            <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
-                                        @else
-                                            <div class="flex items-center justify-center size-full text-zinc-300">
-                                                <flux:icon.user class="size-5" />
-                                            </div>
-                                        @endif
-                                    </div>
-                                    <div>
-                                        <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $item->name }}</div>
-                                        <div class="text-xs text-zinc-500">
-                                            {{ $item->birth_place ?? '-' }}, {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                @php
-                                    $statusColor = match($item->status) {
-                                        'PJP Desa' => 'purple',
-                                        'PJP Kelompok' => 'cyan',
-                                        default => 'zinc'
-                                    };
-                                @endphp
-                                <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                @if($item->whatsapp)
-                                    <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 font-medium">
-                                        <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
-                                    </a>
-                                @else
-                                    <span class="text-zinc-400 text-xs italic">Tidak ada</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-600 dark:text-zinc-400">
-                                <div class="font-medium">{{ $item->location->name ?? '-' }}</div>
-                                <div class="text-xs text-zinc-500">{{ $item->location->village ?? '-' }}</div>
-                            </td>
-                            <td class="px-6 py-4 text-right whitespace-nowrap">
-                                <div class="flex justify-end gap-2">
-                                    <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square" variant="ghost" class="text-zinc-500 hover:text-blue-600" />
-                                    <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash" variant="ghost" class="text-zinc-500 hover:text-red-600" />
-                                </div>
+                    {{-- Inisialisasi Nomor urut sesuai halaman --}}
+                    @php $nomor = $this->pjps->firstItem() ?? 1; @endphp
+
+                    @forelse ($groupedPjps as $groupKey => $items)
+
+                        {{-- PEMBATAS GROUP (SEPARATOR) --}}
+                        {{-- Update colspan menjadi 6 karena ada kolom No --}}
+                        <tr class="bg-zinc-50/80 dark:bg-zinc-800/80 border-y border-zinc-200 dark:border-zinc-700">
+                            <td colspan="6" class="px-6 py-2 text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                                {{ $groupKey }}
                             </td>
                         </tr>
+
+                        @foreach ($items as $item)
+                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                {{-- ISI NOMOR --}}
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
+                                    {{ $nomor++ }}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center gap-3">
+                                        <div class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
+                                            @if ($item->photo)
+                                                <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
+                                            @else
+                                                <div class="flex items-center justify-center size-full text-zinc-300">
+                                                    <flux:icon.user class="size-5" />
+                                                </div>
+                                            @endif
+                                        </div>
+                                        <div>
+                                            <div class="font-medium text-zinc-900 dark:text-zinc-100">{{ $item->name }}</div>
+                                            <div class="text-xs text-zinc-500">
+                                                {{ $item->birth_place ?? '-' }}, {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    @php
+                                        $statusColor = match($item->status) {
+                                            'PJP Desa' => 'purple',
+                                            'PJP Kelompok' => 'cyan',
+                                            default => 'zinc'
+                                        };
+                                    @endphp
+                                    <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                    @if($item->whatsapp)
+                                        <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 font-medium">
+                                            <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
+                                        </a>
+                                    @else
+                                        <span class="text-zinc-400 text-xs italic">Tidak ada</span>
+                                    @endif
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-600 dark:text-zinc-400">
+                                    <div class="font-medium">{{ $item->location->name ?? '-' }}</div>
+                                    <div class="text-xs text-zinc-500">{{ $item->location->village ?? '-' }}</div>
+                                </td>
+                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                    <div class="flex justify-end gap-2">
+                                        <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square" variant="ghost" class="text-zinc-500 hover:text-blue-600" />
+                                        <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash" variant="ghost" class="text-zinc-500 hover:text-red-600" />
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-12 text-center">
+                            {{-- Update colspan menjadi 6 --}}
+                            <td colspan="6" class="px-6 py-12 text-center">
                                 <div class="flex flex-col items-center justify-center gap-2 text-zinc-500">
                                     <flux:icon.users class="size-8 text-zinc-300" />
                                     <p>Belum ada data PJP.</p>
@@ -313,68 +345,78 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     {{-- Mobile Cards --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
-        @foreach ($this->pjps as $item)
-            <div class="relative flex flex-col p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        @foreach ($groupedPjps as $groupKey => $items)
 
-                {{-- Header Card --}}
-                <div class="flex justify-between items-start mb-4">
-                    <div class="flex items-center gap-3">
-                        <div class="size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0">
-                            @if ($item->photo)
-                                <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
-                            @else
-                                <div class="flex items-center justify-center size-full text-zinc-300">
-                                    <flux:icon.user class="size-6" />
+            {{-- Header Group Mobile --}}
+            <div class="px-2 pt-2 pb-1">
+                <span class="text-xs font-bold text-zinc-500 uppercase tracking-wider bg-zinc-100 dark:bg-zinc-800 px-3 py-1 rounded-full">
+                    {{ $groupKey }}
+                </span>
+            </div>
+
+            @foreach ($items as $item)
+                <div class="relative flex flex-col p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+
+                    {{-- Header Card --}}
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0">
+                                @if ($item->photo)
+                                    <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
+                                @else
+                                    <div class="flex items-center justify-center size-full text-zinc-300">
+                                        <flux:icon.user class="size-6" />
+                                    </div>
+                                @endif
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">{{ $item->name }}</h3>
+                                <div class="text-xs text-zinc-500">
+                                    {{ $item->location->name ?? '-' }}
                                 </div>
-                            @endif
-                        </div>
-                        <div>
-                            <h3 class="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">{{ $item->name }}</h3>
-                            <div class="text-xs text-zinc-500">
-                                {{ $item->location->name ?? '-' }}
                             </div>
                         </div>
+
+                        {{-- Badge Status --}}
+                        @php
+                            $statusColor = match($item->status) {
+                                'PJP Desa' => 'purple',
+                                'PJP Kelompok' => 'cyan',
+                                default => 'zinc'
+                            };
+                        @endphp
+                        <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
                     </div>
 
-                    {{-- Badge Status --}}
-                    @php
-                        $statusColor = match($item->status) {
-                            'PJP Desa' => 'purple',
-                            'PJP Kelompok' => 'cyan',
-                            default => 'zinc'
-                        };
-                    @endphp
-                    <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}</flux:badge>
-                </div>
-
-                {{-- Body Info --}}
-                <div class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
-                    <div class="flex justify-between">
-                        <span class="text-xs text-zinc-400">Desa</span>
-                        <span class="font-medium">{{ $item->location->village ?? '-' }}</span>
+                    {{-- Body Info --}}
+                    <div class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
+                        <div class="flex justify-between">
+                            <span class="text-xs text-zinc-400">Desa</span>
+                            <span class="font-medium">{{ $item->location->village ?? '-' }}</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-xs text-zinc-400">Whatsapp</span>
+                            @if($item->whatsapp)
+                                <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
+                                    <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
+                                </a>
+                            @else
+                                <span>-</span>
+                            @endif
+                        </div>
                     </div>
-                    <div class="flex justify-between">
-                        <span class="text-xs text-zinc-400">Whatsapp</span>
-                        @if($item->whatsapp)
-                            <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank" class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
-                                <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
-                            </a>
-                        @else
-                            <span>-</span>
-                        @endif
+
+                    {{-- Action Buttons --}}
+                    <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        <button wire:click="edit({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                            <flux:icon.pencil-square class="size-4" /> Edit
+                        </button>
+                        <button wire:click="confirmDelete({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                            <flux:icon.trash class="size-4" /> Hapus
+                        </button>
                     </div>
                 </div>
-
-                {{-- Action Buttons --}}
-                <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                    <button wire:click="edit({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
-                        <flux:icon.pencil-square class="size-4" /> Edit
-                    </button>
-                    <button wire:click="confirmDelete({{ $item->id }})" class="flex-1 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
-                        <flux:icon.trash class="size-4" /> Hapus
-                    </button>
-                </div>
-            </div>
+            @endforeach
         @endforeach
     </div>
 
