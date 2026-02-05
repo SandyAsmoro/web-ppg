@@ -26,6 +26,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     public $whatsapp = '';
     public $location_id = '';
     public $status = 'PJP Kelompok';
+    public $selectedVillageForm = '';
 
     // UI State
     public $editId = null;
@@ -90,6 +91,73 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     }
 
     #[Computed]
+    public function formGroups()
+    {
+        return Location::query()
+            ->where('village', '!=', 'Pondok Pesantren')
+            // Filter berdasarkan desa yang dipilih di FORM, bukan filter tabel
+            ->when($this->selectedVillageForm, function ($q) {
+                $q->where('village', $this->selectedVillageForm);
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    // Lifecycle hook: Berjalan saat variabel $status berubah
+    public function updatedStatus($value)
+    {
+        $user = Auth::user();
+
+        if ($value === 'PJP Desa') {
+            // Coba cari ID lokasi berdasarkan nama desa (scope_bidang)
+            // Agar yang tersimpan adalah ID-nya, bukan String namanya
+            $desaLocation = Location::where('name', $user->scope_bidang)->first();
+
+            if ($desaLocation) {
+                $this->location_id = $desaLocation->id;
+            } else {
+                // Fallback jika data desa tidak ada di tabel locations
+                $this->location_id = '';
+            }
+
+        } elseif ($value === 'PJP Kelompok') {
+            $this->location_id = '';
+        }
+    }
+
+    #[Computed]
+    public function locations()
+    {
+        $user = Auth::user();
+
+        // Base Query
+        $query = Location::query();
+
+        // Skenario 1: Jika Status PJP Desa
+        // Kita cari lokasi yang namanya persis dengan scope_bidang user
+        // (Asumsi: Ada row di tabel locations yang namanya adalah nama Desa tersebut)
+        if ($this->status === 'PJP Desa') {
+            return $query->where('name', $user->scope_bidang)->get();
+        }
+
+        // Skenario 2: Jika Status PJP Kelompok
+        // [FIX] Menggunakan kolom 'village' sebagai penghubung (bukan parent_id)
+        // Cari kelompok yang berada di desa (village) yang sama dengan scope_bidang user
+        if ($this->status === 'PJP Kelompok') {
+            return $query->where('village', $user->scope_bidang)
+                         ->orderBy('name')
+                         ->get();
+        }
+
+        // Default fallback untuk Super Admin
+        if ($user->hasRole('super-admin')) {
+             return $query->orderBy('name')->get();
+        }
+
+        return [];
+    }
+
+    #[Computed]
     public function pjps()
     {
         return Pjp::query()
@@ -150,6 +218,10 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
         $this->status = $pjp->status;
         $this->existingPhoto = $pjp->photo;
         $this->photo = null;
+
+        if ($pjp->location) {
+            $this->selectedVillageForm = $pjp->location->village;
+        }
 
         $this->resetValidation();
         $this->modalOpen = true;
@@ -243,7 +315,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {{-- Header --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Data PJP</flux:heading>
+            {{-- <flux:heading size="lg" class="lg:text-2xl font-bold">Data PJP</flux:heading> --}}
+            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data PJP</h1>
             <flux:subheading>Kelola data Penanggung Jawab Program (Desa & Kelompok).</flux:subheading>
         </div>
         <div class="flex flex-row gap-2 w-full md:w-auto">
@@ -451,8 +524,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                             </div>
                         </div>
                         <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
-                        #{{ $this->pjps->firstItem() + $loop->index ?? 1 }}
-                    </span>
+                            #{{ $this->pjps->firstItem() + $loop->index ?? 1 }}
+                        </span>
                     </div>
 
                     <div
@@ -611,11 +684,11 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Status</label>
-                        <select wire:model="status"
-                            class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                            <option value="PJP Kelompok">PJP Kelompok</option>
-                            <option value="PJP Desa">PJP Desa</option>
-                        </select>
+                        <flux:select wire:model.live="status" placeholder="Pilih Status">
+                            {{-- Ganti flux:option menjadi flux:select.option --}}
+                            <flux:select.option value="PJP Desa">PJP Desa</flux:select.option>
+                            <flux:select.option value="PJP Kelompok">PJP Kelompok</flux:select.option>
+                        </flux:select>
                     </div>
 
                     <flux:input wire:model="whatsapp" label="No. Whatsapp" placeholder="08xxxxxxxxxx"
@@ -630,20 +703,22 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                 <div>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelompok /
                         Desa</label>
-                    <select wire:model="location_id"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                        <option value="">Pilih Kelompok</option>
-                        @foreach ($this->groups as $g)
-                            <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
+                    <flux:select wire:model="location_id" placeholder="Pilih Lokasi">
+                        @foreach ($this->locations as $location)
+                            {{-- Ganti flux:option menjadi flux:select.option --}}
+                            <flux:select.option value="{{ $location->id }}" wire:key="{{ $location->id }}">
+                                {{ $location->name }}
+                            </flux:select.option>
                         @endforeach
-                    </select>
+                    </flux:select>
                     @error('location_id')
                         <span class="text-red-500 text-xs">Wajib dipilih</span>
                     @enderror
                 </div>
 
                 <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                    <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
+                    <flux:button wire:click="$set('modalOpen', false)" variant="ghost"
+                        class="border border-zinc-200">Batal</flux:button>
                     <flux:button type="submit" variant="primary">Simpan</flux:button>
                 </div>
             </form>
@@ -662,7 +737,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 mt-6">
-                    <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
+                    <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost"
+                        class="border border-zinc-200">Batal</flux:button>
                     <flux:button wire:click="destroy" variant="filled"
                         class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
                 </div>
