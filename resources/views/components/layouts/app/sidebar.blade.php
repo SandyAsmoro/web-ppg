@@ -263,6 +263,11 @@
                             :current="request()->routeIs('pjp-management.*')" wire:navigate>
                             Data PJP
                         </flux:navlist.item>
+
+                        <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
+                            :current="request()->routeIs('admin-bidang.aghnia.*')" wire:navigate>
+                            Aghnia Muda
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -386,6 +391,11 @@
                         <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
                             :current="request()->routeIs('pjp-management.*')" wire:navigate>
                             Data PJP
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
+                            :current="request()->routeIs('admin-bidang.aghnia.*')" wire:navigate>
+                            Aghnia Muda
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
