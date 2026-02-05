@@ -50,15 +50,10 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
         $user = Auth::user();
         $this->canManage = false;
 
-        if ($user->hasRole('super-admin')) {
+        if ($user->hasRole('super-admin') || ($user->hasRole('pjp-wilayah') && str_contains($user->pjp_level, 'desa'))) {
             $this->canManage = true;
-            return;
-        }
-
-        if ($user->hasRole('pjp-wilayah')) {
-            if ($user->location && $user->location->level === 'Desa') {
-                $this->canManage = true;
-            }
+        } else {
+            $this->canManage = false;
         }
     }
 
