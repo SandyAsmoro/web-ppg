@@ -119,7 +119,6 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                 // Fallback jika data desa tidak ada di tabel locations
                 $this->location_id = '';
             }
-
         } elseif ($value === 'PJP Kelompok') {
             $this->location_id = '';
         }
@@ -130,28 +129,37 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {
         $user = Auth::user();
 
-        // Base Query
+        // --- LOGIKA UNTUK SUPER ADMIN ---
+        if ($user->hasRole('super-admin')) {
+            // 1. Jika Status PJP Desa: Tampilkan daftar Desa (Village)
+            if ($this->status === 'PJP Desa') {
+                // Kita ambil satu ID per desa (misal ID terkecil/teratas) agar select tetap punya value ID
+                // Dan kita alias-kan 'village' menjadi 'name' agar tampil sebagai label di dropdown
+                return Location::query()->selectRaw('MIN(id) as id, village as name')->where('village', '!=', 'Pondok Pesantren')->groupBy('village')->orderBy('village')->get();
+            }
+
+            // 2. Jika Status PJP Kelompok: Tampilkan semua Nama Kelompok
+            if ($this->status === 'PJP Kelompok') {
+                return Location::query()->where('village', '!=', 'Pondok Pesantren')->orderBy('name')->get();
+            }
+
+            // Default fallback (jika status belum dipilih)
+            return Location::query()->where('village', '!=', 'Pondok Pesantren')->orderBy('name')->get();
+        }
+
+        // --- LOGIKA UNTUK PJP WILAYAH / USER LAIN (TETAP SAMA) ---
         $query = Location::query();
 
         // Skenario 1: Jika Status PJP Desa
-        // Kita cari lokasi yang namanya persis dengan scope_bidang user
-        // (Asumsi: Ada row di tabel locations yang namanya adalah nama Desa tersebut)
+        // Cari lokasi yang namanya persis dengan scope_bidang user
         if ($this->status === 'PJP Desa') {
             return $query->where('name', $user->scope_bidang)->get();
         }
 
         // Skenario 2: Jika Status PJP Kelompok
-        // [FIX] Menggunakan kolom 'village' sebagai penghubung (bukan parent_id)
         // Cari kelompok yang berada di desa (village) yang sama dengan scope_bidang user
         if ($this->status === 'PJP Kelompok') {
-            return $query->where('village', $user->scope_bidang)
-                         ->orderBy('name')
-                         ->get();
-        }
-
-        // Default fallback untuk Super Admin
-        if ($user->hasRole('super-admin')) {
-             return $query->orderBy('name')->get();
+            return $query->where('village', $user->scope_bidang)->orderBy('name')->get();
         }
 
         return [];
@@ -448,8 +456,14 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-600 dark:text-zinc-400">
-                                    <div class="font-medium">{{ $item->location->name ?? '-' }}</div>
-                                    <div class="text-xs text-zinc-500">{{ $item->location->village ?? '-' }}</div>
+                                    @if ($item->status === 'PJP Desa')
+                                        {{-- Jika PJP Desa: Hanya tampilkan Desa --}}
+                                        <div class="font-medium">{{ $item->location->village ?? '-' }}</div>
+                                    @else
+                                        {{-- Jika PJP Kelompok: Tampilkan Kelompok & Desa --}}
+                                        <div class="font-medium">{{ $item->location->name ?? '-' }}</div>
+                                        <div class="text-xs text-zinc-500">{{ $item->location->village ?? '-' }}</div>
+                                    @endif
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
                                     <div class="flex justify-end gap-2">
@@ -530,9 +544,18 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
                     <div
                         class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
-                        <div class="flex justify-between">
-                            <span class="text-xs text-zinc-400">Desa</span>
-                            <span class="font-medium">{{ $item->location->village ?? '-' }}</span>
+                        <div class="flex justify-between items-start">
+                            <span class="text-xs text-zinc-400">Lokasi</span>
+                            <div class="font-medium text-right">
+                                @if ($item->status === 'PJP Desa')
+                                    {{-- Jika PJP Desa --}}
+                                    {{ $item->location->village ?? '-' }}
+                                @else
+                                    {{-- Jika PJP Kelompok --}}
+                                    <div>{{ $item->location->name ?? '-' }}</div>
+                                    <div class="text-xs text-zinc-400">({{ $item->location->village ?? '-' }})</div>
+                                @endif
+                            </div>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-xs text-zinc-400">Whatsapp</span>
