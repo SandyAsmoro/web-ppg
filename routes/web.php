@@ -91,6 +91,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Volt::route('teachers', 'admin-bidang.generus.teacher-management')->name('admin-bidang.teacher.index');
 
         Volt::route('aghnia-muda', 'admin-bidang.generus.aghnia-management')->name('admin-bidang.aghnia.index');
+
+        Volt::route('kmm-structure', 'admin-bidang.generus.youth-structure-management')->name('admin-bidang.kmm.index');
     });
 
 });
