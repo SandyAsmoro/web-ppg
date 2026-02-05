@@ -109,17 +109,14 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
         $user = Auth::user();
 
         if ($value === 'PJP Desa') {
-            // Coba cari ID lokasi berdasarkan nama desa (scope_bidang)
-            // Agar yang tersimpan adalah ID-nya, bukan String namanya
-            $desaLocation = Location::where('name', $user->scope_bidang)->first();
-
-            if ($desaLocation) {
-                $this->location_id = $desaLocation->id;
+            if ($user->hasRole('pjp-wilayah')) {
+                // Cari salah satu record yang kolom village-nya cocok dengan scope_bidang
+                $desa = Location::where('village', $user->scope_bidang)->first();
+                $this->location_id = $desa ? $desa->id : '';
             } else {
-                // Fallback jika data desa tidak ada di tabel locations
                 $this->location_id = '';
             }
-        } elseif ($value === 'PJP Kelompok') {
+        } else {
             $this->location_id = '';
         }
     }
@@ -129,37 +126,31 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {
         $user = Auth::user();
 
-        // --- LOGIKA UNTUK SUPER ADMIN ---
+        // --- LOGIKA SUPER ADMIN ---
         if ($user->hasRole('super-admin')) {
-            // 1. Jika Status PJP Desa: Tampilkan daftar Desa (Village)
             if ($this->status === 'PJP Desa') {
-                // Kita ambil satu ID per desa (misal ID terkecil/teratas) agar select tetap punya value ID
-                // Dan kita alias-kan 'village' menjadi 'name' agar tampil sebagai label di dropdown
-                return Location::query()->selectRaw('MIN(id) as id, village as name')->where('village', '!=', 'Pondok Pesantren')->groupBy('village')->orderBy('village')->get();
+                return Location::query()
+                    ->selectRaw('MIN(id) as id, village as name') // Gunakan village sebagai nama yang tampil
+                    ->where('village', '!=', 'Pondok Pesantren')
+                    ->groupBy('village')
+                    ->orderBy('village')
+                    ->get();
             }
-
-            // 2. Jika Status PJP Kelompok: Tampilkan semua Nama Kelompok
-            if ($this->status === 'PJP Kelompok') {
-                return Location::query()->where('village', '!=', 'Pondok Pesantren')->orderBy('name')->get();
-            }
-
-            // Default fallback (jika status belum dipilih)
             return Location::query()->where('village', '!=', 'Pondok Pesantren')->orderBy('name')->get();
         }
 
-        // --- LOGIKA UNTUK PJP WILAYAH / USER LAIN (TETAP SAMA) ---
-        $query = Location::query();
+        // --- LOGIKA PJP WILAYAH (Contoh: Bandar) ---
+        if ($user->hasRole('pjp-wilayah')) {
+            if ($this->status === 'PJP Desa') {
+                // Mengambil 1 record saja dari tabel locations yang village-nya = scope_bidang user
+                // Kita alias-kan 'village' sebagai 'name' agar bisa terbaca di view @foreach($loc->name)
+                return Location::query()->selectRaw('MIN(id) as id, village as name')->where('village', $user->scope_bidang)->groupBy('village')->get();
+            }
 
-        // Skenario 1: Jika Status PJP Desa
-        // Cari lokasi yang namanya persis dengan scope_bidang user
-        if ($this->status === 'PJP Desa') {
-            return $query->where('name', $user->scope_bidang)->get();
-        }
-
-        // Skenario 2: Jika Status PJP Kelompok
-        // Cari kelompok yang berada di desa (village) yang sama dengan scope_bidang user
-        if ($this->status === 'PJP Kelompok') {
-            return $query->where('village', $user->scope_bidang)->orderBy('name')->get();
+            if ($this->status === 'PJP Kelompok') {
+                // Ambil semua kelompok (nama kelompok) yang ada di desa tersebut
+                return Location::query()->where('village', $user->scope_bidang)->orderBy('name')->get();
+            }
         }
 
         return [];
@@ -727,11 +718,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelompok /
                         Desa</label>
                     <flux:select wire:model="location_id" placeholder="Pilih Lokasi">
-                        @foreach ($this->locations as $location)
-                            {{-- Ganti flux:option menjadi flux:select.option --}}
-                            <flux:select.option value="{{ $location->id }}" wire:key="{{ $location->id }}">
-                                {{ $location->name }}
-                            </flux:select.option>
+                        @foreach ($this->locations as $loc)
+                            <option value="{{ $loc->id }}">{{ $loc->name }}</option>
                         @endforeach
                     </flux:select>
                     @error('location_id')

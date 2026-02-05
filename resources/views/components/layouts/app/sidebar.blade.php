@@ -264,6 +264,11 @@
                             Data PJP
                         </flux:navlist.item>
 
+                        <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
+                            :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
+                            Tenaga Pendidik
+                        </flux:navlist.item>
+
                         <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
                             :current="request()->routeIs('admin-bidang.aghnia.*')" wire:navigate>
                             Aghnia Muda
@@ -391,6 +396,11 @@
                         <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
                             :current="request()->routeIs('pjp-management.*')" wire:navigate>
                             Data PJP
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
+                            :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
+                            Tenaga Pendidik
                         </flux:navlist.item>
 
                         <flux:navlist.item icon="briefcase" :href="route('admin-bidang.aghnia.index')"
