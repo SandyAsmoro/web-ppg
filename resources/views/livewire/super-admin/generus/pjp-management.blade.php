@@ -120,7 +120,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     // --- Actions ---
 
-    public function view($id)
+    public function showDetail($id)
     {
         $this->viewData = Pjp::with('location')->find($id);
         if ($this->viewData) {
@@ -385,7 +385,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
                                     <div class="flex justify-end gap-2">
-                                        <flux:button wire:click="view({{ $item->id }})" size="sm"
+                                        <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
                                             icon="eye" variant="ghost"
                                             class="text-zinc-500 hover:text-indigo-600" />
 
@@ -480,7 +480,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                     </div>
 
                     <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                        <button wire:click="view({{ $item->id }})"
+                        <button wire:click="showDetail({{ $item->id }})"
                             class="flex-1 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40 dark:text-indigo-400">
                             <flux:icon.eye class="size-4" /> Detail
                         </button>
