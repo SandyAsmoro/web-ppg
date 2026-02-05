@@ -6,8 +6,9 @@ use App\Models\YouthStructure;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 
-class YouthStructureExport implements FromCollection, WithHeadings, WithMapping
+class YouthStructureExport implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize
 {
     public function collection()
     {
@@ -28,10 +29,12 @@ class YouthStructureExport implements FromCollection, WithHeadings, WithMapping
 
     public function map($item): array
     {
+        $whatsapp = $item->whatsapp ? "'" . $item->whatsapp : '-';
+
         return [
             $item->name,
             $item->position,
-            $item->whatsapp,
+            $whatsapp, // Menambahkan tanda kutip
             ($item->birth_place . ', ' . ($item->birth_date ? $item->birth_date->format('d-m-Y') : '')),
             $item->location->village ?? '-',
             $item->location->name ?? '-',

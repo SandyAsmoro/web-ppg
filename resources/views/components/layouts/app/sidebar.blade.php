@@ -172,7 +172,12 @@
                             Data Generus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')" wire:navigate>
+                        {{-- <flux:navlist.item icon="user-group" :href="route('pjp-management.index')" wire:navigate>
+                            Data PJP
+                        </flux:navlist.item> --}}
+
+                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
+                            :current="request()->routeIs('pjp-management.*')" wire:navigate>
                             Data PJP
                         </flux:navlist.item>
 
@@ -253,6 +258,11 @@
                             :current="request()->routeIs('pembina.generus.*')" wire:navigate>
                             Data Generus
                         </flux:navlist.item>
+
+                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
+                            :current="request()->routeIs('pjp-management.*')" wire:navigate>
+                            Data PJP
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -322,6 +332,11 @@
                             Data Generus
                         </flux:navlist.item>
 
+                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
+                            :current="request()->routeIs('pjp-management.*')" wire:navigate>
+                            Data PJP
+                        </flux:navlist.item>
+
                         {{-- @if (str_contains(auth()->user()->scope_bidang, 'Tenaga Pendidik')) --}}
                         <flux:navlist.item icon="academic-cap" :href="route('admin-bidang.teacher.index')"
                             :current="request()->routeIs('admin-bidang.teacher.*')" wire:navigate>
@@ -366,6 +381,11 @@
                         <flux:navlist.item icon="users" href="{{ route('pjp.generus.index') }}"
                             :current="request()->routeIs('pjp.generus.*')">
                             Data Generus
+                        </flux:navlist.item>
+
+                        <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
+                            :current="request()->routeIs('pjp-management.*')" wire:navigate>
+                            Data PJP
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole

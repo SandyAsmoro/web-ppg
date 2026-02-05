@@ -93,6 +93,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Volt::route('aghnia-muda', 'admin-bidang.generus.aghnia-management')->name('admin-bidang.aghnia.index');
 
         Volt::route('kmm-structure', 'admin-bidang.generus.youth-structure-management')->name('admin-bidang.kmm.index');
+
+        Volt::route('pjps', 'super-admin.generus.pjp-management')->name('pjp-management.index');
     });
 
 });
@@ -126,7 +128,6 @@ Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->group(function
 
     // --- Generus Management ---
     Volt::route('generus', 'super-admin.generus.generus-management')->name('generus-management.index');
-    Volt::route('pjps', 'super-admin.generus.pjp-management')->name('pjp-management.index');
 
     // --- Muslimun Form Management ---
     Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');

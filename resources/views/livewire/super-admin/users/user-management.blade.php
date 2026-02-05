@@ -1,5 +1,5 @@
-<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
-
+{{-- <div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8"> --}}
+<div class="flex flex-col gap-6">
     {{-- HEADER --}}
     <div class="flex items-center justify-between">
         <div>

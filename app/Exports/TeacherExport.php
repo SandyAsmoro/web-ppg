@@ -6,8 +6,9 @@ use App\Models\Teacher;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 
-class TeacherExport implements FromCollection, WithHeadings, WithMapping
+class TeacherExport implements FromCollection, WithHeadings, WithMapping, ShouldAutoSize
 {
     public function collection()
     {
@@ -28,11 +29,13 @@ class TeacherExport implements FromCollection, WithHeadings, WithMapping
 
     public function map($teacher): array
     {
+        $whatsapp = $teacher->whatsapp ? "'" . $teacher->whatsapp : '-';
+
         return [
             $teacher->name,
             $teacher->birth_place,
             $teacher->birth_date ? $teacher->birth_date->format('d-m-Y') : '-',
-            $teacher->whatsapp,
+            $whatsapp, // Menambahkan tanda kutip
             $teacher->location->village ?? '-',
             $teacher->location->name ?? '-',
         ];

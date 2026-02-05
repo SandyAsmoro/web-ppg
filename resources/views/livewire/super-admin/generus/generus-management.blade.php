@@ -1055,7 +1055,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
                 <flux:button type="submit" variant="primary">Simpan</flux:button>
             </div>
         </form>
@@ -1074,7 +1074,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
-                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
                 <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
                     Hapus</flux:button>
             </div>
