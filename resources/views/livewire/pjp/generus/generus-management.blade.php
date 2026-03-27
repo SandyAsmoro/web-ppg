@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -14,6 +15,9 @@ use Illuminate\Support\Str;
 use Flux\Flux;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\GenerusExport;
+use App\Events\GenerusCreated;
+use App\Events\GenerusUpdated;
+use App\Events\GenerusDeleted;
 
 new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class extends Component {
     use WithPagination, WithFileUploads;
@@ -87,6 +91,21 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             ),
             "data_generus_wilayah_{$timestamp}.xlsx",
         );
+    }
+
+    // 🌟 Tumpuk ketiga sinyalnya di sini
+    #[On('echo:generus-channel,.generus.created')]
+    #[On('echo:generus-channel,.generus.updated')]
+    #[On('echo:generus-channel,.generus.deleted')]
+    public function refreshDataOnGenerusMutation()
+    {
+        // Aku ganti namanya biar lebih pas
+        // Opsional: Alat pelacak untuk tahu event mana yang masuk
+        // $this->js('console.log("⚡ Ping! Ada perubahan data (Create/Update/Delete)!");');
+
+        // Memaksa Livewire untuk merender ulang halaman
+        unset($this->generuses);
+        $this->resetPage();
     }
 
     // --- SCOPING LOGIC ---
@@ -196,6 +215,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         $this->living_with = $data->living_with;
         $this->boarding_owner_whatsapp = $data->boarding_owner_whatsapp;
 
+        broadcast(new GenerusUpdated());
+
         $this->resetValidation();
         $this->modalOpen = true;
     }
@@ -282,6 +303,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             ],
         );
 
+        broadcast(new GenerusCreated());
+
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: $this->editId ? 'Data diperbarui.' : 'Data ditambahkan.');
 
         $this->modalOpen = false;
@@ -314,6 +337,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         }
         $this->deleteModalOpen = false;
     }
+
+    broadcast(new GenerusDeleted());
 
     public function resetForm()
     {

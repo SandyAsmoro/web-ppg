@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -17,7 +18,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
 
     // UI State
     public $viewModalOpen = false;
-    public $viewData = null;
+    public $viewId = null;
 
     // Filter Table
     public $search = '';
@@ -51,16 +52,29 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     {
         $timestamp = date('Y-m-d_H-i');
 
-        return Excel::download(
-            new GenerusExport(
-                $this->search,
-                $this->filterLevel,
-                $this->filterVillage,
-                $this->filterLocation,
-                Auth::user(),
-            ),
-            "data_generus_{$timestamp}.xlsx",
-        );
+        return Excel::download(new GenerusExport($this->search, $this->filterLevel, $this->filterVillage, $this->filterLocation, Auth::user()), "data_generus_{$timestamp}.xlsx");
+    }
+
+    public function openViewModal($id)
+    {
+        $this->viewId = $id;
+        $this->viewModalOpen = true;
+    }
+    
+    #[On('echo:generus-channel,.generus.created')]
+    #[On('echo:generus-channel,.generus.updated')]
+    #[On('echo:generus-channel,.generus.deleted')]
+    public function refreshDataOnGenerusMutation()
+    {
+        // $this->viewData sekarang memanggil fungsi #[Computed] di atas
+        // Jika modal terbuka, TAPI datanya sudah null (karena dihapus), maka tutup modalnya.
+        if ($this->viewModalOpen && !$this->viewData) {
+            $this->viewModalOpen = false;
+            $this->viewId = null;
+            $this->dispatch('notify', type: 'info', title: 'Informasi', message: 'Data ini baru saja dihapus oleh admin lain.');
+        }
+
+        $this->resetPage(); 
     }
 
     // 2. View Detail
@@ -73,13 +87,21 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     // --- COMPUTED PROPERTIES (Untuk Dropdown Filter) ---
 
     #[Computed]
+    public function viewData()
+    {
+        if (!$this->viewId) {
+            return null;
+        }
+        
+        // Menggunakan find() biasa, akan me-return null jika data tidak ada,
+        // sehingga tidak akan menyebabkan error 404.
+        return Generus::find($this->viewId); 
+    }
+
+    #[Computed]
     public function villages()
     {
-        return Location::select('village')
-            ->distinct()
-            ->where('village', '!=', 'Pondok Pesantren')
-            ->orderBy('village')
-            ->pluck('village');
+        return Location::select('village')->distinct()->where('village', '!=', 'Pondok Pesantren')->orderBy('village')->pluck('village');
     }
 
     #[Computed]
@@ -89,10 +111,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
             return [];
         }
 
-        return Location::where('village', $this->filterVillage)
-            ->where('name', '!=', 'Pondok Pesantren')
-            ->orderBy('name')
-            ->get();
+        return Location::where('village', $this->filterVillage)->where('name', '!=', 'Pondok Pesantren')->orderBy('name')->get();
     }
 
     // --- MAIN QUERY ---
@@ -424,14 +443,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
 
     {{-- MODAL VIEW DETAIL --}}
     <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-2xl">
-        @if ($viewData)
+        @if ($this->viewData)
             <div class="flex flex-col h-full">
                 {{-- 1. Header: Foto, Nama, Jenjang Utama --}}
                 <div class="flex items-start gap-5 pb-6 border-b border-zinc-200 dark:border-zinc-700">
                     <div
                         class="relative w-20 h-20 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200 shadow-sm">
-                        @if ($viewData->photo)
-                            <img src="{{ Storage::url($viewData->photo) }}" class="w-full h-full object-cover">
+                        @if ($this->viewData->photo)
+                            <img src="{{ Storage::url($this->viewData->photo) }}" class="w-full h-full object-cover">
                         @else
                             <div class="flex w-full h-full items-center justify-center text-zinc-300">
                                 <flux:icon.user class="size-10" />
@@ -440,34 +459,34 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                     </div>
                     <div class="flex-1 space-y-1">
                         <h3 class="text-xl font-bold text-zinc-900 dark:text-white leading-tight">
-                            {{ $viewData->name }}
+                            {{ $this->viewData->name }}
                         </h3>
 
                         <div class="flex flex-wrap items-center gap-2">
                             {{-- Badge Gender --}}
                             <span
                                 class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400">
-                                {{ $viewData->gender }}
+                                {{ $this->viewData->gender }}
                             </span>
 
                             {{-- Badge Level --}}
-                            <flux:badge color="zinc">{{ $viewData->level }}</flux:badge>
+                            <flux:badge color="zinc">{{ $this->viewData->level }}</flux:badge>
 
                             {{-- Badge Caberawit (Jika Ada) --}}
-                            @if ($viewData->level === 'Caberawit' && $viewData->caberawit_level)
-                                <flux:badge color="teal">Kelas: {{ $viewData->caberawit_level }}</flux:badge>
+                            @if ($this->viewData->level === 'Caberawit' && $this->viewData->caberawit_level)
+                                <flux:badge color="teal">Kelas: {{ $this->viewData->caberawit_level }}</flux:badge>
                             @endif
                         </div>
 
                         {{-- Status Khusus --}}
                         <div class="flex gap-2 mt-1">
-                            @if ($viewData->is_gun)
+                            @if ($this->viewData->is_gun)
                                 <span
                                     class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
                                     <flux:icon.star class="size-3 mr-1" variant="solid" /> GUN
                                 </span>
                             @endif
-                            @if ($viewData->is_tahfidz)
+                            @if ($this->viewData->is_tahfidz)
                                 <span
                                     class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
                                     <flux:icon.book-open class="size-3 mr-1" variant="solid" /> Tahfidz
@@ -487,8 +506,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 Tempat & Tanggal Lahir
                             </span>
                             <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                {{ $viewData->birth_place ?? '-' }},
-                                {{ $viewData->birth_date ? \Carbon\Carbon::parse($viewData->birth_date)->format('d F Y') : '-' }}
+                                {{ $this->viewData->birth_place ?? '-' }},
+                                {{ $this->viewData->birth_date ? \Carbon\Carbon::parse($this->viewData->birth_date)->format('d F Y') : '-' }}
                             </p>
                         </div>
 
@@ -497,10 +516,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 Lokasi Sambung
                             </span>
                             <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                {{ $viewData->location->name ?? '-' }}
+                                {{ $this->viewData->location->name ?? '-' }}
                             </p>
                             <p class="text-xs text-zinc-500">
-                                Desa {{ $viewData->location->village ?? '-' }}
+                                Desa {{ $this->viewData->location->village ?? '-' }}
                             </p>
                         </div>
                     </div>
@@ -517,7 +536,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                     Nama Orang Tua / Wali
                                 </span>
                                 <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                    {{ $viewData->parent_name }}
+                                    {{ $this->viewData->parent_name }}
                                 </p>
                             </div>
 
@@ -527,7 +546,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 </span>
                                 <div class="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-medium">
                                     <flux:icon.phone class="size-3 text-zinc-400" />
-                                    {{ $viewData->parent_phone ?? '-' }}
+                                    {{ $this->viewData->parent_phone ?? '-' }}
                                 </div>
                             </div>
 
@@ -537,14 +556,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 </span>
                                 <div class="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-medium">
                                     <flux:icon.chat-bubble-left-ellipsis class="size-3 text-primary" />
-                                    {{ $viewData->whatsapp ?? '-' }}
+                                    {{ $this->viewData->whatsapp ?? '-' }}
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {{-- Section C: Data Akademik (Khusus Mahasiswa) --}}
-                    @if ($viewData->level === 'Mahasiswa')
+                    @if ($this->viewData->level === 'Mahasiswa')
                         <div
                             class="bg-zinc-50 dark:bg-zinc-800/50 rounded-xl p-4 border border-zinc-100 dark:border-zinc-700">
                             <h4 class="flex items-center gap-2 text-sm font-bold text-primary mb-4">
@@ -560,7 +579,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                             Universitas
                                         </span>
                                         <p class="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                                            {{ $viewData->university }}
+                                            {{ $this->viewData->university }}
                                         </p>
                                     </div>
                                     <div>
@@ -569,8 +588,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                             Jurusan & Semester
                                         </span>
                                         <p class="text-sm text-zinc-800 dark:text-zinc-200">
-                                            {{ $viewData->major }} <span class="text-zinc-400">•</span> Semester
-                                            {{ $viewData->semester }}
+                                            {{ $this->viewData->major }} <span class="text-zinc-400">•</span> Semester
+                                            {{ $this->viewData->semester }}
                                         </p>
                                     </div>
                                     <div>
@@ -579,7 +598,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                             Kelompok Asal
                                         </span>
                                         <p class="text-sm text-zinc-800 dark:text-zinc-200">
-                                            {{ $viewData->origin_group }}
+                                            {{ $this->viewData->origin_group }}
                                         </p>
                                     </div>
                                 </div>
@@ -592,7 +611,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                             Alamat Domisili Sekarang
                                         </span>
                                         <p class="text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">
-                                            {{ $viewData->current_address }}
+                                            {{ $this->viewData->current_address }}
                                         </p>
                                     </div>
                                     <div>
@@ -602,13 +621,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                         </span>
                                         <div class="flex flex-col gap-1">
                                             <flux:badge size="sm" color="zinc">
-                                                Tinggal bersama: {{ $viewData->living_with }}
+                                                Tinggal bersama: {{ $this->viewData->living_with }}
                                             </flux:badge>
 
-                                            @if ($viewData->living_with === 'Kost' && $viewData->boarding_owner_whatsapp)
+                                            @if ($this->viewData->living_with === 'Kost' && $this->viewData->boarding_owner_whatsapp)
                                                 <span class="text-xs text-zinc-500 flex items-center gap-1 mt-1">
                                                     <flux:icon.phone class="size-3" /> WA Pemilik:
-                                                    {{ $viewData->boarding_owner_whatsapp }}
+                                                    {{ $this->viewData->boarding_owner_whatsapp }}
                                                 </span>
                                             @endif
                                         </div>

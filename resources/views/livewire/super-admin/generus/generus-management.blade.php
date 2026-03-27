@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\On;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -12,6 +13,9 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\GenerusExport;
+use App\Events\GenerusCreated;
+use App\Events\GenerusUpdated;
+use App\Events\GenerusDeleted;
 
 new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class extends Component {
     use WithPagination, WithFileUploads;
@@ -114,6 +118,20 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     {
         $this->viewData = Generus::with('location')->findOrFail($id);
         $this->viewModalOpen = true;
+    }
+
+    // 🌟 Tumpuk ketiga sinyalnya di sini
+    #[On('echo:generus-channel,.generus.created')]
+    #[On('echo:generus-channel,.generus.updated')]
+    #[On('echo:generus-channel,.generus.deleted')]
+    public function refreshDataOnGenerusMutation() // Aku ganti namanya biar lebih pas
+    {
+        // Opsional: Alat pelacak untuk tahu event mana yang masuk
+        // $this->js('console.log("⚡ Ping! Ada perubahan data (Create/Update/Delete)!");');
+
+        // Memaksa Livewire untuk merender ulang halaman
+        unset($this->generuses); 
+        $this->resetPage(); 
     }
 
     #[Computed]
@@ -257,9 +275,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 Storage::disk('public')->delete($generus->photo);
             }
             $generus->update($data);
+            
+            // 🌟 Panggil Event UPDATE di sini
+            broadcast(new GenerusUpdated());
+            
             $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data generus diperbarui.');
         } else {
             Generus::create($data);
+            
+            // 🌟 Panggil Event CREATE di sini
+            broadcast(new GenerusCreated());
+            
             $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data generus ditambahkan.');
         }
 
@@ -316,6 +342,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             Storage::disk('public')->delete($generus->photo);
         }
         $generus->delete();
+
+        broadcast(new GenerusDeleted());
 
         $this->deleteModalOpen = false;
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data dihapus.');
@@ -1055,7 +1083,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
+                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200">
+                    Batal</flux:button>
                 <flux:button type="submit" variant="primary">Simpan</flux:button>
             </div>
         </form>
@@ -1074,7 +1103,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
-                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost" class="border border-zinc-200">Batal</flux:button>
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost"
+                    class="border border-zinc-200">Batal</flux:button>
                 <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
                     Hapus</flux:button>
             </div>
