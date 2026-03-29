@@ -263,12 +263,11 @@
                                         <flux:select.option value="text">Jawaban Singkat</flux:select.option>
                                         <flux:select.option value="textarea">Paragraf</flux:select.option>
                                         <flux:select.option value="number">Angka (Number)</flux:select.option>
-                                        {{-- Tambahan agar tipe number dikenali --}}
+                                        <flux:select.option value="date">Tanggal (Date)</flux:select.option>
                                         <flux:select.option value="radio">Pilihan Ganda (Radio)</flux:select.option>
                                         <flux:select.option value="checkbox">Kotak Centang (Checkbox)
                                         </flux:select.option>
                                         <flux:select.option value="select">Dropdown (Select)</flux:select.option>
-                                        <flux:select.option value="file">Upload File</flux:select.option>
                                     </flux:select>
                                 </div>
                             </div>

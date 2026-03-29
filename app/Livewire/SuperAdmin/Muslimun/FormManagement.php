@@ -181,7 +181,7 @@ class FormManagement extends Component
         $this->validate([
             'title' => 'required|string|max:255',
             'questions.*.text' => 'required|string',
-            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,file',
+            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,date',
         ]);
 
         $form = MuslimunForm::create([
@@ -202,7 +202,7 @@ class FormManagement extends Component
         $this->validate([
             'title' => 'required',
             'questions.*.text' => 'required',
-            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,file',
+            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,date',
         ]);
 
         $form = MuslimunForm::findOrFail($this->formId);

@@ -100,8 +100,8 @@
                             <flux:input wire:model="answers.{{ $question->id }}" type="number"
                                 placeholder="Masukkan angka..." />
                                 
-                        @elseif($question->question_type === 'file')
-                            <flux:input type="file" wire:model="answers.{{ $question->id }}" />
+                        @elseif($question->question_type === 'date')
+                            <flux:input wire:model="answers.{{ $question->id }}" type="date" />
                             
                         @else
                             {{-- Default Text Input --}}
