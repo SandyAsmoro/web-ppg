@@ -2,6 +2,8 @@
 
 namespace App\Livewire\SuperAdmin\Muslimun;
 
+use App\Exports\MuslimunFormExport;
+use App\Models\Location;
 use App\Models\MuslimunForm;
 use App\Models\MuslimunQuestion;
 use App\Models\User;
@@ -9,9 +11,7 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
-
-use Maatwebsite\Excel\Facades\Excel; // [TAMBAHAN]
-use App\Exports\MuslimunFormExport;  // [TAMBAHAN
+use Maatwebsite\Excel\Facades\Excel;
 
 #[Layout('components.layouts.app')]
 #[Title('Manajemen Form Muslimun')]
@@ -46,30 +46,49 @@ class FormManagement extends Component
 
     public $deleteId = null;
 
-    // [MODIFIKASI 1] DAFTAR KELOMPOK (FIXED)
-    private $fixedGroups = [
-        'Brojoguno', 'Bandar Anyar', 'Bandar Lor', 'Wakhid Hasyim', 'Ploso', 'Maesan',
-        'Muning', 'Pulosari', 'Campurejo Barat', 'Campurejo Timur', 'Bujel', 'Mrican',
-        'Templek', 'Banyakan', 'Bagol 1', 'Bagol 2', 'Combre', 'Pojok Timur',
-        'Pojok Barat', 'Pojok Utara', 'Pojok Raya', 'Bedrek', 'Pilangbango',
-        'Sarasehan', 'Gambyok', 'Sagi',
-    ];
+    // DAFTAR KELOMPOK (FIXED)
+    // private $fixedGroups = [
+    //     'Brojoguno', 'Bandar Anyar', 'Bandar Lor', 'Wakhid Hasyim', 'Ploso', 'Maesan',
+    //     'Muning', 'Pulosari', 'Campurejo Barat', 'Campurejo Timur', 'Bujel', 'Mrican',
+    //     'Templek', 'Banyakan', 'Bagol 1', 'Bagol 2', 'Combre', 'Pojok Timur',
+    //     'Pojok Barat', 'Pojok Utara', 'Pojok Raya', 'Bedrek', 'Pilangbango',
+    //     'Sarasehan', 'Gambyok', 'Sagi',
+    // ];
+
+    // Mengambil daftar nama kelompok dari database (Kecuali Pondok Pesantren)
+    private function getLocationOptions()
+    {
+        return Location::where('name', '!=', 'Pondok Pesantren')
+            ->where('village', '!=', 'Pondok Pesantren') // Tambahkan ini jika Pondok Pesantren juga dicatat sebagai Desa
+            ->orderBy('village')
+            ->orderBy('name')
+            ->pluck('name')
+            ->implode(', ');
+    }
 
     public function mount()
     {
         $this->resetFormState();
     }
 
-    // [MODIFIKASI 2] Helper untuk mereset form ke kondisi awal dengan pertanyaan wajib
+    // Helper untuk mereset form ke kondisi awal dengan 2 pertanyaan wajib
     private function resetFormState()
     {
         $this->questions = [
             [
                 'id' => null,
                 'text' => 'Kelompok yang diterobos',
-                'type' => 'select', // Tipe baru: Select
-                'options' => implode(', ', $this->fixedGroups), // Gabungkan array jadi string
-                'is_fixed' => true, // Flag untuk menandai ini pertanyaan paten
+                'type' => 'select',
+                'options' => $this->getLocationOptions(), // <-- UBAH BAGIAN INI
+                'is_fixed' => true,
+            ],
+            // [MODIFIKASI] Pertanyaan Infaq Wajib
+            [
+                'id' => null,
+                'text' => 'Nominal Infaq (Rp)',
+                'type' => 'number', // Tipe Number agar outputnya angka
+                'options' => '',
+                'is_fixed' => true,
             ],
         ];
     }
@@ -94,8 +113,8 @@ class FormManagement extends Component
 
     public function removeQuestion($index)
     {
-        // [MODIFIKASI 3] Mencegah penghapusan pertanyaan pertama (Index 0)
-        if ($index === 0) {
+        // [MODIFIKASI] Mencegah penghapusan pertanyaan Kelompok (Index 0) dan Infaq (Index 1)
+        if ($index === 0 || $index === 1) {
             return;
         }
         unset($this->questions[$index]);
@@ -125,20 +144,32 @@ class FormManagement extends Component
                 'text' => $q->question_text,
                 'type' => $q->question_type,
                 'options' => $q->options ? implode(', ', $q->options) : '',
-                // Anggap pertanyaan pertama di DB selalu fixed jika teksnya sesuai
-                'is_fixed' => ($index === 0 && $q->question_text === 'Kelompok yang diterobos'),
+                // Identifikasi pertanyaan paten agar tidak bisa dihapus
+                'is_fixed' => ($index === 0 && $q->question_text === 'Kelompok yang diterobos') ||
+                              ($index === 1 && str_contains($q->question_text, 'Infaq')),
             ];
         }
 
-        // Fallback: Jika form lama tidak punya pertanyaan ini, inject di awal
+        // Fallback 1: Inject kelompok jika tidak ada di index 0
         if (empty($this->questions) || $this->questions[0]['text'] !== 'Kelompok yang diterobos') {
             array_unshift($this->questions, [
                 'id' => null,
                 'text' => 'Kelompok yang diterobos',
                 'type' => 'select',
-                'options' => implode(', ', $this->fixedGroups),
+                'options' => $this->getLocationOptions(), // <-- UBAH BAGIAN INI
                 'is_fixed' => true,
             ]);
+        }
+
+        // Fallback 2: Inject Infaq jika tidak ada di index 1
+        if (count($this->questions) < 2 || ! str_contains($this->questions[1]['text'], 'Infaq')) {
+            array_splice($this->questions, 1, 0, [[
+                'id' => null,
+                'text' => 'Nominal Infaq (Rp)',
+                'type' => 'number',
+                'options' => '',
+                'is_fixed' => true,
+            ]]);
         }
 
         $this->modalOpen = true;
@@ -146,11 +177,11 @@ class FormManagement extends Component
 
     public function store()
     {
-        // [MODIFIKASI 4] Tambahkan 'select' ke validasi
+        // [MODIFIKASI] Tambahkan 'number' (dan 'file') ke dalam validasi tipe input
         $this->validate([
             'title' => 'required|string|max:255',
             'questions.*.text' => 'required|string',
-            'questions.*.type' => 'required|in:text,textarea,radio,checkbox,select',
+            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,file',
         ]);
 
         $form = MuslimunForm::create([
@@ -167,10 +198,11 @@ class FormManagement extends Component
 
     public function update()
     {
+        // [MODIFIKASI] Tambahkan 'number' (dan 'file') ke dalam validasi tipe input
         $this->validate([
             'title' => 'required',
             'questions.*.text' => 'required',
-            'questions.*.type' => 'required|in:text,textarea,radio,checkbox,select',
+            'questions.*.type' => 'required|in:text,textarea,number,radio,checkbox,select,file',
         ]);
 
         $form = MuslimunForm::findOrFail($this->formId);
@@ -218,7 +250,6 @@ class FormManagement extends Component
 
     public function destroy()
     {
-        // Pastikan menggunakan Model MuslimunForm
         MuslimunForm::findOrFail($this->deleteId)->delete();
 
         $this->deleteModalOpen = false;
@@ -241,6 +272,14 @@ class FormManagement extends Component
         $form->assignedUsers()->sync($this->selectedUserIds);
         $status = count($this->selectedUserIds) > 0 ? 'published' : 'draft';
         $form->update(['status' => $status]);
+
+        // --- [TAMBAHAN REAL-TIME] ---
+        // Kirim event WebSocket ke semua user yang baru saja ditugaskan
+        foreach ($this->selectedUserIds as $userId) {
+            broadcast(new \App\Events\FormAssigned($userId, $form->title));
+        }
+        // -----------------------------
+
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Penugasan form diperbarui.');
         $this->assignModalOpen = false;
     }
@@ -250,7 +289,7 @@ class FormManagement extends Component
         $form = MuslimunForm::findOrFail($id);
 
         // Nama file: Judul-Form_Tanggal.xlsx
-        $fileName = str($form->title)->slug() . '_' . date('Y-m-d') . '.xlsx';
+        $fileName = str($form->title)->slug().'_'.date('Y-m-d').'.xlsx';
 
         return Excel::download(new MuslimunFormExport($id), $fileName);
     }

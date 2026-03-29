@@ -10,8 +10,7 @@
     </div>
 
     {{-- Form Container --}}
-    <div
-        class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm overflow-hidden">
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm overflow-hidden">
 
         {{-- Header Form --}}
         <div class="p-6 bg-zinc-50 dark:bg-zinc-800/50 border-b border-zinc-200 dark:border-zinc-700">
@@ -24,7 +23,6 @@
                 </div>
 
                 {{-- Indikator Mode Edit --}}
-                {{-- Mengecek apakah user ini sudah punya respons untuk form ini --}}
                 @if ($form->muslimunResponses->where('user_id', auth()->id())->isNotEmpty())
                     <flux:badge color="blue" size="sm" icon="pencil-square">Mode Edit</flux:badge>
                 @endif
@@ -34,19 +32,21 @@
         {{-- Body Questions --}}
         <div class="p-6 space-y-8">
             <form wire:submit="submit">
+                
+                {{-- KARENA PERTANYAAN KELOMPOK DAN INFAQ SUDAH BERSATU DARI SUPER ADMIN, KITA CUKUP MELAKUKAN LOOPING SAJA --}}
                 @foreach ($form->questions as $index => $question)
                     <div class="space-y-3 pb-6 border-b border-zinc-100 dark:border-zinc-800 last:border-0 last:pb-0">
                         <label class="block text-sm font-medium text-zinc-900 dark:text-zinc-100">
                             <span class="font-bold mr-1">{{ $index + 1 }}.</span>
                             {{ $question->question_text }}
-                            {{-- Opsional: Tambahkan tanda bintang jika wajib --}}
-                            {{-- <span class="text-red-500">*</span> --}}
+                            <span class="text-red-500">*</span>
                         </label>
 
                         {{-- Switch Case Input Type --}}
                         @if ($question->question_type === 'textarea')
                             <flux:textarea wire:model="answers.{{ $question->id }}" rows="4"
                                 placeholder="Tulis jawaban Anda disini..." />
+                        
                         @elseif($question->question_type === 'radio')
                             <div class="space-y-2 mt-2">
                                 @if ($question->options && is_array($question->options))
@@ -64,12 +64,12 @@
                                     @endforeach
                                 @endif
                             </div>
+                        
                         @elseif($question->question_type === 'checkbox')
                             <div class="space-y-2 mt-2">
                                 @if ($question->options && is_array($question->options))
                                     @foreach ($question->options as $option)
                                         <div class="flex items-center gap-2">
-                                            {{-- Note: Livewire checkbox array binding --}}
                                             <input type="checkbox" wire:model="answers.{{ $question->id }}"
                                                 value="{{ $option }}"
                                                 id="q_{{ $question->id }}_{{ Str::slug($option) }}"
@@ -82,6 +82,7 @@
                                     @endforeach
                                 @endif
                             </div>
+                        
                         @elseif($question->question_type === 'select')
                             <div class="mt-2">
                                 <flux:select wire:model="answers.{{ $question->id }}"
@@ -94,6 +95,14 @@
                                     @endif
                                 </flux:select>
                             </div>
+                        
+                        @elseif($question->question_type === 'number')
+                            <flux:input wire:model="answers.{{ $question->id }}" type="number"
+                                placeholder="Masukkan angka..." />
+                                
+                        @elseif($question->question_type === 'file')
+                            <flux:input type="file" wire:model="answers.{{ $question->id }}" />
+                            
                         @else
                             {{-- Default Text Input --}}
                             <flux:input wire:model="answers.{{ $question->id }}" type="text"
@@ -111,7 +120,6 @@
                     <flux:button href="{{ route('muslimun-user.index') }}" wire:navigate variant="ghost">Batal
                     </flux:button>
 
-                    {{-- Dinamis Text Tombol --}}
                     @php
                         $isEdit = $form->muslimunResponses->where('user_id', auth()->id())->isNotEmpty();
                     @endphp

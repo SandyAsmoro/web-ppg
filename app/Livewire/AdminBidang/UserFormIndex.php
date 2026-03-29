@@ -15,20 +15,42 @@ class UserFormIndex extends Component
 {
     use WithPagination;
 
+    public $userId;
+
+    // Menyimpan ID user saat halaman pertama kali dimuat
+    public function mount()
+    {
+        $this->userId = Auth::id();
+    }
+
+    // Mendengarkan siaran WebSocket dari Reverb
+    public function getListeners()
+    {
+        return [
+            // Gunakan tanda titik '.' di depan nama event karena kita menggunakan broadcastAs()
+            "echo-private:App.Models.User.{$this->userId},.FormAssigned" => 'refreshForms',
+        ];
+    }
+
+    // Fungsi yang akan dijalankan saat sinyal Reverb ditangkap
+    public function refreshForms($data)
+    {
+        // 1. Munculkan notifikasi pop-up otomatis
+        $this->dispatch('notify', type: 'info', title: 'Tugas Baru!', message: 'Anda mendapat form baru: ' . ($data['formTitle'] ?? ''));
+        
+        // 2. Reset halaman agar data form yang baru muncul di urutan teratas tabel
+        $this->resetPage(); 
+    }
+
     public function render()
     {
         $userId = Auth::id();
 
-        // Ambil form yang:
-        // 1. Statusnya published
-        // 2. Ditugaskan ke user yang sedang login
-        // 3. Cek apakah user sudah pernah merespon form tersebut
         $forms = MuslimunForm::where('status', 'published')
             ->whereHas('assignedUsers', function ($q) use ($userId) {
                 $q->where('users.id', $userId);
             })
             ->with(['assignedUsers', 'questions'])
-            // Eager load respon milik user ini saja untuk pengecekan status
             ->with(['muslimunResponses' => function($q) use ($userId) {
                 $q->where('user_id', $userId);
             }])

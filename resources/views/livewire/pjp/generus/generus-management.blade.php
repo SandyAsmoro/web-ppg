@@ -19,7 +19,8 @@ use App\Events\GenerusCreated;
 use App\Events\GenerusUpdated;
 use App\Events\GenerusDeleted;
 
-new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class extends Component {
+new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')]
+class extends Component {
     use WithPagination, WithFileUploads;
 
     // Form State
@@ -335,10 +336,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data dihapus.');
             }
         }
+        broadcast(new GenerusDeleted());
         $this->deleteModalOpen = false;
     }
-
-    broadcast(new GenerusDeleted());
 
     public function resetForm()
     {

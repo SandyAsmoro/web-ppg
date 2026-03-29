@@ -3,6 +3,7 @@
 use App\Http\Middleware\BlockGuestUser;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
+use App\Livewire\AdminBidang\FundManagement;
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
 // Models
@@ -95,6 +96,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Volt::route('kmm-structure', 'admin-bidang.generus.youth-structure-management')->name('admin-bidang.kmm.index');
 
         Volt::route('pjps', 'super-admin.generus.pjp-management')->name('pjp-management.index');
+
+        Volt::route('pengelolaan-dana', 'admin-bidang.dana.fund-management')->name('admin-bidang.dana.index');
+        // Route::get('/pengelolaan-dana', FundManagement::class)->name('fund.management');
     });
 
 });

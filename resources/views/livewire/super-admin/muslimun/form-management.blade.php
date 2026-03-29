@@ -235,7 +235,9 @@
                                         </span>
                                     @endif
                                 </div>
-                                @if ($index !== 0)
+
+                                {{-- PERUBAHAN 1: Sembunyikan tombol hapus untuk Index 0 dan 1 --}}
+                                @if ($index > 1)
                                     <button type="button" wire:click="removeQuestion({{ $index }})"
                                         class="text-red-400 hover:text-red-600 transition" title="Hapus pertanyaan">
                                         <flux:icon icon="trash" class="size-4" />
@@ -246,22 +248,27 @@
                             <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
                                 {{-- Input Pertanyaan --}}
                                 <div class="md:col-span-8">
+                                    {{-- PERUBAHAN 2: Kunci input teks untuk Index 0 dan 1 --}}
                                     <flux:input wire:model="questions.{{ $index }}.text"
                                         label="Teks Pertanyaan" placeholder="Tulis pertanyaan disini..."
-                                        :disabled="$index === 0"
-                                        class="{{ $index === 0 ? 'bg-zinc-100 dark:bg-zinc-800 cursor-not-allowed' : '' }}" />
+                                        :disabled="$index <= 1"
+                                        class="{{ $index <= 1 ? 'bg-zinc-100 dark:bg-zinc-800 cursor-not-allowed' : '' }}" />
                                 </div>
 
                                 {{-- Tipe Pertanyaan --}}
                                 <div class="md:col-span-4">
+                                    {{-- PERUBAHAN 3: Kunci dropdown tipe untuk Index 0 dan 1 --}}
                                     <flux:select wire:model.live="questions.{{ $index }}.type"
-                                        label="Tipe Jawaban" :disabled="$index === 0">
+                                        label="Tipe Jawaban" :disabled="$index <= 1">
                                         <flux:select.option value="text">Jawaban Singkat</flux:select.option>
                                         <flux:select.option value="textarea">Paragraf</flux:select.option>
+                                        <flux:select.option value="number">Angka (Number)</flux:select.option>
+                                        {{-- Tambahan agar tipe number dikenali --}}
                                         <flux:select.option value="radio">Pilihan Ganda (Radio)</flux:select.option>
                                         <flux:select.option value="checkbox">Kotak Centang (Checkbox)
                                         </flux:select.option>
                                         <flux:select.option value="select">Dropdown (Select)</flux:select.option>
+                                        <flux:select.option value="file">Upload File</flux:select.option>
                                     </flux:select>
                                 </div>
                             </div>
@@ -270,8 +277,7 @@
                             @if (in_array($questions[$index]['type'], ['radio', 'checkbox', 'select']))
                                 <div class="mt-3 ml-2 pl-3 border-l-2 border-blue-200 dark:border-blue-900">
                                     @if ($index === 0)
-                                        <div class="text-xs text-zinc-500 mb-1 font-medium">Opsi Jawaban (Wajib):
-                                        </div>
+                                        <div class="text-xs text-zinc-500 mb-1 font-medium">Opsi Jawaban (Wajib):</div>
                                         <div
                                             class="p-2 bg-zinc-100 dark:bg-zinc-800 rounded border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-400 max-h-20 overflow-y-auto">
                                             {{ $questions[$index]['options'] }}

@@ -72,10 +72,10 @@
 
             <flux:navlist variant="outline"
                 class="
-                    [&_[data-current]]:!bg-zinc-100
-                    dark:[&_[data-current]]:!bg-zinc-800
-                    [&_[data-current]]:!text-zinc-500
-                    dark:[&_[data-current]]:!text-zinc-400
+                    **:data-current:bg-zinc-100!
+                    dark:**:data-current:bg-zinc-800!
+                    **:data-current:text-zinc-500!
+                    dark:**:data-current:text-zinc-400!
                 ">
 
                 {{-- 1. MENU UNIVERSAL (SEMUA ROLE) --}}
@@ -172,10 +172,6 @@
                             Data Generus
                         </flux:navlist.item>
 
-                        {{-- <flux:navlist.item icon="user-group" :href="route('pjp-management.index')" wire:navigate>
-                            Data PJP
-                        </flux:navlist.item> --}}
-
                         <flux:navlist.item icon="user-group" :href="route('pjp-management.index')"
                             :current="request()->routeIs('pjp-management.*')" wire:navigate>
                             Data PJP
@@ -194,6 +190,12 @@
                         <flux:navlist.item icon="user-group" :href="route('admin-bidang.kmm.index')" wire:navigate>
                             Struktur KMM
                         </flux:navlist.item>
+
+                        <flux:navlist.item icon="banknotes" :href="route('admin-bidang.dana.index')"
+                            :current="request()->routeIs('admin-bidang.fund.*')" wire:navigate>
+                            Pengelolaan Dana
+                        </flux:navlist.item>
+
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -366,6 +368,12 @@
                                 Struktur KMM
                             </flux:navlist.item>
                         @endif
+
+                        @if (str_contains(auth()->user()->scope_bidang, 'Penggalang Dana'))
+                            <flux:navlist.item icon="banknotes" :href="route('admin-bidang.dana.index')" wire:navigate>
+                                Pengelolaan Dana
+                            </flux:navlist.item>
+                        @endif
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun Management" expandable class="mt-4">
@@ -427,7 +435,7 @@
                 <flux:profile :name="auth()->user()->name" :initials="auth()->user()->initials()"
                     icon:trailing="chevrons-up-down" />
 
-                <flux:menu class="w-[220px]">
+                <flux:menu class="w-55">
                     <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                         Settings
                     </flux:menu.item>
