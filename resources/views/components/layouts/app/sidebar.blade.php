@@ -288,22 +288,22 @@
                 {{-- 4. MENU KHUSUS ADMIN BIDANG --}}
                 @role('admin-bidang')
                     <flux:navlist.group heading="Profile Management" expandable class="mt-4">
-                        <flux:navlist.item icon="identification" :href="route('internal.structure')"
+                        <flux:navlist.item icon="identification" :href="route('admin-bidang.structure')"
                             :current="request()->routeIs('internal.structure')" wire:navigate>
                             Struktur Pengurus
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="clipboard-document-list" :href="route('internal.duties')"
+                        <flux:navlist.item icon="clipboard-document-list" :href="route('admin-bidang.duties')"
                             :current="request()->routeIs('internal.duties')" wire:navigate>
                             Tugas & Tanggung Jawab
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="briefcase" :href="route('internal.program')"
+                        <flux:navlist.item icon="briefcase" :href="route('admin-bidang.program')"
                             :current="request()->routeIs('internal.program')" wire:navigate>
                             Program Kerja
                         </flux:navlist.item>
 
-                        <flux:navlist.item icon="map" :href="route('internal.location')"
+                        <flux:navlist.item icon="map" :href="route('admin-bidang.location')"
                             :current="request()->routeIs('internal.location')" wire:navigate>
                             Lokasi & Peta
                         </flux:navlist.item>
