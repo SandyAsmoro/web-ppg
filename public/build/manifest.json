@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-DA3-jb34.css",
+    "file": "assets/app-CJczpZzp.css",
     "src": "resources/css/app.css",
     "isEntry": true,
     "name": "app",
@@ -9,12 +9,12 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Cx_AaOm_.js",
+    "file": "assets/app-C6vIgZto.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
     "css": [
-      "assets/app-DA3-jb34.css"
+      "assets/app-CJczpZzp.css"
     ]
   },
   "resources/js/calendarWidget.js": {
