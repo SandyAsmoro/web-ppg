@@ -2,32 +2,24 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
+// use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-// Pastikan menggunakan ShouldBroadcastNow agar langsung dikirim detik itu juga
-class FundUpdated implements ShouldBroadcastNow 
+// class FundUpdated implements ShouldBroadcast
+class FundUpdated implements ShouldBroadcastNow
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
-
-    public function __construct()
-    {
-        // Kosongkan saja. Tujuannya hanya sebagai "lonceng" untuk me-refresh halaman.
-    }
+    use Dispatchable, SerializesModels;
 
     public function broadcastOn(): array
     {
-        // Kita gunakan PrivateChannel 'fund-management' agar aman
-        return [
-            new PrivateChannel('fund-management'),
-        ];
+        return [new PrivateChannel('fund-management')];
     }
 
-    public function broadcastAs()
+    public function broadcastAs(): string
     {
-        return 'FundUpdated';
+        return 'FundUpdated'; // Tanpa titik di sini — titik ditambah di listener
     }
 }

@@ -1,12 +1,15 @@
 <?php
 
 use Livewire\Volt\Component;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\On;
 use Livewire\WithPagination;
 use App\Models\Transaction;
 use App\Models\Location;
 use Carbon\Carbon;
 
-new class extends Component {
+new #[Layout('components.layouts.app')] #[Title('Pengelolaan Dana')] class extends Component {
     use WithPagination;
 
     public $search = '';
@@ -31,16 +34,15 @@ new class extends Component {
         $this->resetPage();
     }
 
-    public function getListeners()
-    {
-        return [
-            "echo-private:fund-management,.FundUpdated" => 'refreshData',
-        ];
-    }
-
+    // 🔄 Mendengarkan WebSocket broadcast dari Pusher (Private Channel)
+    #[On('echo-private:fund-management,.FundUpdated')]
     public function refreshData()
     {
+        // 1. Tampilkan notifikasi
         $this->dispatch('notify', type: 'success', title: 'Dana Terkini!', message: 'Ada laporan infaq baru yang masuk atau diubah.');
+        
+        // 2. Reset halaman & reload data tabel
+        $this->resetPage();
     }
 
     // --- FUNGSI BUKA MODAL TAMBAH BARU ---
@@ -50,7 +52,7 @@ new class extends Component {
         $this->reset(['editId', 'category', 'amount', 'location_id', 'description']);
         $this->type = 'Pemasukan';
         $this->date = date('Y-m-d');
-        
+
         $this->modalOpen = true;
     }
 
@@ -58,7 +60,7 @@ new class extends Component {
     public function editTransaction($id)
     {
         $trx = Transaction::findOrFail($id);
-        
+
         $this->editId = $trx->id;
         $this->type = $trx->type;
         $this->category = $trx->category;
@@ -148,7 +150,7 @@ new class extends Component {
             <flux:heading size="lg" class="lg:text-xl">Pengelolaan Dana</flux:heading>
             <flux:subheading>Pantau arus kas pemasukan infaq kelompok dan pengeluaran operasional.</flux:subheading>
         </div>
-        
+
         {{-- TOMBOL BARU DIPERBARUI --}}
         <flux:button wire:click="openCreateModal" variant="primary" icon="plus" class="shrink-0">
             Catat Transaksi
@@ -174,7 +176,7 @@ new class extends Component {
     {{-- PENCARIAN & TABEL TRANSAKSI --}}
     <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari kelompok atau kategori..." class="w-full md:w-80 mb-4" />
-        
+
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
                 <thead class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase text-zinc-500">
@@ -212,7 +214,7 @@ new class extends Component {
                             <td class="px-4 py-3 text-right font-bold {{ $trx->type === 'Pemasukan' ? 'text-emerald-600' : 'text-red-600' }}">
                                 {{ $trx->type === 'Pemasukan' ? '+' : '-' }} Rp {{ number_format($trx->amount, 0, ',', '.') }}
                             </td>
-                            
+
                             {{-- KOLOM AKSI (EDIT) --}}
                             <td class="px-4 py-3 text-center">
                                 {{-- Jika deskripsi kosong ATAU tidak mengandung kata "Infaq otomatis", maka BOLEH DIEDIT --}}
