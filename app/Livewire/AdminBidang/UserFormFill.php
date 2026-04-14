@@ -92,7 +92,7 @@ class UserFormFill extends Component
         $this->validate($rules, $messages);
 
         DB::transaction(function () {
-            
+
             $response = MuslimunResponse::updateOrCreate(
                 [
                     'muslimun_form_id' => $this->form->id,
@@ -112,11 +112,11 @@ class UserFormFill extends Component
 
             foreach ($this->answers as $questionId => $answerValue) {
                 $finalValue = $answerValue;
-                
+
                 if (is_array($answerValue)) {
                     $finalValue = implode(', ', array_filter($answerValue));
                 }
-                
+
                 // Simpan jawaban ke tabel jawaban form utama
                 MuslimunAnswer::create([
                     'muslimun_response_id' => $response->id,
@@ -184,12 +184,12 @@ class UserFormFill extends Component
         session()->flash('notify', [
             'type' => 'success',
             'title' => 'Berhasil Disimpan',
-            'message' => $this->existingResponseId 
-                ? 'Jawaban Anda berhasil diperbarui.' 
+            'message' => $this->existingResponseId
+                ? 'Jawaban Anda berhasil diperbarui.'
                 : 'Jawaban dan Data Infaq telah berhasil dikirim.'
         ]);
 
-        return redirect()->route('muslimun-user.index');
+        return redirect()->route('bidang.muslimun.forms.index');
     }
 
     public function render()

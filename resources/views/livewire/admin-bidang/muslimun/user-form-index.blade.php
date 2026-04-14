@@ -55,14 +55,14 @@
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 @if ($isFilled)
                                     {{-- Tombol EDIT (Warna Abu-abu/Subtle) --}}
-                                    <flux:button :href="route('muslimun-fill.show', $form->id)" wire:navigate
+                                    <flux:button :href="route('bidang.muslimun.forms.fill', $form->id)" wire:navigate
                                         size="sm" variant="ghost" icon="pencil-square"
                                         class="text-zinc-600 dark:text-zinc-400">
                                         Lihat / Edit
                                     </flux:button>
                                 @else
                                     {{-- Tombol ISI BARU (Warna Primary) --}}
-                                    <flux:button :href="route('muslimun-fill.show', $form->id)" wire:navigate
+                                    <flux:button :href="route('bidang.muslimun.forms.fill', $form->id)" wire:navigate
                                         size="sm" variant="primary" icon="pencil-square">
                                         Isi Form
                                     </flux:button>
@@ -116,13 +116,13 @@
                 {{-- Action Card --}}
                 <div class="pt-3 border-t border-zinc-100 dark:border-zinc-800 mt-auto">
                     @if ($isFilled)
-                        <a href="{{ route('muslimun-fill.show', $form->id) }}" wire:navigate
+                        <a href="{{ route('bidang.muslimun.forms.fill', $form->id) }}" wire:navigate
                             class="flex items-center justify-center gap-2 w-full py-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300 rounded-lg text-xs font-bold transition-colors">
                             <flux:icon.pencil-square class="size-4" />
                             Lihat / Edit Jawaban
                         </a>
                     @else
-                        <a href="{{ route('muslimun-fill.show', $form->id) }}" wire:navigate
+                        <a href="{{ route('bidang.muslimun.forms.fill', $form->id) }}" wire:navigate
                             class="flex items-center justify-center gap-2 w-full py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg text-xs font-bold transition-colors">
                             <flux:icon.pencil-square class="size-4" />
                             Isi Form Sekarang

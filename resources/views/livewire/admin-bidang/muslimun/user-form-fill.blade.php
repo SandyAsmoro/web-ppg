@@ -2,7 +2,7 @@
 
     {{-- Tombol Kembali --}}
     <div class="mb-6">
-        <a href="{{ route('muslimun-user.index') }}" wire:navigate
+        <a href="{{ route('bidang.muslimun.forms.index') }}" wire:navigate
             class="flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 transition">
             <flux:icon icon="arrow-left" class="size-4" />
             Kembali ke Daftar
@@ -32,7 +32,7 @@
         {{-- Body Questions --}}
         <div class="p-6 space-y-8">
             <form wire:submit="submit">
-                
+
                 {{-- KARENA PERTANYAAN KELOMPOK DAN INFAQ SUDAH BERSATU DARI SUPER ADMIN, KITA CUKUP MELAKUKAN LOOPING SAJA --}}
                 @foreach ($form->questions as $index => $question)
                     <div class="space-y-3 pb-6 border-b border-zinc-100 dark:border-zinc-800 last:border-0 last:pb-0">
@@ -46,7 +46,7 @@
                         @if ($question->question_type === 'textarea')
                             <flux:textarea wire:model="answers.{{ $question->id }}" rows="4"
                                 placeholder="Tulis jawaban Anda disini..." />
-                        
+
                         @elseif($question->question_type === 'radio')
                             <div class="space-y-2 mt-2">
                                 @if ($question->options && is_array($question->options))
@@ -64,7 +64,7 @@
                                     @endforeach
                                 @endif
                             </div>
-                        
+
                         @elseif($question->question_type === 'checkbox')
                             <div class="space-y-2 mt-2">
                                 @if ($question->options && is_array($question->options))
@@ -82,7 +82,7 @@
                                     @endforeach
                                 @endif
                             </div>
-                        
+
                         @elseif($question->question_type === 'select')
                             <div class="mt-2">
                                 <flux:select wire:model="answers.{{ $question->id }}"
@@ -95,14 +95,14 @@
                                     @endif
                                 </flux:select>
                             </div>
-                        
+
                         @elseif($question->question_type === 'number')
                             <flux:input wire:model="answers.{{ $question->id }}" type="number"
                                 placeholder="Masukkan angka..." />
-                                
+
                         @elseif($question->question_type === 'date')
                             <flux:input wire:model="answers.{{ $question->id }}" type="date" />
-                            
+
                         @else
                             {{-- Default Text Input --}}
                             <flux:input wire:model="answers.{{ $question->id }}" type="text"
@@ -117,7 +117,7 @@
                 @endforeach
 
                 <div class="mt-8 pt-4 border-t border-zinc-100 dark:border-zinc-700 flex justify-end gap-3">
-                    <flux:button href="{{ route('muslimun-user.index') }}" wire:navigate variant="ghost">Batal
+                    <flux:button href="{{ route('bidang.muslimun.forms.index') }}" wire:navigate variant="ghost">Batal
                     </flux:button>
 
                     @php
