@@ -19,7 +19,7 @@ new class extends Component {
 }; ?>
 
 {{-- wire:poll.5s artinya komponen ini akan refresh otomatis setiap 5 detik --}}
-<div wire:poll.5s class="flex items-center">
+<div wire:poll.60s class="flex items-center">
     @if ($count > 0)
         <flux:badge color="red" size="sm" class="ms-2 animate-pulse">
             {{ $count }}
