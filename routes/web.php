@@ -3,6 +3,7 @@
 use App\Http\Middleware\BlockGuestUser;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
+use App\Livewire\AdminBidang\FundManagement;
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
 use App\Livewire\Pembina\MuslimunData as PembinaMuslimunData;
@@ -120,7 +121,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
         Volt::route('kmm', 'admin-bidang.generus.youth-structure-management')->name('kmm-management.index');
 
         // --- Pengelolaan Dana ---
-        Volt::route('dana', 'admin-bidang.dana.fund-management')->name('dana.index');
+        Route::get('dana', FundManagement::class)->name('dana.index');
 
         // --- Muslimun ---
         Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');
@@ -197,7 +198,7 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
         Volt::route('kmm', 'admin-bidang.generus.youth-structure-management')->name('kmm.index');
 
         // --- Pengelolaan Dana (scope: Penggalang Dana / Pengurus Harian) ---
-        Volt::route('dana', 'admin-bidang.dana.fund-management')->name('dana.index');
+        Route::get('dana', FundManagement::class)->name('dana.index');
 
         // --- Form Muslimun ---
         Route::prefix('muslimun')->name('muslimun.')->group(function () {

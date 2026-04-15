@@ -1,280 +1,215 @@
-<?php
-
-use Livewire\Volt\Component;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
-use Livewire\Attributes\On;
-use Livewire\WithPagination;
-use App\Models\Transaction;
-use App\Models\Location;
-use Carbon\Carbon;
-
-new #[Layout('components.layouts.app')] #[Title('Pengelolaan Dana')] class extends Component {
-    use WithPagination;
-
-    public $search = '';
-
-    // Property untuk Form Modal
-    public $modalOpen = false;
-    public $editId = null; // Menyimpan ID jika sedang mengedit
-    public $type = 'Pemasukan';
-    public $category = '';
-    public $amount = '';
-    public $date = '';
-    public $location_id = '';
-    public $description = '';
-
-    public function mount()
-    {
-        $this->date = date('Y-m-d');
-    }
-
-    public function updatedSearch()
-    {
-        $this->resetPage();
-    }
-
-    // 🔄 Mendengarkan WebSocket broadcast dari Pusher (Private Channel)
-    #[On('echo-private:fund-management,.FundUpdated')]
-    public function refreshData()
-    {
-        // 1. Tampilkan notifikasi
-        $this->dispatch('notify', type: 'success', title: 'Dana Terkini!', message: 'Ada laporan infaq baru yang masuk atau diubah.');
-        
-        // 2. Reset halaman & reload data tabel
-        $this->resetPage();
-    }
-
-    // --- FUNGSI BUKA MODAL TAMBAH BARU ---
-    public function openCreateModal()
-    {
-        // Reset form ke kosong
-        $this->reset(['editId', 'category', 'amount', 'location_id', 'description']);
-        $this->type = 'Pemasukan';
-        $this->date = date('Y-m-d');
-
-        $this->modalOpen = true;
-    }
-
-    // --- FUNGSI BUKA MODAL EDIT ---
-    public function editTransaction($id)
-    {
-        $trx = Transaction::findOrFail($id);
-
-        $this->editId = $trx->id;
-        $this->type = $trx->type;
-        $this->category = $trx->category;
-        $this->amount = $trx->amount;
-        $this->date = Carbon::parse($trx->date)->format('Y-m-d');
-        $this->location_id = $trx->location_id ?? '';
-        $this->description = $trx->description;
-
-        $this->modalOpen = true;
-    }
-
-    // --- FUNGSI SIMPAN (CREATE / UPDATE) ---
-    public function saveTransaction()
-    {
-        $this->validate([
-            'type' => 'required|in:Pemasukan,Pengeluaran',
-            'category' => 'required|string|max:255',
-            'amount' => 'required|numeric|min:1',
-            'date' => 'required|date',
-            'location_id' => 'nullable|exists:locations,id',
-            'description' => 'nullable|string',
-        ]);
-
-        if ($this->editId) {
-            // MODE EDIT
-            $trx = Transaction::findOrFail($this->editId);
-            $trx->update([
-                'type' => $this->type,
-                'category' => $this->category,
-                'amount' => $this->amount,
-                'date' => $this->date,
-                'location_id' => $this->location_id ?: null,
-                'description' => $this->description,
-            ]);
-            $message = 'Transaksi berhasil diperbarui!';
-        } else {
-            // MODE TAMBAH BARU
-            Transaction::create([
-                'type' => $this->type,
-                'category' => $this->category,
-                'amount' => $this->amount,
-                'date' => $this->date,
-                'location_id' => $this->location_id ?: null,
-                'description' => $this->description,
-                'user_id' => auth()->id(),
-            ]);
-            $message = 'Transaksi manual berhasil dicatat!';
-        }
-
-        $this->modalOpen = false;
-        broadcast(new \App\Events\FundUpdated());
-        $this->dispatch('notify', type: 'success', title: 'Berhasil', message: $message);
-    }
-
-    public function with(): array
-    {
-        $totalPemasukan = Transaction::where('type', 'Pemasukan')->sum('amount') ?? 0;
-        $totalPengeluaran = Transaction::where('type', 'Pengeluaran')->sum('amount') ?? 0;
-        $saldoAkhir = $totalPemasukan - $totalPengeluaran;
-
-        $transactions = Transaction::with(['location', 'user'])
-            ->where(function ($query) {
-                $query->where('category', 'like', '%' . $this->search . '%')
-                      ->orWhereHas('location', function ($q) {
-                          $q->where('name', 'like', '%' . $this->search . '%');
-                      });
-            })
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
-
-        $locations = Location::orderBy('village')->orderBy('name')->get();
-
-        return [
-            'totalPemasukan' => $totalPemasukan,
-            'totalPengeluaran' => $totalPengeluaran,
-            'saldoAkhir' => $saldoAkhir,
-            'transactions' => $transactions,
-            'locations' => $locations,
-        ];
-    }
-}; ?>
-
 <div class="flex flex-col gap-6">
     {{-- HEADER PAGE & TOMBOL --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Pengelolaan Dana</flux:heading>
-            <flux:subheading>Pantau arus kas pemasukan infaq kelompok dan pengeluaran operasional.</flux:subheading>
+            <h1 class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">Pengelolaan Dana Infaq</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Pantau dan kelola dana infaq dari form Muslimun secara real-time</p>
         </div>
-
-        {{-- TOMBOL BARU DIPERBARUI --}}
-        <flux:button wire:click="openCreateModal" variant="primary" icon="plus" class="shrink-0">
-            Catat Transaksi
-        </flux:button>
     </div>
 
     {{-- KARTU RINGKASAN --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {{-- Total Infaq Semua Form --}}
         <div class="p-5 bg-white dark:bg-zinc-900 border border-emerald-200 dark:border-emerald-900 rounded-xl shadow-sm">
-            <div class="text-sm font-medium text-zinc-500 mb-2">Total Pemasukan</div>
-            <div class="text-2xl font-bold text-emerald-600">Rp {{ number_format($totalPemasukan, 0, ',', '.') }}</div>
-        </div>
-        <div class="p-5 bg-white dark:bg-zinc-900 border border-red-200 dark:border-red-900 rounded-xl shadow-sm">
-            <div class="text-sm font-medium text-zinc-500 mb-2">Total Pengeluaran</div>
-            <div class="text-2xl font-bold text-red-600">Rp {{ number_format($totalPengeluaran, 0, ',', '.') }}</div>
-        </div>
-        <div class="p-5 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-xl shadow-sm">
-            <div class="text-sm font-medium text-blue-600 dark:text-blue-400 mb-2">Saldo Akhir</div>
-            <div class="text-2xl font-bold text-blue-700 dark:text-blue-300">Rp {{ number_format($saldoAkhir, 0, ',', '.') }}</div>
-        </div>
-    </div>
-
-    {{-- PENCARIAN & TABEL TRANSAKSI --}}
-    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari kelompok atau kategori..." class="w-full md:w-80 mb-4" />
-
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
-                <thead class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase text-zinc-500">
-                    <tr>
-                        <th class="px-4 py-3">Tanggal</th>
-                        <th class="px-4 py-3">Kategori / Keterangan</th>
-                        <th class="px-4 py-3">Terkait Kelompok</th>
-                        <th class="px-4 py-3">Jenis</th>
-                        <th class="px-4 py-3 text-right">Nominal</th>
-                        <th class="px-4 py-3 text-center">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
-                    @forelse($transactions as $trx)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50">
-                            <td class="px-4 py-3 whitespace-nowrap">{{ \Carbon\Carbon::parse($trx->date)->format('d M Y') }}</td>
-                            <td class="px-4 py-3">
-                                <div class="font-bold text-zinc-900 dark:text-white">{{ $trx->category }}</div>
-                                @if($trx->description)
-                                    <div class="text-xs text-zinc-500 mt-0.5 truncate max-w-xs" title="{{ $trx->description }}">{{ $trx->description }}</div>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3">
-                                <div class="text-xs text-zinc-500 flex items-center gap-1">
-                                    <flux:icon.map-pin class="size-3" /> {{ $trx->location->name ?? 'Umum (Tidak Terkait)' }}
-                                </div>
-                            </td>
-                            <td class="px-4 py-3">
-                                @if ($trx->type === 'Pemasukan')
-                                    <flux:badge color="green" size="sm">Pemasukan</flux:badge>
-                                @else
-                                    <flux:badge color="red" size="sm">Pengeluaran</flux:badge>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3 text-right font-bold {{ $trx->type === 'Pemasukan' ? 'text-emerald-600' : 'text-red-600' }}">
-                                {{ $trx->type === 'Pemasukan' ? '+' : '-' }} Rp {{ number_format($trx->amount, 0, ',', '.') }}
-                            </td>
-
-                            {{-- KOLOM AKSI (EDIT) --}}
-                            <td class="px-4 py-3 text-center">
-                                {{-- Jika deskripsi kosong ATAU tidak mengandung kata "Infaq otomatis", maka BOLEH DIEDIT --}}
-                                @if(empty($trx->description) || !str_contains($trx->description, 'Infaq otomatis'))
-                                    <button wire:click="editTransaction({{ $trx->id }})" class="p-1.5 text-zinc-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded transition" title="Edit Transaksi">
-                                        <flux:icon.pencil-square class="size-4" />
-                                    </button>
-                                @else
-                                    <span class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider cursor-help" title="Diedit melalui form Muslimun">Sistem</span>
-                                @endif
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-4 py-8 text-center text-zinc-500">Belum ada data transaksi.</td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-4">{{ $transactions->links() }}</div>
-    </div>
-
-    {{-- ========================================== --}}
-    {{-- MODAL TAMBAH / EDIT TRANSAKSI MANUAL --}}
-    {{-- ========================================== --}}
-    <flux:modal wire:model="modalOpen" class="md:w-[32rem]">
-        <form wire:submit="saveTransaction" class="space-y-5">
-            <div>
-                <flux:heading size="lg">{{ $editId ? 'Edit Transaksi' : 'Catat Transaksi Manual' }}</flux:heading>
-                <flux:subheading>{{ $editId ? 'Ubah detail data transaksi.' : 'Catat pemasukan tambahan atau pengeluaran dana.' }}</flux:subheading>
-            </div>
-
-            <flux:radio.group wire:model="type" label="Jenis Transaksi">
-                <div class="flex gap-6 mt-1">
-                    <flux:radio value="Pemasukan" label="Pemasukan Dana" />
-                    <flux:radio value="Pengeluaran" label="Pengeluaran Dana" />
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400 font-medium">Total Infaq (Semua Form)</p>
+                    <p class="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-2">
+                        Rp {{ number_format($totalAllForms, 0, ',', '.') }}
+                    </p>
                 </div>
-            </flux:radio.group>
+                <flux:icon icon="banknotes" class="size-6 text-emerald-600 dark:text-emerald-400 opacity-20" />
+            </div>
+        </div>
 
-            <flux:input wire:model="category" label="Kategori" placeholder="Contoh: Donasi Umum, Listrik, Konsumsi Rapat..." required />
+        {{-- Total Response --}}
+        <div class="p-5 bg-white dark:bg-zinc-900 border border-blue-200 dark:border-blue-900 rounded-xl shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400 font-medium">Total Response</p>
+                    <p class="text-3xl font-bold text-blue-600 dark:text-blue-400 mt-2">{{ $totalResponses }}</p>
+                    <p class="text-xs text-zinc-500 mt-1">dari semua form</p>
+                </div>
+                <flux:icon icon="users" class="size-6 text-blue-600 dark:text-blue-400 opacity-20" />
+            </div>
+        </div>
 
-            <div class="grid grid-cols-2 gap-4">
-                <flux:input wire:model="date" type="date" label="Tanggal" required />
-                <flux:input wire:model="amount" type="number" label="Nominal (Rp)" placeholder="Contoh: 150000" min="1" required />
+        {{-- Form yang Aktif --}}
+        <div class="p-5 bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-900 rounded-xl shadow-sm">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-sm text-zinc-600 dark:text-zinc-400 font-medium">Form Aktif</p>
+                    <p class="text-3xl font-bold text-purple-600 dark:text-purple-400 mt-2">{{ $forms->count() }}</p>
+                    <p class="text-xs text-zinc-500 mt-1">dengan pertanyaan infaq</p>
+                </div>
+                <flux:icon icon="document-text" class="size-6 text-purple-600 dark:text-purple-400 opacity-20" />
+            </div>
+        </div>
+    </div>
+
+    {{-- FILTER & PENCARIAN --}}
+    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <div class="flex flex-col md:flex-row gap-4">
+            {{-- Dropdown Pilih Form --}}
+            <div class="flex-1">
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Pilih Form</label>
+                <flux:select wire:model.live="formId" class="w-full">
+                    <option value="">-- Pilih Form --</option>
+                    @foreach ($forms as $form)
+                        <option value="{{ $form->id }}">
+                            {{ $form->title }} ({{ $form->muslimunResponses->count() }} response)
+                        </option>
+                    @endforeach
+                </flux:select>
             </div>
 
-            <flux:select wire:model="location_id" label="Terkait Kelompok (Opsional)" placeholder="Pilih Kelompok (Opsional)">
-                <flux:select.option value="">-- Umum / Tidak Terkait --</flux:select.option>
-                @foreach($locations as $loc)
-                    <flux:select.option value="{{ $loc->id }}">{{ $loc->name }} ({{ $loc->village }})</flux:select.option>
-                @endforeach
-            </flux:select>
-
-            <flux:textarea wire:model="description" label="Keterangan (Opsional)" placeholder="Tambahkan catatan khusus jika diperlukan..." rows="3" />
-
-            <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button type="submit" variant="primary">Simpan Transaksi</flux:button>
+            {{-- Search by Name --}}
+            <div class="flex-1">
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Cari Anggota</label>
+                <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+                    placeholder="Nama anggota..." />
             </div>
-        </form>
-    </flux:modal>
+
+            {{-- Export Button --}}
+            @if ($selectedForm)
+                <div class="flex items-end">
+                    <flux:button wire:click="exportForm({{ $selectedForm->id }})" variant="ghost" icon="arrow-down-tray" class="shrink-0">
+                        Export Excel
+                    </flux:button>
+                </div>
+            @endif
+        </div>
+    </div>
+
+    {{-- DATA INFAQ FORM YANG DIPILIH --}}
+    @if ($selectedForm)
+        <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+            {{-- Header dengan Judul Form & Total --}}
+            <div class="mb-6 pb-4 border-b border-zinc-200 dark:border-zinc-700">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{ $selectedForm->title }}</h2>
+                        @if ($selectedForm->description)
+                            <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{{ $selectedForm->description }}</p>
+                        @endif
+                    </div>
+                    <div class="text-right">
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Total Infaq Form Ini</p>
+                        <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                            Rp {{ number_format($totalInfaq, 0, ',', '.') }}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Tabel Desktop --}}
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
+                        <tr>
+                            <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">No</th>
+                            <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Nama Anggota</th>
+                            <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Email</th>
+                            <th class="px-6 py-3 text-right font-semibold text-zinc-900 dark:text-zinc-100">Nominal Infaq</th>
+                            <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Tanggal Input</th>
+                            <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Update Terakhir</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                        @forelse ($infaqData as $index => $response)
+                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                                <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">
+                                    {{ ($infaqData->currentPage() - 1) * 15 + $index + 1 }}
+                                </td>
+                                <td class="px-6 py-3 font-medium text-zinc-900 dark:text-zinc-100">
+                                    {{ $response->user->name ?? '-' }}
+                                </td>
+                                <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">
+                                    {{ $response->user->email ?? '-' }}
+                                </td>
+                                <td class="px-6 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                                    @php
+                                        $infaqAmount = 0;
+                                        foreach ($response->answers as $answer) {
+                                            $infaqAmount = (int) $answer->answer_value;
+                                            break;
+                                        }
+                                    @endphp
+                                    Rp {{ number_format($infaqAmount, 0, ',', '.') }}
+                                </td>
+                                <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">
+                                    {{ $response->created_at->format('d-m-Y H:i') }}
+                                </td>
+                                <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">
+                                    {{ $response->updated_at->format('d-m-Y H:i') }}
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="px-6 py-8 text-center text-zinc-500 dark:text-zinc-400">
+                                    <flux:icon icon="inbox" class="size-8 mx-auto mb-2 opacity-30" />
+                                    <p>Belum ada data infaq untuk form ini</p>
+                                </td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            {{-- Card Mobile --}}
+            <div class="md:hidden space-y-3">
+                @forelse ($infaqData as $index => $response)
+                    <div class="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg border border-zinc-200 dark:border-zinc-700">
+                        <div class="flex justify-between items-start mb-3">
+                            <div>
+                                <p class="font-semibold text-zinc-900 dark:text-zinc-100">
+                                    {{ $response->user->name ?? '-' }}
+                                </p>
+                                <p class="text-xs text-zinc-500">{{ $response->user->email ?? '-' }}</p>
+                            </div>
+                            @php
+                                $infaqAmount = 0;
+                                foreach ($response->answers as $answer) {
+                                    $infaqAmount = (int) $answer->answer_value;
+                                    break;
+                                }
+                            @endphp
+                            <p class="text-lg font-bold text-emerald-600 dark:text-emerald-400">
+                                Rp {{ number_format($infaqAmount, 0, ',', '.') }}
+                            </p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 text-xs text-zinc-600 dark:text-zinc-400">
+                            <div>
+                                <span class="block font-medium">Input</span>
+                                {{ $response->created_at->format('d-m-Y H:i') }}
+                            </div>
+                            <div>
+                                <span class="block font-medium">Update</span>
+                                {{ $response->updated_at->format('d-m-Y H:i') }}
+                            </div>
+                        </div>
+                    </div>
+                @empty
+                    <div class="p-8 text-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50">
+                        <flux:icon icon="inbox" class="size-8 mx-auto mb-2 text-zinc-400" />
+                        <p class="text-zinc-500 dark:text-zinc-400">Belum ada data infaq untuk form ini</p>
+                    </div>
+                @endforelse
+            </div>
+
+            {{-- Pagination --}}
+            @if ($infaqData->hasPages())
+                <div class="mt-6 pt-4 border-t border-zinc-200 dark:border-zinc-700">
+                    {{ $infaqData->links() }}
+                </div>
+            @endif
+        </div>
+    @else
+        {{-- Empty State --}}
+        <div class="bg-white dark:bg-zinc-900 p-12 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-700 text-center">
+            <flux:icon icon="document-text" class="size-12 mx-auto text-zinc-400 dark:text-zinc-600 mb-4" />
+            <h3 class="text-lg font-semibold text-zinc-900 dark:text-zinc-100 mb-2">Tidak Ada Form Infaq</h3>
+            <p class="text-zinc-600 dark:text-zinc-400">Silakan buat form dengan pertanyaan infaq terlebih dahulu dari halaman Form Management.</p>
+        </div>
+    @endif
 </div>
