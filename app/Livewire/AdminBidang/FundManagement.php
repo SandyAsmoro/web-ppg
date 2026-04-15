@@ -23,15 +23,8 @@ class FundManagement extends Component
 
     public function mount()
     {
-        $firstForm = MuslimunForm::where('status', 'published')
-            ->whereHas('questions', function ($q) {
-                $q->where('question_text', 'like', '%Infaq%');
-            })
-            ->first();
-
-        if ($firstForm) {
-            $this->formId = $firstForm->id;
-        }
+        // Set default ke 'all' untuk menampilkan semua infaq
+        $this->formId = 'all';
     }
 
     public function updatedSearch()
@@ -41,7 +34,7 @@ class FundManagement extends Component
 
     public function selectForm($id)
     {
-        $this->formId = $id;
+        $this->formId = $id === '' ? 'all' : $id;
         $this->resetPage();
     }
 
@@ -60,6 +53,13 @@ class FundManagement extends Component
         return Excel::download(new InfaqExport($formId), $filename);
     }
 
+    public function exportAllForms()
+    {
+        $filename = 'Infaq_Semua_Form_' . now()->format('d-m-Y') . '.xlsx';
+
+        return Excel::download(new InfaqExport(null), $filename);
+    }
+
     public function render()
     {
         $forms = MuslimunForm::where('status', 'published')
@@ -70,27 +70,33 @@ class FundManagement extends Component
             ->orderBy('created_at', 'desc')
             ->get();
 
-        if (!$this->formId && $forms->isNotEmpty()) {
-            $this->formId = $forms->first()->id;
-        }
-
-        $selectedForm = $this->formId ? $forms->find($this->formId) : null;
+        $selectedForm = null;
         $infaqData = collect();
         $totalInfaq = 0;
 
-        if ($selectedForm) {
-            $infaqQuestion = $selectedForm->questions()
-                ->where('question_text', 'like', '%Infaq%')
-                ->first();
+        // Jika formId adalah 'all', tampilkan semua infaq dari semua form
+        if ($this->formId === 'all') {
+            $selectedForm = null; // Tidak ada form yang dipilih
 
-            if ($infaqQuestion) {
-                $infaqData = MuslimunResponse::where('muslimun_form_id', $selectedForm->id)
-                    ->with(['user'])
-                    ->whereHas('answers', function ($q) use ($infaqQuestion) {
-                        $q->where('muslimun_question_id', $infaqQuestion->id);
+            // Query semua infaq dari semua form yang punya pertanyaan infaq
+            $infaqQuestionIds = [];
+            foreach ($forms as $form) {
+                $infaqQuestion = $form->questions()
+                    ->where('question_text', 'like', '%Infaq%')
+                    ->first();
+                if ($infaqQuestion) {
+                    $infaqQuestionIds[] = $infaqQuestion->id;
+                }
+            }
+
+            if (!empty($infaqQuestionIds)) {
+                // Query dengan pagination
+                $infaqData = MuslimunResponse::with(['user', 'form'])
+                    ->whereHas('answers', function ($q) use ($infaqQuestionIds) {
+                        $q->whereIn('muslimun_question_id', $infaqQuestionIds);
                     })
-                    ->with(['answers' => function ($q) use ($infaqQuestion) {
-                        $q->where('muslimun_question_id', $infaqQuestion->id);
+                    ->with(['answers' => function ($q) use ($infaqQuestionIds) {
+                        $q->whereIn('muslimun_question_id', $infaqQuestionIds);
                     }])
                     ->when($this->search, function ($q) {
                         $q->whereHas('user', function ($u) {
@@ -100,18 +106,62 @@ class FundManagement extends Component
                     ->latest()
                     ->paginate(15);
 
-                $totalInfaq = MuslimunResponse::where('muslimun_form_id', $selectedForm->id)
-                    ->whereHas('answers', function ($q) use ($infaqQuestion) {
-                        $q->where('muslimun_question_id', $infaqQuestion->id);
-                    })
-                    ->with(['answers' => function ($q) use ($infaqQuestion) {
-                        $q->where('muslimun_question_id', $infaqQuestion->id);
-                    }])
-                    ->get()
-                    ->sum(function ($response) {
-                        $answer = $response->answers->first();
-                        return $answer ? (int) $answer->answer_value : 0;
-                    });
+                // Hitung total infaq dari semua form
+                $totalInfaq = MuslimunResponse::whereHas('answers', function ($q) use ($infaqQuestionIds) {
+                    $q->whereIn('muslimun_question_id', $infaqQuestionIds);
+                })
+                ->with(['answers' => function ($q) use ($infaqQuestionIds) {
+                    $q->whereIn('muslimun_question_id', $infaqQuestionIds);
+                }])
+                ->get()
+                ->sum(function ($response) {
+                    $answer = $response->answers->first();
+                    return $answer ? (int) $answer->answer_value : 0;
+                });
+            } else {
+                $infaqData = collect();
+                $totalInfaq = 0;
+            }
+        }
+        // Jika formId dipilih (bukan 'all')
+        elseif ($this->formId) {
+            $selectedForm = $forms->find($this->formId);
+
+            if ($selectedForm) {
+                $infaqQuestion = $selectedForm->questions()
+                    ->where('question_text', 'like', '%Infaq%')
+                    ->first();
+
+                if ($infaqQuestion) {
+                    $infaqData = MuslimunResponse::where('muslimun_form_id', $selectedForm->id)
+                        ->with(['user'])
+                        ->whereHas('answers', function ($q) use ($infaqQuestion) {
+                            $q->where('muslimun_question_id', $infaqQuestion->id);
+                        })
+                        ->with(['answers' => function ($q) use ($infaqQuestion) {
+                            $q->where('muslimun_question_id', $infaqQuestion->id);
+                        }])
+                        ->when($this->search, function ($q) {
+                            $q->whereHas('user', function ($u) {
+                                $u->where('name', 'like', '%' . $this->search . '%');
+                            });
+                        })
+                        ->latest()
+                        ->paginate(15);
+
+                    $totalInfaq = MuslimunResponse::where('muslimun_form_id', $selectedForm->id)
+                        ->whereHas('answers', function ($q) use ($infaqQuestion) {
+                            $q->where('muslimun_question_id', $infaqQuestion->id);
+                        })
+                        ->with(['answers' => function ($q) use ($infaqQuestion) {
+                            $q->where('muslimun_question_id', $infaqQuestion->id);
+                        }])
+                        ->get()
+                        ->sum(function ($response) {
+                            $answer = $response->answers->first();
+                            return $answer ? (int) $answer->answer_value : 0;
+                        });
+                }
             }
         }
 

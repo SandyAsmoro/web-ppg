@@ -133,6 +133,9 @@
                         <flux:navlist.item icon="banknotes" :href="route('admin.dana.index')" :current="request()->routeIs('admin.dana.*')" wire:navigate>
                             Pengelolaan Dana
                         </flux:navlist.item>
+                        <flux:navlist.item icon="arrow-trending-up" :href="route('admin.transaksi.index')" :current="request()->routeIs('admin.transaksi.*')" wire:navigate>
+                            Pengelolaan Transaksi
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun" expandable class="mt-4">
@@ -254,6 +257,9 @@
                         @if(str_contains(auth()->user()->scope_bidang ?? '', 'Penggalang Dana') || str_contains(auth()->user()->scope_bidang ?? '', 'Pengurus Harian'))
                             <flux:navlist.item icon="banknotes" :href="route('bidang.dana.index')" :current="request()->routeIs('bidang.dana.*')" wire:navigate>
                                 Pengelolaan Dana
+                            </flux:navlist.item>
+                            <flux:navlist.item icon="arrow-trending-up" :href="route('bidang.transaksi.index')" :current="request()->routeIs('bidang.transaksi.*')" wire:navigate>
+                                Pengelolaan Transaksi
                             </flux:navlist.item>
                         @endif
                     </flux:navlist.group>

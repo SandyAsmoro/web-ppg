@@ -54,7 +54,7 @@
             <div class="flex-1">
                 <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Pilih Form</label>
                 <flux:select wire:model.live="formId" class="w-full">
-                    <option value="">-- Pilih Form --</option>
+                    <option value="all">📊 All (Semua Form)</option>
                     @foreach ($forms as $form)
                         <option value="{{ $form->id }}">
                             {{ $form->title }} ({{ $form->muslimunResponses->count() }} response)
@@ -77,24 +77,41 @@
                         Export Excel
                     </flux:button>
                 </div>
+            @elseif ($formId === 'all')
+                <div class="flex items-end">
+                    <flux:button wire:click="exportAllForms()" variant="ghost" icon="arrow-down-tray" class="shrink-0">
+                        Export Excel
+                    </flux:button>
+                </div>
             @endif
         </div>
     </div>
 
-    {{-- DATA INFAQ FORM YANG DIPILIH --}}
-    @if ($selectedForm)
+    {{-- DATA INFAQ FORM YANG DIPILIH ATAU SEMUA FORM --}}
+    @if ($selectedForm || $formId === 'all')
         <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
             {{-- Header dengan Judul Form & Total --}}
             <div class="mb-6 pb-4 border-b border-zinc-200 dark:border-zinc-700">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div>
-                        <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{ $selectedForm->title }}</h2>
-                        @if ($selectedForm->description)
-                            <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{{ $selectedForm->description }}</p>
+                        @if ($selectedForm)
+                            <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{ $selectedForm->title }}</h2>
+                            @if ($selectedForm->description)
+                                <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">{{ $selectedForm->description }}</p>
+                            @endif
+                        @else
+                            <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">📊 Semua Laporan Infaq</h2>
+                            <p class="text-sm text-zinc-600 dark:text-zinc-400 mt-1">Menampilkan data infaq dari semua form aktif</p>
                         @endif
                     </div>
                     <div class="text-right">
-                        <p class="text-xs text-zinc-600 dark:text-zinc-400 font-medium">Total Infaq Form Ini</p>
+                        <p class="text-xs text-zinc-600 dark:text-zinc-400 font-medium">
+                            @if ($selectedForm)
+                                Total Infaq Form Ini
+                            @else
+                                Total Semua Infaq
+                            @endif
+                        </p>
                         <p class="text-2xl font-bold text-emerald-600 dark:text-emerald-400">
                             Rp {{ number_format($totalInfaq, 0, ',', '.') }}
                         </p>
@@ -108,6 +125,9 @@
                     <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
                         <tr>
                             <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">No</th>
+                            @if ($formId === 'all')
+                                <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Form</th>
+                            @endif
                             <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Nama Anggota</th>
                             <th class="px-6 py-3 text-left font-semibold text-zinc-900 dark:text-zinc-100">Email</th>
                             <th class="px-6 py-3 text-right font-semibold text-zinc-900 dark:text-zinc-100">Nominal Infaq</th>
@@ -121,6 +141,11 @@
                                 <td class="px-6 py-3 text-zinc-600 dark:text-zinc-400">
                                     {{ ($infaqData->currentPage() - 1) * 15 + $index + 1 }}
                                 </td>
+                                @if ($formId === 'all')
+                                    <td class="px-6 py-3 font-medium text-purple-600 dark:text-purple-400 text-xs">
+                                        {{ $response->form->title ?? '-' }}
+                                    </td>
+                                @endif
                                 <td class="px-6 py-3 font-medium text-zinc-900 dark:text-zinc-100">
                                     {{ $response->user->name ?? '-' }}
                                 </td>
@@ -146,9 +171,9 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-6 py-8 text-center text-zinc-500 dark:text-zinc-400">
+                                <td colspan="{{ $formId === 'all' ? 7 : 6 }}" class="px-6 py-8 text-center text-zinc-500 dark:text-zinc-400">
                                     <flux:icon icon="inbox" class="size-8 mx-auto mb-2 opacity-30" />
-                                    <p>Belum ada data infaq untuk form ini</p>
+                                    <p>Belum ada data infaq</p>
                                 </td>
                             </tr>
                         @endforelse
@@ -162,6 +187,11 @@
                     <div class="p-4 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg border border-zinc-200 dark:border-zinc-700">
                         <div class="flex justify-between items-start mb-3">
                             <div>
+                                @if ($formId === 'all')
+                                    <p class="text-xs font-medium text-purple-600 dark:text-purple-400 mb-1">
+                                        {{ $response->form->title ?? '-' }}
+                                    </p>
+                                @endif
                                 <p class="font-semibold text-zinc-900 dark:text-zinc-100">
                                     {{ $response->user->name ?? '-' }}
                                 </p>
@@ -192,7 +222,7 @@
                 @empty
                     <div class="p-8 text-center rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800/50">
                         <flux:icon icon="inbox" class="size-8 mx-auto mb-2 text-zinc-400" />
-                        <p class="text-zinc-500 dark:text-zinc-400">Belum ada data infaq untuk form ini</p>
+                        <p class="text-zinc-500 dark:text-zinc-400">Belum ada data infaq</p>
                     </div>
                 @endforelse
             </div>

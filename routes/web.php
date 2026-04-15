@@ -4,6 +4,7 @@ use App\Http\Middleware\BlockGuestUser;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
 use App\Livewire\AdminBidang\FundManagement;
+use App\Livewire\AdminBidang\TransactionManagement;
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
 use App\Livewire\Pembina\MuslimunData as PembinaMuslimunData;
@@ -122,6 +123,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
 
         // --- Pengelolaan Dana ---
         Route::get('dana', FundManagement::class)->name('dana.index');
+        Route::get('transaksi', TransactionManagement::class)->name('transaksi.index');
 
         // --- Muslimun ---
         Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');
@@ -199,6 +201,7 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
 
         // --- Pengelolaan Dana (scope: Penggalang Dana / Pengurus Harian) ---
         Route::get('dana', FundManagement::class)->name('dana.index');
+        Route::get('transaksi', TransactionManagement::class)->name('transaksi.index');
 
         // --- Form Muslimun ---
         Route::prefix('muslimun')->name('muslimun.')->group(function () {
