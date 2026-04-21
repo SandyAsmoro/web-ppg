@@ -86,9 +86,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     #[Computed]
     public function groups()
     {
+        $user = Auth::user();
+
         return Location::query()
             ->where('village', '!=', 'Pondok Pesantren')
-            ->when($this->villageFilter, function ($q) {
+            ->when($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa', function ($q) use ($user) {
+                // PJP Desa: hanya tampilkan kelompok di desanya sendiri
+                $q->where('village', $user->scope_bidang);
+            })
+            ->when(!($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa') && $this->villageFilter, function ($q) {
+                // Role lainnya: gunakan villageFilter
                 $q->where('village', $this->villageFilter);
             })
             ->orderBy('name')
@@ -121,6 +128,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     #[Computed]
     public function teachers()
     {
+        $user = Auth::user();
+
         return Teacher::query()
             ->select('teachers.*')
             ->join('locations', 'teachers.location_id', '=', 'locations.id')
@@ -133,6 +142,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             })
             ->when($this->groupFilter, function ($q) {
                 $q->where('teachers.location_id', $this->groupFilter);
+            })
+            // Filter berdasarkan role dan scope user
+            ->when($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa', function ($q) use ($user) {
+                // PJP desa: hanya lihat tenaga pendidik dari kelompok di desanya
+                $q->where('locations.village', $user->scope_bidang);
+            })
+            ->when($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok', function ($q) use ($user) {
+                // PJP kelompok: hanya lihat tenaga pendidik dari kelompok miliknya
+                $q->where('teachers.location_id', $user->location_id);
             })
             ->orderBy('locations.village', 'asc')
             ->orderBy('locations.name', 'asc')
@@ -312,35 +330,55 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
     </div>
 
     {{-- Filter --}}
+    @php
+        $user = Auth::user();
+        $isPjpKelompok = $user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok';
+        $isPjpDesa = $user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa';
+    @endphp
+
     <div
         class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..."
-            class="w-full md:w-80" />
+            class="w-full {{ $isPjpKelompok ? 'md:w-full' : 'md:w-80' }}" />
 
-        <div class="w-full md:w-48">
-            <select wire:model.live="villageFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                <option value="">Semua Desa</option>
-                @foreach ($this->villages as $v)
-                    <option value="{{ $v }}">{{ $v }}</option>
-                @endforeach
-            </select>
-        </div>
+        {{-- Filter Desa (Hilangkan untuk PJP Desa dan PJP Kelompok) --}}
+        @if (!$isPjpDesa && !$isPjpKelompok)
+            <div class="w-full md:w-48">
+                <select wire:model.live="villageFilter"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                    <option value="">Semua Desa</option>
+                    @foreach ($this->villages as $v)
+                        <option value="{{ $v }}">{{ $v }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
 
-        <div class="w-full md:w-48">
-            <select wire:model.live="groupFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                <option value="">Semua Kelompok</option>
-                @foreach ($this->groups as $g)
-                    <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
-                @endforeach
-            </select>
-        </div>
+        {{-- Filter Kelompok (Tampil untuk Super Admin, Admin Bidang, Pembina, dan PJP Desa - tapi HILANG untuk PJP Kelompok) --}}
+        @if (!$isPjpKelompok)
+            <div class="w-full md:w-48">
+                <select wire:model.live="groupFilter"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                    <option value="">Semua Kelompok</option>
+                    @foreach ($this->groups as $g)
+                        <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
     </div>
 
     {{-- Persiapan Data Grouping --}}
     @php
-        $groupedTeachers = $this->teachers->getCollection()->groupBy(function ($item) {
+        $user = Auth::user();
+        $isPjpDesaForGrouping = $user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa';
+
+        $groupedTeachers = $this->teachers->getCollection()->groupBy(function ($item) use ($isPjpDesaForGrouping) {
+            if ($isPjpDesaForGrouping) {
+                // PJP Desa: grup berdasarkan nama kelompok
+                return 'Kelompok ' . ($item->location->name ?? 'Lainnya');
+            }
+            // Role lainnya: grup berdasarkan nama desa
             return 'Desa ' . ($item->location->village ?? 'Lainnya');
         });
         $nomor = $this->teachers->firstItem() ?? 1;
