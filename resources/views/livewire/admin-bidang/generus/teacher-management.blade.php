@@ -57,7 +57,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             $this->canManage = true;
         } elseif ($user->hasRole('admin-bidang') && $user->scope_bidang === 'Tenaga Pendidik') {
             $this->canManage = true;
-        } elseif ($user->hasRole('pjp-wilayah') && str_contains($user->pjp_level, 'desa')) {
+        } elseif ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa') {
+            $this->canManage = true;
+        } elseif ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            // PJP kelompok bisa manage, dan location_id langsung dikunci ke lokasi miliknya
             $this->canManage = true;
         }
     }
@@ -101,7 +104,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
         if ($user->hasRole('super-admin') || $user->hasRole('admin-bidang')) {
             return $query->orderBy('village')->orderBy('name')->get();
         }
-        return $query->where('village', $user->scope_bidang)->orderBy('name')->get();
+
+        // PJP desa: tampilkan semua kelompok di desanya
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa') {
+            return $query->where('village', $user->scope_bidang)->orderBy('name')->get();
+        }
+
+        // PJP kelompok: hanya lokasi miliknya sendiri (single item)
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            return $query->where('id', $user->location_id)->get();
+        }
+
+        return collect();
     }
 
     #[Computed]
@@ -141,9 +155,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
         if (!$this->canManage) {
             return;
         }
-        // [UPDATE] Reset origin_group juga
         $this->reset(['name', 'photo', 'birth_place', 'birth_date', 'whatsapp', 'location_id', 'editId', 'existingPhoto', 'status', 'origin_group']);
         $this->status = 'MT';
+
+        // PJP kelompok: kunci location_id otomatis ke lokasi miliknya
+        $user = Auth::user();
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            $this->location_id = $user->location_id;
+        }
+
         $this->resetValidation();
         $this->modalOpen = true;
     }
@@ -160,12 +180,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
         $this->birth_place = $teacher->birth_place;
         $this->birth_date = $teacher->birth_date ? $teacher->birth_date->format('Y-m-d') : '';
         $this->whatsapp = $teacher->whatsapp;
-        $this->location_id = $teacher->location_id;
         $this->status = $teacher->status;
-        $this->origin_group = $teacher->origin_group; // [BARU] Load data
-
+        $this->origin_group = $teacher->origin_group;
         $this->existingPhoto = $teacher->photo;
         $this->photo = null;
+
+        // PJP kelompok: paksa location_id ke lokasi miliknya, abaikan nilai di data teacher
+        $user = Auth::user();
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            $this->location_id = $user->location_id;
+        } else {
+            $this->location_id = $teacher->location_id;
+        }
 
         $this->resetValidation();
         $this->modalOpen = true;
@@ -196,6 +222,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
             if (substr($formattedWhatsapp, 0, 1) === '0') {
                 $formattedWhatsapp = '62' . substr($formattedWhatsapp, 1);
             }
+        }
+
+        // PJP kelompok: selalu paksa location_id ke lokasi miliknya, tidak bisa diubah via form
+        $user = Auth::user();
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            $this->location_id = $user->location_id;
         }
 
         $data = [
@@ -637,13 +669,28 @@ new #[Layout('components.layouts.app')] #[Title('Data Tenaga Pendidik')] class e
                 <div>
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelompok / Desa
                         (Tempat Tugas)</label>
-                    <flux:select wire:model="location_id" placeholder="Pilih Lokasi">
-                        @foreach ($this->locations as $location)
-                            <flux:select.option value="{{ $location->id }}" wire:key="{{ $location->id }}">
-                                {{ $location->name }} - {{ $location->village }}
-                            </flux:select.option>
-                        @endforeach
-                    </flux:select>
+
+                    @php $isPjpKelompok = Auth::user()->hasRole('pjp-wilayah') && Auth::user()->pjp_level === 'kelompok'; @endphp
+
+                    @if ($isPjpKelompok)
+                        {{-- PJP Kelompok: tampilkan nama lokasi sebagai teks, nilai dikunci via PHP --}}
+                        @php $fixedLocation = $this->locations->first(); @endphp
+                        <div class="flex items-center gap-2 px-3 py-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 text-sm text-zinc-700 dark:text-zinc-300">
+                            <flux:icon.map-pin class="size-4 text-zinc-400 shrink-0" />
+                            <span class="font-medium">{{ $fixedLocation?->name ?? '—' }}</span>
+                            <span class="text-zinc-400">({{ $fixedLocation?->village ?? '—' }})</span>
+                        </div>
+                        <p class="text-xs text-zinc-400 mt-1">Lokasi dikunci sesuai kelompok Anda.</p>
+                    @else
+                        <flux:select wire:model="location_id" placeholder="Pilih Lokasi">
+                            @foreach ($this->locations as $location)
+                                <flux:select.option value="{{ $location->id }}" wire:key="{{ $location->id }}">
+                                    {{ $location->name }} - {{ $location->village }}
+                                </flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    @endif
+
                     @error('location_id')
                         <span class="text-red-500 text-xs">Wajib dipilih</span>
                     @enderror
