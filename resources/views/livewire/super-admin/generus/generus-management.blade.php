@@ -130,8 +130,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         // $this->js('console.log("⚡ Ping! Ada perubahan data (Create/Update/Delete)!");');
 
         // Memaksa Livewire untuk merender ulang halaman
-        unset($this->generuses); 
-        $this->resetPage(); 
+        unset($this->generuses);
+        $this->resetPage();
     }
 
     #[Computed]
@@ -275,17 +275,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 Storage::disk('public')->delete($generus->photo);
             }
             $generus->update($data);
-            
+
             // 🌟 Panggil Event UPDATE di sini
             broadcast(new GenerusUpdated());
-            
+
             $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data generus diperbarui.');
         } else {
             Generus::create($data);
-            
+
             // 🌟 Panggil Event CREATE di sini
             broadcast(new GenerusCreated());
-            
+
             $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data generus ditambahkan.');
         }
 
@@ -378,29 +378,23 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     }
 }; ?>
 
-<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+<div class="flex h-full w-full flex-1 flex-col gap-6">
 
     {{-- HEADER --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Manajemen Data Generus</flux:heading>
-            <flux:subheading>Kelola data generus Kediri Barat.</flux:subheading>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Data Generus</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Kelola data generus Kediri Barat.</p>
         </div>
 
         {{-- BUTTON GROUP --}}
-        {{-- Mobile: flex-row (berdampingan), Desktop: flex-row (berdampingan) --}}
-        <div class="flex flex-row gap-2 w-full md:w-auto">
-
-            {{-- Tombol Export --}}
-            {{-- flex-1: Memenuhi setengah lebar layar di HP --}}
-            {{-- md:flex-none: Ukuran otomatis sesuai konten di Laptop --}}
+        <div class="flex gap-2 w-full sm:w-auto">
             <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
-                class="flex-1 md:flex-none justify-center">
+                class="flex-1 sm:flex-none justify-center">
                 Export
             </flux:button>
-
-            {{-- Tombol Tambah --}}
-            <flux:button wire:click="create" variant="primary" icon="plus" class="flex-1 md:flex-none justify-center">
+            <flux:button wire:click="create" variant="primary" icon="plus"
+                class="flex-1 sm:flex-none justify-center">
                 Tambah Data
             </flux:button>
         </div>
@@ -408,15 +402,15 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
     {{-- FILTER & SEARCH --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari nama, orang tua..." class="w-full md:w-80" />
+            placeholder="Cari nama, orang tua..." class="w-full sm:flex-1" />
 
-        {{-- Wrapper Dropdown (Ubah Grid menjadi Flex agar compact ke kiri) --}}
-        <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+        {{-- Wrapper Dropdown --}}
+        <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto">
 
             {{-- Filter Desa --}}
-            <div class="w-full md:w-56">
+            <div class="w-full sm:w-56 sm:flex-none">
                 <select wire:model.live="filterVillage"
                     class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Desa</option>
@@ -427,9 +421,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             {{-- Filter Kelompok --}}
-            <div class="w-full md:w-56">
+            <div class="w-full sm:w-56 sm:flex-none">
                 <select wire:model.live="filterLocation"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
                     @if (empty($filterVillage)) disabled @endif>
                     <option value="">Semua Kelompok</option>
                     @foreach ($this->filterLocationsOption as $loc)
@@ -439,7 +433,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             {{-- Filter Jenjang --}}
-            <div class="w-full md:w-56">
+            <div class="w-full sm:w-56 sm:flex-none">
                 <select wire:model.live="filterLevel"
                     class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
@@ -670,20 +664,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </div>
                 {{-- Footer Action Bar --}}
                 <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
-                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-4">
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-5 -mb-5 sm:-mx-5 sm:-mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-2">
                         <button wire:click="showDetail({{ $item->id }})"
-                            class="text-zinc-500 hover:text-blue-600" title="Detail">
-                            <flux:icon icon="eye" class="size-5" />
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors" title="Detail">
+                            <flux:icon.eye class="size-4" />
                         </button>
-                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600"
+                        <button wire:click="edit({{ $item->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                             title="Edit">
-                            <flux:icon icon="pencil-square" class="size-5" />
+                            <flux:icon.pencil-square class="size-4" />
                         </button>
                         <button wire:click="confirmDelete({{ $item->id }})"
-                            class="text-red-500 hover:text-red-600" title="Hapus">
-                            <flux:icon icon="trash" class="size-5" />
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors" title="Hapus">
+                            <flux:icon.trash class="size-4" />
+                        </button>
                         </button>
                     </div>
                 </div>

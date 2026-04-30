@@ -312,20 +312,19 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
 <div class="flex flex-col gap-6">
     {{-- Header --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            {{-- <flux:heading size="lg" class="lg:text-2xl font-bold">Data PJP</flux:heading> --}}
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data PJP</h1>
-            <flux:subheading>Kelola data Penanggung Jawab Program (Desa & Kelompok).</flux:subheading>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data PJP</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Kelola data Penanggung Jawab Program (Desa & Kelompok).</p>
         </div>
-        <div class="flex flex-row gap-2 w-full md:w-auto">
+        <div class="flex gap-2 w-full sm:w-auto">
             <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
-                class="flex-1 md:flex-none justify-center">
+                class="flex-1 sm:flex-none justify-center">
                 Export
             </flux:button>
             @if ($canManage)
                 <flux:button wire:click="create" variant="primary" icon="plus"
-                    class="flex-1 md:flex-none justify-center">
+                    class="flex-1 sm:flex-none justify-center">
                     Tambah Data
                 </flux:button>
             @endif
@@ -334,11 +333,11 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     {{-- Filter --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama PJP..."
-            class="w-full md:w-80" />
+            class="w-full sm:flex-1" />
 
-        <div class="w-full md:w-48">
+        <div class="w-full sm:w-48 sm:flex-none">
             <select wire:model.live="villageFilter"
                 class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Desa</option>
@@ -561,20 +560,23 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         </div>
                     </div>
 
-                    <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-5 -mb-5 rounded-b-xl">
                         <button wire:click="showDetail({{ $item->id }})"
-                            class="flex-1 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-indigo-900/20 dark:hover:bg-indigo-900/40 dark:text-indigo-400">
-                            <flux:icon.eye class="size-4" /> Detail
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                            title="Detail">
+                            <flux:icon.eye class="size-4" />
                         </button>
 
                         @if ($canManage)
                             <button wire:click="edit({{ $item->id }})"
-                                class="flex-1 py-2 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-zinc-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
-                                <flux:icon.pencil-square class="size-4" /> Edit
+                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                                title="Edit">
+                                <flux:icon.pencil-square class="size-4" />
                             </button>
                             <button wire:click="confirmDelete({{ $item->id }})"
-                                class="flex-1 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold flex items-center justify-center gap-2 transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
-                                <flux:icon.trash class="size-4" /> Hapus
+                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors"
+                                title="Hapus">
+                                <flux:icon.trash class="size-4" />
                             </button>
                         @endif
                     </div>

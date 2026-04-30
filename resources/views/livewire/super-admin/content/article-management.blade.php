@@ -494,23 +494,24 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel Kegiatan')] c
     @endassets
 
     {{-- HEADER --}}
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Artikel & Kegiatan</flux:heading>
-            <flux:subheading>Publikasikan informasi dan kegiatan terbaru.</flux:subheading>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Artikel & Kegiatan</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Publikasikan informasi dan kegiatan terbaru.</p>
         </div>
         <flux:button wire:click="create" variant="primary" icon="plus"
-            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            class="w-full sm:w-auto justify-center sm:justify-start">
             <span class="hidden sm:inline">Tulis Artikel</span>
+            <span class="sm:hidden">Tulis</span>
         </flux:button>
     </div>
 
     {{-- FILTER --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul artikel..."
-            class="w-full md:w-80" />
-        <div class="w-full md:w-64">
+            class="w-full sm:flex-1" />
+        <div class="w-full sm:w-64 sm:flex-none">
             <select wire:model.live="filterCategory"
                 class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Kategori</option>
@@ -522,7 +523,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel Kegiatan')] c
     </div>
 
     {{-- TABLE --}}
-    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
@@ -587,38 +588,43 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Artikel Kegiatan')] c
     </div>
 
     {{-- MOBILE CARD --}}
-    <div class="grid grid-cols-1 gap-4 lg:hidden">
+    <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->articles as $item)
-            <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 overflow-hidden">
-                <div class="aspect-video w-full bg-zinc-100 border-b border-zinc-100 dark:border-zinc-800">
+            <div class="relative flex flex-col p-4 sm:p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+
+                {{-- Image thumbnail --}}
+                <div class="aspect-video w-full mb-3 bg-zinc-100 dark:bg-zinc-800 rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700">
                     @if ($item->image)
                         <img src="{{ Storage::url($item->image) }}" class="w-full h-full object-cover">
                     @else
                         <div class="flex w-full h-full items-center justify-center text-zinc-300">
-                            <flux:icon.photo class="size-12" />
+                            <flux:icon.photo class="size-8" />
                         </div>
                     @endif
                 </div>
-                <div class="p-5">
-                    <div class="flex items-center justify-between mb-2">
-                        <flux:badge size="xs" color="zinc">{{ $item->category }}</flux:badge>
-                        <span class="text-xs text-zinc-400">{{ $item->published_at->format('d M Y') }}</span>
-                    </div>
-                    <h3 class="font-bold text-lg text-zinc-900 dark:text-white leading-tight mb-2">{{ $item->title }}
-                    </h3>
-                    <p class="text-sm text-zinc-500 line-clamp-2">{{ $item->excerpt }}</p>
+
+                {{-- Category badge and date --}}
+                <div class="flex items-center justify-between mb-2">
+                    <flux:badge size="sm" color="zinc">{{ $item->category }}</flux:badge>
+                    <span class="text-xs text-zinc-400 dark:text-zinc-500">{{ $item->published_at->format('d M Y') }}</span>
                 </div>
-                <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50">
-                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-3">
-                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600">
-                            <flux:icon icon="pencil-square" class="size-5" />
+
+                {{-- Title and excerpt --}}
+                <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 leading-tight mb-2 line-clamp-2">{{ $item->title }}</h3>
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2">{{ $item->excerpt }}</p>
+
+                {{-- Penulis --}}
+                <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-2">Oleh: {{ $item->author }}</p>
+
+                {{-- Footer Action Bar --}}
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-2">
+                        <button wire:click="edit({{ $item->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+                            <flux:icon.pencil-square class="size-4" />
                         </button>
-                        <button wire:click="confirmDelete({{ $item->id }})"
-                            class="text-red-500 hover:text-red-600">
-                            <flux:icon icon="trash" class="size-5" />
+                        <button wire:click="confirmDelete({{ $item->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors">
+                            <flux:icon.trash class="size-4" />
                         </button>
                     </div>
                 </div>

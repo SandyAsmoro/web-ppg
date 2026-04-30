@@ -3,29 +3,29 @@
     {{-- ========================================== --}}
     {{-- HEADER PAGE --}}
     {{-- ========================================== --}}
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Agenda & Pengumuman</flux:heading>
-            <flux:subheading>Kelola jadwal kegiatan dan informasi penting.</flux:subheading>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Agenda & Pengumuman</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Kelola jadwal kegiatan dan informasi penting.</p>
         </div>
 
         <flux:button wire:click="create" variant="primary" icon="plus"
-            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            class="w-full sm:w-auto justify-center sm:justify-start">
             <span class="hidden sm:inline">Buat Baru</span>
+            <span class="sm:hidden">Buat</span>
         </flux:button>
     </div>
 
     {{-- ========================================== --}}
     {{-- FILTER & SEARCH CONTAINER --}}
     {{-- ========================================== --}}
-    {{-- Style box putih dengan border zinc-200 --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari agenda..."
-            class="w-full md:w-80" />
+            class="w-full sm:flex-1" />
 
         {{-- Filter Dropdown --}}
-        <div class="w-full md:w-64">
+        <div class="w-full sm:w-64 sm:flex-none">
             <select wire:model.live="filterType"
                 class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Tipe</option>
@@ -38,7 +38,7 @@
     {{-- ========================================== --}}
     {{-- VIEW 1: TABLE (DESKTOP) --}}
     {{-- ========================================== --}}
-    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
                 {{-- Header Tabel: Abu-abu muda (Zinc-50) --}}
@@ -107,49 +107,43 @@
     {{-- ========================================== --}}
     {{-- VIEW 2: CARD (MOBILE) --}}
     {{-- ========================================== --}}
-    <div class="grid grid-cols-1 gap-4 lg:hidden">
+    <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($agendas as $item)
-            <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
+            <div class="relative flex flex-col p-4 sm:p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
                 {{-- Badge Status Absolut di Kanan Atas --}}
-                <span class="absolute top-4 right-4">
+                <div class="absolute top-4 right-4">
                     @if ($item->type === 'agenda')
-                        <flux:badge size="xs" color="blue">Agenda</flux:badge>
+                        <flux:badge size="sm" color="blue">Agenda</flux:badge>
                     @else
-                        <flux:badge size="xs" color="amber">Info</flux:badge>
+                        <flux:badge size="sm" color="amber">Info</flux:badge>
                     @endif
-                </span>
+                </div>
 
                 {{-- Header Card --}}
-                <div class="mb-4 pr-16">
-                    <h3 class="font-bold text-lg text-zinc-900 dark:text-white leading-tight mb-1">
+                <div class="mb-3 pr-20">
+                    <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 leading-tight line-clamp-2">
                         {{ $item->title }}
                     </h3>
-                    <p class="text-xs text-zinc-400">
-                        {{ $item->date->format('d F Y') }}
-                        @if ($item->time)
-                            • {{ \Carbon\Carbon::parse($item->time)->format('H:i') }}
-                        @endif
+                    <p class="text-xs text-zinc-400 dark:text-zinc-500 mt-1">
+                        {{ $item->date->format('d M Y') }}@if($item->time) · {{ \Carbon\Carbon::parse($item->time)->format('H:i') }}@endif
                     </p>
                 </div>
 
                 {{-- Content Card --}}
-                <p class="text-sm text-zinc-500 mb-4 line-clamp-3 leading-relaxed">
+                <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4 line-clamp-2 leading-relaxed">
                     {{ $item->description }}
                 </p>
 
-                {{-- Footer Action Bar (User Management Style) --}}
-                <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
-                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-3">
-                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600">
-                            <flux:icon icon="pencil-square" class="size-5" />
+                {{-- Footer Action Bar --}}
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-2">
+                        <button wire:click="edit({{ $item->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
+                            <flux:icon.pencil-square class="size-4" />
                         </button>
-                        <button wire:click="delete({{ $item->id }})" wire:confirm="Hapus agenda ini?"
-                            class="text-red-500 hover:text-red-600">
-                            <flux:icon icon="trash" class="size-5" />
+                        <button wire:click="delete({{ $item->id }})" wire:confirm="Hapus agenda ini?" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors">
+                            <flux:icon.trash class="size-4" />
                         </button>
                     </div>
                 </div>

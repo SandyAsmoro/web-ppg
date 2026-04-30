@@ -1,22 +1,23 @@
-<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+<div class="flex h-full w-full flex-1 flex-col gap-6">
 
     {{-- HEADER --}}
-    <div class="flex items-center justify-between">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <flux:heading size="lg" class="lg:text-xl">Manajemen Form Muslimun</flux:heading>
-            <flux:subheading>Buat form dinamis dan tugaskan kepada Anggota Bidang.</flux:subheading>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Form Muslimun</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Buat form dinamis dan tugaskan kepada Anggota Bidang.</p>
         </div>
         <flux:button wire:click="create" variant="primary" icon="plus"
-            class="max-sm:!px-3 max-sm:!w-10 max-sm:[&_span]:hidden">
+            class="w-full sm:w-auto justify-center sm:justify-start">
             <span class="hidden sm:inline">Buat Form Baru</span>
+            <span class="sm:hidden">Buat</span>
         </flux:button>
     </div>
 
     {{-- FILTER & SEARCH --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul form..."
-            class="w-full md:w-80" />
+            class="w-full sm:flex-1" />
     </div>
 
     {{-- VIEW 1: TABLE (DESKTOP) --}}
@@ -149,24 +150,24 @@
 
                 {{-- Footer Action Bar (Sama seperti User Management) --}}
                 <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
-                    <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-4">
-                        <button wire:click="export({{ $form->id }})" class="text-zinc-500 hover:text-blue-600"
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-5 -mb-5 sm:-mx-5 sm:-mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-2">
+                        <button wire:click="export({{ $form->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                             title="Export Excel">
-                            <flux:icon icon="arrow-down-tray" class="size-5" />
+                            <flux:icon.arrow-down-tray class="size-4" />
                         </button>
                         <button wire:click="openAssignment({{ $form->id }})"
-                            class="text-zinc-500 hover:text-blue-600" title="Assign User">
-                            <flux:icon icon="user-plus" class="size-5" />
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors" title="Assign User">
+                            <flux:icon.user-plus class="size-4" />
                         </button>
-                        <button wire:click="edit({{ $form->id }})" class="text-zinc-500 hover:text-blue-600"
+                        <button wire:click="edit({{ $form->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
                             title="Edit">
-                            <flux:icon icon="pencil-square" class="size-5" />
+                            <flux:icon.pencil-square class="size-4" />
                         </button>
                         <button wire:click="confirmDelete({{ $form->id }})"
-                            class="text-red-500 hover:text-red-600" title="Hapus">
-                            <flux:icon icon="trash" class="size-5" />
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors" title="Hapus">
+                            <flux:icon.trash class="size-4" />
                         </button>
                     </div>
                 </div>
@@ -312,86 +313,84 @@
     </flux:modal>
 
     {{-- MODAL ASSIGNMENT --}}
-    <flux:modal wire:model="assignModalOpen" class="min-w-[20rem] max-w-lg">
-        <form wire:submit="saveAssignment" class="space-y-6">
-            <div>
-                <h3 class="font-bold text-lg text-zinc-900 dark:text-zinc-100">Tugaskan Form</h3>
-                <p class="text-sm text-zinc-500">Pilih user yang berhak mengisi form ini.</p>
-            </div>
+    <flux:modal wire:model="assignModalOpen" class="w-full max-w-lg">
+        <form wire:submit="saveAssignment" class="flex flex-col h-full max-h-[90vh]">
 
-            <div class="space-y-4">
+            {{-- HEADER (Fixed) --}}
+            <div class="space-y-3 pb-3 border-b border-zinc-100 dark:border-zinc-800 flex-shrink-0">
+                <div>
+                    <h3 class="font-bold text-lg text-zinc-900 dark:text-zinc-100">Tugaskan Form</h3>
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Pilih user yang berhak mengisi form ini.</p>
+                </div>
+
                 {{-- Info Selected Form --}}
                 <div class="p-3 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wide">Form yang
-                        dipilih</span>
-                    <span
-                        class="block text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ $assignFormTitle }}</span>
-                </div>
-
-                {{-- User Selection --}}
-                <div>
-                    <flux:heading size="sm" class="mb-2">Pilih User (Admin Bidang)</flux:heading>
-
-                    {{-- Search --}}
-                    <div class="mb-3" x-data="{ search: '' }">
-                        <div class="relative">
-                            {{-- Ikon Search --}}
-                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                                <flux:icon.magnifying-glass class="size-4 text-zinc-400" />
-                            </div>
-
-                            {{-- Input Field --}}
-                            <input type="text" x-model="search" placeholder="Cari nama user..."
-                                class="block w-full rounded-lg border border-zinc-200 bg-white py-2 pl-10 pr-3 text-sm text-zinc-800 placeholder-zinc-400 focus:border-zinc-800 focus:outline-none focus:ring-1 focus:ring-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:placeholder-zinc-500 dark:focus:border-zinc-500 dark:focus:ring-zinc-500 transition-colors"
-                                @input="$el.closest('.relative').parentElement.nextElementSibling.querySelectorAll('label').forEach(el => {
-                                    el.style.display = el.innerText.toLowerCase().includes(search.toLowerCase()) ? 'flex' : 'none';
-                                })">
-                        </div>
-                    </div>
-
-                    @if (count($availableUsers) > 0)
-                        <div
-                            class="max-h-60 overflow-y-auto border border-zinc-200 dark:border-zinc-700 rounded-lg p-1 space-y-1 custom-scrollbar">
-                            @foreach ($availableUsers as $user)
-                                <label
-                                    class="flex items-center justify-between p-2 rounded hover:bg-zinc-50 dark:hover:bg-zinc-800 cursor-pointer transition select-none">
-                                    <div class="flex items-center gap-3">
-                                        <div
-                                            class="h-8 w-8 rounded-full bg-zinc-100 text-zinc-600 border border-zinc-200 flex items-center justify-center text-xs font-bold">
-                                            {{ substr($user->name, 0, 1) }}
-                                        </div>
-                                        <div class="flex flex-col">
-                                            <span
-                                                class="text-sm font-medium text-zinc-900 dark:text-zinc-100">{{ $user->name }}</span>
-                                            <span class="text-xs text-zinc-500">{{ $user->email }}</span>
-                                        </div>
-                                    </div>
-                                    <input type="checkbox" wire:model="selectedUserIds" value="{{ $user->id }}"
-                                        class="rounded border-zinc-300 text-zinc-900 shadow-sm focus:ring-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:ring-zinc-600 size-4">
-                                </label>
-                            @endforeach
-
-                            {{-- Pesan jika tidak ada hasil pencarian --}}
-                            <div x-show="search !== '' && $el.parentElement.querySelectorAll('label[style*=\'display: none\']').length === {{ count($availableUsers) }}"
-                                class="p-4 text-center text-sm text-zinc-500 italic" style="display: none;">
-                                User tidak ditemukan.
-                            </div>
-                        </div>
-                        <div class="text-xs text-zinc-400 text-right mt-1">
-                            Terpilih: {{ count($selectedUserIds) }} orang
-                        </div>
-                    @else
-                        <div
-                            class="text-center py-6 text-zinc-500 bg-zinc-50 rounded-lg border border-dashed border-zinc-300">
-                            Tidak ada user dengan role 'admin-bidang'.
-                        </div>
-                    @endif
+                    <span class="block text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-wide">Form yang dipilih</span>
+                    <span class="block text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">{{ $assignFormTitle }}</span>
                 </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('assignModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button type="submit" variant="primary">Simpan</flux:button>
+            {{-- SEARCH (Fixed) --}}
+            <div class="py-3 border-b border-zinc-100 dark:border-zinc-800 flex-shrink-0" x-data="{ search: '' }">
+                <div class="relative">
+                    {{-- Ikon Search --}}
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <flux:icon.magnifying-glass class="size-4 text-zinc-400 dark:text-zinc-500" />
+                    </div>
+
+                    {{-- Input Field --}}
+                    <input type="text" x-model="search" placeholder="Cari nama user..."
+                        class="block w-full rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 py-2 pl-10 pr-3 text-sm text-zinc-800 dark:text-zinc-200 placeholder-zinc-400 dark:placeholder-zinc-500 focus:border-zinc-800 dark:focus:border-zinc-500 focus:outline-none focus:ring-1 focus:ring-zinc-800 dark:focus:ring-zinc-500 transition-colors"
+                        @input="$el.closest('form').querySelector('.user-list-container').querySelectorAll('label').forEach(el => {
+                            el.style.display = el.innerText.toLowerCase().includes(search.toLowerCase()) ? 'flex' : 'none';
+                        })">
+                </div>
+            </div>
+
+            {{-- CONTENT (Scrollable) --}}
+            <div class="flex-1 overflow-y-auto pr-2 custom-scrollbar py-3">
+                @if (count($availableUsers) > 0)
+                    <div class="user-list-container border border-zinc-200 dark:border-zinc-700 rounded-lg p-2 space-y-1 bg-white dark:bg-zinc-900">
+                        @foreach ($availableUsers as $user)
+                            <label
+                                class="flex items-center justify-between p-2 rounded hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition select-none">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <div
+                                        class="h-8 w-8 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-xs font-bold">
+                                        {{ substr($user->name, 0, 1) }}
+                                    </div>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">{{ $user->name }}</span>
+                                        <span class="text-xs text-zinc-500 dark:text-zinc-400 truncate">{{ $user->email }}</span>
+                                    </div>
+                                </div>
+                                <input type="checkbox" wire:model="selectedUserIds" value="{{ $user->id }}"
+                                    class="shrink-0 rounded border-zinc-300 dark:border-zinc-600 text-zinc-900 dark:text-zinc-100 shadow-sm focus:ring-zinc-900 dark:focus:ring-zinc-600 dark:bg-zinc-800 size-4">
+                            </label>
+                        @endforeach
+
+                        {{-- Pesan jika tidak ada hasil pencarian --}}
+                        <div x-show="search !== '' && $el.closest('.user-list-container').parentElement.querySelector('.user-list-container').querySelectorAll('label[style*=\'display: none\']').length === {{ count($availableUsers) }}"
+                            class="p-4 text-center text-sm text-zinc-500 dark:text-zinc-400 italic" style="display: none;">
+                            User tidak ditemukan.
+                        </div>
+                    </div>
+                    <div class="text-xs text-zinc-400 dark:text-zinc-500 text-right mt-2 px-2">
+                        Terpilih: <span class="font-semibold">{{ count($selectedUserIds) }}</span> orang
+                    </div>
+                @else
+                    <div
+                        class="text-center py-8 text-zinc-500 dark:text-zinc-400 bg-zinc-50 dark:bg-zinc-800/50 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700">
+                        <flux:icon.users class="size-6 mx-auto mb-2 text-zinc-300 dark:text-zinc-600" />
+                        <p>Tidak ada user dengan role 'admin-bidang'.</p>
+                    </div>
+                @endif
+            </div>
+
+            {{-- FOOTER (Fixed) --}}
+            <div class="flex justify-end gap-2 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex-shrink-0">
+                <flux:button wire:click="$set('assignModalOpen', false)" variant="ghost" size="sm">Batal</flux:button>
+                <flux:button type="submit" variant="primary" size="sm">Simpan</flux:button>
             </div>
         </form>
     </flux:modal>

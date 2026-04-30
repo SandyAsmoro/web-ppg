@@ -219,10 +219,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
 
 <div class="flex flex-col gap-6">
     {{-- Header --}}
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Dokumen & File</h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400">
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Dokumen & File</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                 @role('super-admin')
                     Kelola dan publikasikan dokumen ke Download Area.
                 @else
@@ -230,17 +230,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
                 @endrole
             </p>
         </div>
-        <flux:button wire:click="create" variant="primary" icon="arrow-up-tray" class="w-full md:w-auto">Upload File
+        <flux:button wire:click="create" variant="primary" icon="arrow-up-tray" class="w-full sm:w-auto justify-center sm:justify-start">
+            Upload File
         </flux:button>
     </div>
 
     {{-- Filter --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama dokumen..."
-            class="w-full md:w-80" />
+            class="w-full sm:flex-1" />
 
-        <div class="w-full md:w-48">
+        <div class="w-full sm:w-48 sm:flex-none">
             <select wire:model.live="filterCategory"
                 class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Kategori</option>
@@ -356,79 +357,62 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Dokumen & File')] cla
     {{-- Card Mobile --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->documents() as $doc)
-            <div
-                class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm flex flex-col gap-3">
-                <div class="flex justify-between items-start">
-                    <div class="flex items-center gap-2">
-                        <span
-                            class="bg-zinc-100 dark:bg-zinc-800 text-zinc-500 text-[10px] font-bold px-2 py-1 rounded">
-                            #{{ $this->documents()->firstItem() + $loop->index }}
-                        </span>
+            <div class="relative flex flex-col p-4 sm:p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
-                        <span class="text-[10px] font-bold uppercase bg-zinc-100 px-2 py-1 rounded">
-                            {{ $doc->category }}
-                        </span>
-                    </div>
-
+                {{-- Status Badge: pojok kanan atas --}}
+                <div class="absolute top-4 right-4">
                     @role('super-admin')
                         <flux:dropdown>
-                            <button
-                                class="text-[10px] font-bold px-2 py-1 rounded flex items-center gap-1
-                {{ $doc->status === 'published'
-                    ? 'bg-green-100 text-green-700'
-                    : ($doc->status === 'pending'
-                        ? 'bg-yellow-100 text-yellow-700'
-                        : 'bg-blue-100 text-blue-700') }}">
+                            <button class="text-xs font-bold px-2 py-1 rounded flex items-center gap-1
+                {{ $doc->status === 'published' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : ($doc->status === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400') }}">
                                 {{ ucfirst($doc->status) }}
                                 <flux:icon.chevron-down class="size-3" />
                             </button>
 
                             <flux:menu>
-                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'published')">Set Published
-                                </flux:menu.item>
-                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'pending')">Set Pending
-                                </flux:menu.item>
-                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'new')">Set New
-                                </flux:menu.item>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'published')">Publish</flux:menu.item>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'pending')">Pending</flux:menu.item>
+                                <flux:menu.item wire:click="updateStatus({{ $doc->id }}, 'new')">New</flux:menu.item>
                             </flux:menu>
                         </flux:dropdown>
                     @else
-                        <span
-                            class="text-[10px] font-bold px-2 py-1 rounded
-            {{ $doc->status === 'published'
-                ? 'bg-green-100 text-green-700'
-                : ($doc->status === 'pending'
-                    ? 'bg-yellow-100 text-yellow-700'
-                    : 'bg-blue-100 text-blue-700') }}">
+                        <span class="text-xs font-bold px-2 py-1 rounded
+            {{ $doc->status === 'published' ? 'bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : ($doc->status === 'pending' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400' : 'bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400') }}">
                             {{ ucfirst($doc->status) }}
                         </span>
                     @endrole
                 </div>
-                <div>
-                    <h3 class="font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $doc->title }}</h3>
-                    <div class="flex items-center gap-2 mt-1 text-xs text-zinc-500">
-                        <span class="uppercase">{{ $doc->file_type }}</span>
+
+                {{-- Nama Dokumen --}}
+                <div class="mb-3 pr-20">
+                    <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">{{ $doc->title }}</h3>
+                    <div class="flex items-center gap-2 mt-1 text-xs text-zinc-400 dark:text-zinc-500">
+                        <span class="uppercase font-semibold">{{ $doc->file_type }}</span>
                         <span>•</span>
                         <span>{{ $doc->file_size }}</span>
                     </div>
                 </div>
 
-                {{-- Action Mobile --}}
-                <div class="flex gap-2 mt-2 pt-3 border-t border-zinc-100">
-                    <a href="{{ route('download.file', $doc->id) }}" target="_blank"
-                        class="flex-1 flex justify-center items-center gap-2 py-2 bg-zinc-100 rounded text-xs font-bold text-zinc-600">
-                        <flux:icon.arrow-down-tray class="size-4" /> Unduh
-                    </a>
+                {{-- Info Kategori & Pengunggah --}}
+                <div class="text-xs text-zinc-500 dark:text-zinc-400 mb-4 space-y-1">
+                    <p><strong>Kategori:</strong> {{ $doc->category }}</p>
+                    <p><strong>Oleh:</strong> {{ $doc->uploader?->name ?? 'Sistem' }}</p>
+                </div>
 
-                    <button wire:click="edit({{ $doc->id }})"
-                        class="flex-1 flex justify-center items-center gap-2 py-2 bg-amber-50 text-amber-600 rounded text-xs font-bold border border-amber-100">
-                        <flux:icon.pencil-square class="size-4" /> Edit
-                    </button>
-
-                    <button wire:click="confirmDelete({{ $doc->id }})"
-                        class="flex-1 py-2 bg-red-50 text-red-600 rounded text-xs font-bold border border-red-100">
-                        Hapus
-                    </button>
+                {{-- Action Bar --}}
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 rounded-b-xl">
+                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex gap-2">
+                        <a href="{{ route('download.file', $doc->id) }}" target="_blank" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30 transition-colors" title="Download">
+                            <flux:icon.arrow-down-tray class="size-4" />
+                        </a>
+                        <button wire:click="edit({{ $doc->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors" title="Edit">
+                            <flux:icon.pencil-square class="size-4" />
+                        </button>
+                        <button wire:click="confirmDelete({{ $doc->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors" title="Hapus">
+                            <flux:icon.trash class="size-4" />
+                        </button>
+                    </div>
                 </div>
             </div>
         @endforeach
