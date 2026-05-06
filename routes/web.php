@@ -128,6 +128,9 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
         // --- Muslimun ---
         Volt::route('muslimun/manage', 'super-admin.muslimun.form-management')->name('muslimun-form.index');
         Volt::route('muslimun/data', 'super-admin.muslimun.muslimun-data')->name('muslimun-data.index');
+
+        // --- E-Raport ---
+        Volt::route('e-raport/template', 'super-admin.e-raport.template-management')->name('e-raport.index');
     });
 
 /*
@@ -209,6 +212,12 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             Route::get('forms/{id}/fill', AdminBidangUserFormFill::class)->name('forms.fill');
             Route::get('data', AdminBidangMuslimunData::class)->name('data');
         });
+
+        // --- E-Raport (Admin Bidang Kurikulum) ---
+        Route::prefix('e-raport')->name('e-raport.')->group(function () {
+            Volt::route('template', 'admin-bidang.e-raport.template-publish')->name('template.publish');
+            Volt::route('status', 'admin-bidang.e-raport.entry-status')->name('entry.status');
+        });
     });
 
 /*
@@ -225,6 +234,12 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Volt::route('data-pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
+
+        // --- E-Raport ---
+        Volt::route('e-raport/raport-list', 'pjp-wilayah.e-raport.raport-list')->name('e-raport.list');
+        Volt::route('e-raport/entry/{generusId}', 'pjp-wilayah.e-raport.entry')->name('e-raport.entry');
+        Volt::route('e-raport/detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('e-raport.detail');
+        Route::get('e-raport/preview/{entryId}', [\App\Http\Controllers\RaportPreviewController::class, 'show'])->name('e-raport.preview');
     });
 
 /*

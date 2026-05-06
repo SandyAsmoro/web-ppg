@@ -1,0 +1,664 @@
+<?php
+
+use Livewire\Volt\Component;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Computed;
+use Livewire\WithPagination;
+use App\Models\RaportTemplate;
+use App\Models\RaportTemplateSection;
+use App\Models\RaportTemplateItem;
+use Illuminate\Support\Facades\Auth;
+
+new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] class extends Component {
+    use WithPagination;
+
+    // Form State - Template
+    public $templateId = null;
+    public $jenjang = '';
+    public $semester = '';
+    public $tahun_ajaran = '';
+    public $deskripsi = '';
+    public $templateStatus = 'draft';
+
+    // Form State - Items
+    public $editingItemId = null;
+    public $itemSectionId = null;
+    public $nama_materi = '';
+    public $tipe_nilai = 'angka';
+
+    // UI State
+    public $modalOpen = false;
+    public $itemModalOpen = false;
+    public $deleteModalOpen = false;
+    public $deleteItemModalOpen = false;
+    public $deleteId = null;
+    public $deleteItemId = null;
+    public $expandedTemplateId = null;
+    public $search = '';
+    public $filterJenjang = '';
+    public $filterStatus = '';
+
+    // Jenjang & Semester mapping
+    private $jenjangSemesterMap = [
+        'CB-PAUD' => 2,
+        'CB-A' => 4,
+        'CB-B' => 4,
+        'CB-C' => 4,
+        'PRA-RMJ' => 6,
+        'RMJ' => 6,
+    ];
+
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterJenjang()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterStatus()
+    {
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function templates()
+    {
+        return RaportTemplate::with('sections.items')
+            ->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")
+                ->orWhere('deskripsi', 'like', "%{$this->search}%"))
+            ->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))
+            ->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
+    }
+
+    public function createTemplate()
+    {
+        $this->resetForm();
+        $this->modalOpen = true;
+    }
+
+    public function editTemplate($id)
+    {
+        $template = RaportTemplate::findOrFail($id);
+        $this->templateId = $id;
+        $this->jenjang = $template->jenjang;
+        $this->semester = $template->semester;
+        $this->tahun_ajaran = $template->tahun_ajaran;
+        $this->deskripsi = $template->deskripsi;
+        $this->templateStatus = $template->status;
+        $this->modalOpen = true;
+    }
+
+    public function saveTemplate()
+    {
+        $this->validate([
+            'jenjang' => 'required|in:CB-PAUD,CB-A,CB-B,CB-C,PRA-RMJ,RMJ',
+            'semester' => 'required|integer|min:1',
+            'tahun_ajaran' => 'required|string|max:20',
+        ]);
+
+        if ($this->templateId) {
+            $template = RaportTemplate::findOrFail($this->templateId);
+            $template->update([
+                'jenjang' => $this->jenjang,
+                'semester' => $this->semester,
+                'tahun_ajaran' => $this->tahun_ajaran,
+                'deskripsi' => $this->deskripsi,
+                'updated_by' => Auth::id(),
+            ]);
+
+            $message = 'Template diperbarui';
+        } else {
+            $template = RaportTemplate::create([
+                'jenjang' => $this->jenjang,
+                'semester' => $this->semester,
+                'tahun_ajaran' => $this->tahun_ajaran,
+                'deskripsi' => $this->deskripsi,
+                'status' => 'draft',
+                'created_by' => Auth::id(),
+                'updated_by' => Auth::id(),
+            ]);
+
+            // Create default sections
+            foreach (['alim-faqih', 'akhlaqul-karimah', 'kemandirian'] as $i => $sectionName) {
+                RaportTemplateSection::create([
+                    'template_id' => $template->id,
+                    'section' => $sectionName,
+                    'sort_order' => $i,
+                ]);
+            }
+
+            $this->templateId = $template->id;
+            $message = 'Template dibuat';
+        }
+
+        $this->dispatch('notify', type: 'success', message: $message);
+        $this->modalOpen = false;
+        $this->resetForm();
+    }
+
+    public function publishTemplate($id)
+    {
+        $template = RaportTemplate::findOrFail($id);
+
+        if ($template->sections()->with('items')->get()->flatMap->items->isEmpty()) {
+            $this->dispatch('notify', type: 'error', message: 'Template harus memiliki minimal satu item materi');
+            return;
+        }
+
+        $template->update([
+            'status' => 'aktif',
+            'updated_by' => Auth::id(),
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Template dipublikasikan');
+    }
+
+    public function deactivateTemplate($id)
+    {
+        $template = RaportTemplate::findOrFail($id);
+        $template->update([
+            'status' => 'nonaktif',
+            'updated_by' => Auth::id(),
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Template dinonaktifkan');
+    }
+
+    public function confirmDelete($id)
+    {
+        $this->deleteId = $id;
+        $this->deleteModalOpen = true;
+    }
+
+    public function deleteTemplate()
+    {
+        $template = RaportTemplate::findOrFail($this->deleteId);
+
+        if ($template->status !== 'draft') {
+            $this->dispatch('notify', type: 'error', message: 'Hanya template draft yang dapat dihapus');
+            return;
+        }
+
+        $template->delete();
+        $this->dispatch('notify', type: 'success', message: 'Template dihapus');
+        $this->deleteModalOpen = false;
+    }
+
+    // ===== ITEM MANAGEMENT =====
+
+    public function toggleExpandTemplate($templateId)
+    {
+        $this->expandedTemplateId = $this->expandedTemplateId === $templateId ? null : $templateId;
+    }
+
+    public function createItem($sectionId)
+    {
+        $this->editingItemId = null;
+        $this->itemSectionId = $sectionId;
+        $this->nama_materi = '';
+        $this->tipe_nilai = 'angka';
+        $this->itemModalOpen = true;
+    }
+
+    public function editItem($itemId)
+    {
+        $item = RaportTemplateItem::findOrFail($itemId);
+        $this->editingItemId = $itemId;
+        $this->itemSectionId = $item->section_id;
+        $this->nama_materi = $item->nama_materi;
+        $this->tipe_nilai = $item->tipe_nilai;
+        $this->itemModalOpen = true;
+    }
+
+    public function saveItem()
+    {
+        $this->validate([
+            'nama_materi' => 'required|string|max:255',
+            'tipe_nilai' => 'required|in:angka,huruf',
+        ]);
+
+        if ($this->editingItemId) {
+            $item = RaportTemplateItem::findOrFail($this->editingItemId);
+            $item->update([
+                'nama_materi' => $this->nama_materi,
+                'tipe_nilai' => $this->tipe_nilai,
+            ]);
+            $message = 'Item materi diperbarui';
+        } else {
+            // Get max sort_order for this section
+            $maxSort = RaportTemplateItem::where('section_id', $this->itemSectionId)
+                ->max('sort_order') ?? 0;
+
+            RaportTemplateItem::create([
+                'section_id' => $this->itemSectionId,
+                'nama_materi' => $this->nama_materi,
+                'tipe_nilai' => $this->tipe_nilai,
+                'sort_order' => $maxSort + 1,
+            ]);
+            $message = 'Item materi ditambahkan';
+        }
+
+        $this->dispatch('notify', type: 'success', message: $message);
+        $this->itemModalOpen = false;
+        $this->resetItemForm();
+    }
+
+    public function confirmDeleteItem($itemId)
+    {
+        $this->deleteItemId = $itemId;
+        $this->deleteItemModalOpen = true;
+    }
+
+    public function deleteItem()
+    {
+        $item = RaportTemplateItem::findOrFail($this->deleteItemId);
+        $item->delete();
+        $this->dispatch('notify', type: 'success', message: 'Item materi dihapus');
+        $this->deleteItemModalOpen = false;
+    }
+
+    public function moveItemUp($itemId)
+    {
+        $item = RaportTemplateItem::findOrFail($itemId);
+        $prevItem = RaportTemplateItem::where('section_id', $item->section_id)
+            ->where('sort_order', '<', $item->sort_order)
+            ->orderByDesc('sort_order')
+            ->first();
+
+        if ($prevItem) {
+            $tempSort = $item->sort_order;
+            $item->update(['sort_order' => $prevItem->sort_order]);
+            $prevItem->update(['sort_order' => $tempSort]);
+        }
+    }
+
+    public function moveItemDown($itemId)
+    {
+        $item = RaportTemplateItem::findOrFail($itemId);
+        $nextItem = RaportTemplateItem::where('section_id', $item->section_id)
+            ->where('sort_order', '>', $item->sort_order)
+            ->orderBy('sort_order')
+            ->first();
+
+        if ($nextItem) {
+            $tempSort = $item->sort_order;
+            $item->update(['sort_order' => $nextItem->sort_order]);
+            $nextItem->update(['sort_order' => $tempSort]);
+        }
+    }
+
+    public function resetForm()
+    {
+        $this->templateId = null;
+        $this->jenjang = '';
+        $this->semester = '';
+        $this->tahun_ajaran = '';
+        $this->deskripsi = '';
+        $this->templateStatus = 'draft';
+    }
+
+    public function resetItemForm()
+    {
+        $this->editingItemId = null;
+        $this->itemSectionId = null;
+        $this->nama_materi = '';
+        $this->tipe_nilai = 'angka';
+    }
+
+    public function getSemesterOptions()
+    {
+        if (!$this->jenjang) {
+            return [];
+        }
+
+        $max = $this->jenjangSemesterMap[$this->jenjang] ?? 0;
+        return range(1, $max);
+    }
+}; ?>
+
+<div class="flex h-full w-full flex-1 flex-col gap-6">
+
+    {{-- HEADER PAGE --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
+                Manajemen Template Raport
+            </h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                Kelola template dan materi raport per jenjang.
+            </p>
+        </div>
+        <flux:button wire:click="createTemplate" icon="plus" class="w-full sm:w-auto justify-center">
+            Template Baru
+        </flux:button>
+    </div>
+
+    {{-- FILTER & SEARCH --}}
+    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4
+        bg-white dark:bg-zinc-900 p-4 rounded-xl
+        border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+            placeholder="Cari tahun ajaran..." class="w-full sm:flex-1" />
+
+        <flux:select wire:model.live="filterJenjang" placeholder="Semua Jenjang" class="w-full sm:w-48">
+            <option value="">Semua Jenjang</option>
+            <option value="CB-PAUD">CB-PAUD</option>
+            <option value="CB-A">CB-A</option>
+            <option value="CB-B">CB-B</option>
+            <option value="CB-C">CB-C</option>
+            <option value="PRA-RMJ">PRA-RMJ</option>
+            <option value="RMJ">RMJ</option>
+        </flux:select>
+
+        <flux:select wire:model.live="filterStatus" placeholder="Semua Status" class="w-full sm:w-48">
+            <option value="">Semua Status</option>
+            <option value="draft">Draft</option>
+            <option value="aktif">Aktif</option>
+            <option value="nonaktif">Nonaktif</option>
+        </flux:select>
+    </div>
+
+    {{-- TABLE DESKTOP --}}
+    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <thead class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase text-zinc-500 dark:text-zinc-400">
+                    <tr>
+                        <th class="px-4 py-3 font-semibold w-12">No</th>
+                        <th class="px-4 py-3 font-semibold">Jenjang</th>
+                        <th class="px-4 py-3 font-semibold">Semester</th>
+                        <th class="px-4 py-3 font-semibold">Tahun Ajaran</th>
+                        <th class="px-4 py-3 font-semibold">Status</th>
+                        <th class="px-4 py-3 font-semibold">Dibuat Oleh</th>
+                        <th class="px-4 py-3 font-semibold">Tanggal Dibuat</th>
+                        <th class="px-4 py-3 font-semibold text-center">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700 bg-white dark:bg-zinc-900">
+                    @forelse ($this->templates as $template)
+                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors duration-150">
+                            <td class="px-4 py-3 font-medium text-zinc-500 dark:text-zinc-400">
+                                {{ $this->templates->firstItem() + $loop->index }}
+                            </td>
+                            <td class="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                {{ $template->jenjang }}
+                            </td>
+                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
+                                Semester {{ $template->semester }}
+                            </td>
+                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
+                                {{ $template->tahun_ajaran }}
+                            </td>
+                            <td class="px-4 py-3">
+                                <flux:badge
+                                    :color="$template->status === 'aktif' ? 'lime' : ($template->status === 'draft' ? 'zinc' : 'red')">
+                                    {{ ucfirst($template->status) }}
+                                </flux:badge>
+                            </td>
+                            <td class="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                                {{ $template->createdBy->name ?? '-' }}
+                            </td>
+                            <td class="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                                {{ $template->created_at->format('d M Y, H:i') }}
+                            </td>
+                            <td class="px-4 py-3 text-center space-x-1">
+                                <flux:button
+                                    wire:click="toggleExpandTemplate({{ $template->id }})"
+                                    size="sm"
+                                    :icon="$expandedTemplateId === $template->id ? 'chevron-up' : 'chevron-down'"
+                                    variant="ghost"
+                                    title="Lihat / Kelola Items" />
+                                <flux:button wire:click="editTemplate({{ $template->id }})" size="sm"
+                                    icon="pencil" variant="ghost" />
+                                @if ($template->status === 'draft')
+                                    <flux:button wire:click="publishTemplate({{ $template->id }})" size="sm"
+                                        icon="check" variant="ghost" class="text-lime-600" />
+                                @endif
+                                @if ($template->status !== 'draft')
+                                    <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
+                                        icon="x-mark" variant="ghost" class="text-red-600" />
+                                @endif
+                                @if ($template->status === 'draft')
+                                    <flux:button wire:click="confirmDelete({{ $template->id }})" size="sm"
+                                        icon="trash" variant="ghost" class="text-red-600" />
+                                @endif
+                            </td>
+                        </tr>
+                        {{-- EXPANDED ROW — SECTIONS & ITEMS --}}
+                        @if ($expandedTemplateId === $template->id)
+                            <tr class="bg-zinc-50 dark:bg-zinc-800/50">
+                                <td colspan="8" class="px-4 py-4">
+                                    <div class="space-y-4">
+                                        @foreach ($template->sections as $section)
+                                            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4">
+                                                {{-- SECTION HEADER --}}
+                                                <div class="flex items-center justify-between mb-3">
+                                                    <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">
+                                                        {{ match($section->section) {
+                                                            'alim-faqih'       => '🕌 Alim - Faqih',
+                                                            'akhlaqul-karimah' => '✨ Akhlaqul Karimah',
+                                                            'kemandirian'      => '💪 Kemandirian',
+                                                            default            => $section->getSectionName(),
+                                                        } }}
+                                                    </h3>
+                                                    <flux:button
+                                                        wire:click="createItem({{ $section->id }})"
+                                                        size="sm"
+                                                        icon="plus"
+                                                        variant="subtle"
+                                                        class="text-lime-600">
+                                                        Tambah Item
+                                                    </flux:button>
+                                                </div>
+
+                                                {{-- ITEMS LIST --}}
+                                                <div class="space-y-2">
+                                                    @forelse ($section->items()->orderBy('sort_order')->get() as $item)
+                                                        <div class="flex items-center justify-between bg-zinc-50 dark:bg-zinc-800 p-3 rounded border border-zinc-200 dark:border-zinc-700">
+                                                            <div class="flex-1">
+                                                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                                                    {{ $item->nama_materi }}
+                                                                </p>
+                                                                <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                                    Tipe: <span class="font-semibold">{{ ucfirst($item->tipe_nilai) }}</span>
+                                                                </p>
+                                                            </div>
+                                                            <div class="flex items-center gap-1">
+                                                                @if ($loop->index > 0)
+                                                                    <flux:button
+                                                                        wire:click="moveItemUp({{ $item->id }})"
+                                                                        size="sm"
+                                                                        icon="chevron-up"
+                                                                        variant="ghost" />
+                                                                @endif
+                                                                @if ($loop->index < $section->items()->count() - 1)
+                                                                    <flux:button
+                                                                        wire:click="moveItemDown({{ $item->id }})"
+                                                                        size="sm"
+                                                                        icon="chevron-down"
+                                                                        variant="ghost" />
+                                                                @endif
+                                                                <flux:button
+                                                                    wire:click="editItem({{ $item->id }})"
+                                                                    size="sm"
+                                                                    icon="pencil"
+                                                                    variant="ghost" />
+                                                                <flux:button
+                                                                    wire:click="confirmDeleteItem({{ $item->id }})"
+                                                                    size="sm"
+                                                                    icon="trash"
+                                                                    variant="ghost"
+                                                                    class="text-red-600" />
+                                                            </div>
+                                                        </div>
+                                                    @empty
+                                                        <p class="text-sm text-zinc-500 dark:text-zinc-400 italic">
+                                                            Belum ada item dalam seksi ini.
+                                                        </p>
+                                                    @endforelse
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </td>
+                            </tr>
+                        @endif
+                    @empty
+                        <tr>
+                            <td colspan="8" class="px-4 py-12 text-center text-zinc-500 dark:text-zinc-400">
+                                <div class="flex flex-col items-center justify-center gap-2">
+                                    <flux:icon.document-text class="size-8 text-zinc-300 dark:text-zinc-700" />
+                                    <p class="text-sm font-medium">Belum ada template.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- PAGINATION --}}
+    <div class="mt-2">
+        {{ $this->templates->links() }}
+    </div>
+
+    {{-- MODAL TEMPLATE FORM --}}
+    <flux:modal wire:model="modalOpen" class="w-full max-w-2xl">
+        <form wire:submit="saveTemplate" class="space-y-6">
+            <div>
+                <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                    {{ $templateId ? 'Edit Template Raport' : 'Template Raport Baru' }}
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <flux:select wire:model.live="jenjang" label="Jenjang" required>
+                    <option value="">Pilih Jenjang</option>
+                    <option value="CB-PAUD">CB-PAUD</option>
+                    <option value="CB-A">CB-A</option>
+                    <option value="CB-B">CB-B</option>
+                    <option value="CB-C">CB-C</option>
+                    <option value="PRA-RMJ">PRA-RMJ</option>
+                    <option value="RMJ">RMJ</option>
+                </flux:select>
+
+                <flux:select wire:model="semester" label="Semester" required>
+                    <option value="">Pilih Semester</option>
+                    @foreach ($this->getSemesterOptions() as $sem)
+                        <option value="{{ $sem }}">Semester {{ $sem }}</option>
+                    @endforeach
+                </flux:select>
+            </div>
+
+            <flux:input wire:model="tahun_ajaran" label="Tahun Ajaran" placeholder="2026/2027" required />
+
+            <flux:textarea wire:model="deskripsi" label="Deskripsi (Opsional)"
+                placeholder="Catatan internal tentang template ini..." rows="3" />
+
+            <div class="flex justify-end gap-2 border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="$set('modalOpen', false)" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="submit" variant="primary">
+                    Simpan Template
+                </flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- MODAL DELETE TEMPLATE --}}
+    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div>
+                <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Template Raport?</h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                    Template beserta semua item materi di dalamnya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+                </p>
+            </div>
+            <div class="flex gap-2 justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="$set('deleteModalOpen', false)" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
+                    Hapus
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
+    {{-- MODAL DELETE ITEM --}}
+    <flux:modal wire:model="deleteItemModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div>
+                <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Item Materi?</h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                    Tindakan ini tidak dapat dibatalkan.
+                </p>
+            </div>
+            <div class="flex gap-2 justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="$set('deleteItemModalOpen', false)" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="button" wire:click="deleteItem()" variant="danger">
+                    Hapus
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
+    {{-- MODAL ITEM FORM --}}
+    <flux:modal wire:model="itemModalOpen" class="w-full max-w-xl">
+        <form wire:submit="saveItem" class="space-y-6">
+            <div>
+                <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                    {{ $editingItemId ? 'Edit Item Materi' : 'Item Materi Baru' }}
+                </h2>
+            </div>
+
+            <div class="space-y-4">
+                <flux:input
+                    wire:model="nama_materi"
+                    label="Nama Materi"
+                    placeholder="Contoh: Hafalan Surat, Bacaan Al-Qur'an, dll."
+                    required />
+
+                <flux:select wire:model="tipe_nilai" label="Tipe Nilai" required>
+                    <option value="angka">Angka (0-100)</option>
+                    <option value="huruf">Huruf (A, B, C, D)</option>
+                </flux:select>
+
+                @if ($tipe_nilai === 'angka')
+                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
+                        <p class="text-xs text-blue-900 dark:text-blue-100">
+                            <strong>Skala Nilai Angka:</strong><br>
+                            91-100: Sangat Baik | 81-90: Baik | 71-80: Cukup | &lt;71: Kurang
+                        </p>
+                    </div>
+                @elseif ($tipe_nilai === 'huruf')
+                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
+                        <p class="text-xs text-blue-900 dark:text-blue-100">
+                            <strong>Skala Nilai Huruf:</strong><br>
+                            A: Sangat Baik | B: Baik | C: Cukup | D: Kurang
+                        </p>
+                    </div>
+                @endif
+            </div>
+
+            <div class="flex justify-end gap-2 border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="$set('itemModalOpen', false)" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="submit" variant="primary">
+                    Simpan Item
+                </flux:button>
+            </div>
+        </form>
+    </flux:modal>
+</div>
