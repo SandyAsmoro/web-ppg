@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::create('raport_entries', function (Blueprint $table) {
             $table->id();
             $table->foreignId('template_id')->constrained('raport_templates')->onDelete('cascade');
-            $table->foreignId('generus_id')->constrained('generuses')->onDelete('cascade');
+            $table->foreignId('generus_id')->constrained('generus')->onDelete('cascade');
             $table->foreignId('location_id')->constrained('locations')->onDelete('cascade'); // Kelompok
             $table->enum('status', ['belum-diisi', 'sedang-diisi', 'selesai'])->default('belum-diisi');
 
