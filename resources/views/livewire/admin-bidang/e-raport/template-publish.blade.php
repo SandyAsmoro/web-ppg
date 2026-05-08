@@ -20,11 +20,25 @@ new #[Layout('components.layouts.app')] #[Title('Template Raport - Publikasi')] 
         $this->resetPage();
     }
 
+    public function updatedFilterJenjang()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterStatus()
+    {
+        $this->resetPage();
+    }
+
     #[Computed]
     public function templates()
     {
         return RaportTemplate::query()
-            ->when($this->search, fn($q) => $q->where('deskripsi', 'like', "%{$this->search}%"))
+            ->when($this->search, fn($q) => $q->where(function ($sub) {
+                $sub->where('jenjang', 'like', "%{$this->search}%")
+                    ->orWhere('tahun_ajaran', 'like', "%{$this->search}%")
+                    ->orWhere('deskripsi', 'like', "%{$this->search}%");
+            }))
             ->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))
             ->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))
             ->orderBy('jenjang')

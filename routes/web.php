@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\BlockGuestUser;
+use App\Http\Controllers\RaportPreviewController;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
 use App\Livewire\AdminBidang\FundManagement;
@@ -130,7 +131,14 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
         Volt::route('muslimun/data', 'super-admin.muslimun.muslimun-data')->name('muslimun-data.index');
 
         // --- E-Raport ---
-        Volt::route('e-raport/template', 'super-admin.e-raport.template-management')->name('e-raport.index');
+        Route::prefix('e-raport')->name('e-raport.')->group(function () {
+            Volt::route('template', 'super-admin.e-raport.template-management')->name('index');
+            Volt::route('publish', 'admin-bidang.e-raport.template-publish')->name('publish');
+            Volt::route('status', 'admin-bidang.e-raport.entry-status')->name('entry.status');
+            Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');
+            Route::get('preview/{entryId}', [RaportPreviewController::class, 'show'])->name('entry.preview');
+            Volt::route('kepala-tpa', 'super-admin.e-raport.tpa-management')->name('tpa.index');
+        });
     });
 
 /*
@@ -163,6 +171,9 @@ Route::middleware(['auth', 'verified', 'role:pembina'])
 
         // --- Data Muslimun (Read Only) ---
         Route::get('muslimun', PembinaMuslimunData::class)->name('muslimun.index');
+
+        // --- E-Raport (Read Only) ---
+        Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
     });
 
 /*
@@ -215,8 +226,12 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
 
         // --- E-Raport (Admin Bidang Kurikulum) ---
         Route::prefix('e-raport')->name('e-raport.')->group(function () {
-            Volt::route('template', 'admin-bidang.e-raport.template-publish')->name('template.publish');
+            Volt::route('template', 'super-admin.e-raport.template-management')->name('index');
+            Volt::route('publish', 'admin-bidang.e-raport.template-publish')->name('publish');
             Volt::route('status', 'admin-bidang.e-raport.entry-status')->name('entry.status');
+            Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');
+            Route::get('preview/{entryId}', [RaportPreviewController::class, 'show'])->name('entry.preview');
+            Volt::route('kepala-tpa', 'super-admin.e-raport.tpa-management')->name('tpa.index');
         });
     });
 
@@ -230,7 +245,7 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
     ->prefix('pjp-wilayah')
     ->name('pjp-wilayah.')
     ->group(function () {
-        Volt::route('generus', 'pjp.generus.generus-management')->name('generus.index');
+        Volt::route('generus', 'pjp-wilayah.generus.generus-management')->name('generus.index');
         Volt::route('data-pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
@@ -240,6 +255,7 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Volt::route('e-raport/entry/{generusId}', 'pjp-wilayah.e-raport.entry')->name('e-raport.entry');
         Volt::route('e-raport/detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('e-raport.detail');
         Route::get('e-raport/preview/{entryId}', [\App\Http\Controllers\RaportPreviewController::class, 'show'])->name('e-raport.preview');
+        Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
     });
 
 /*

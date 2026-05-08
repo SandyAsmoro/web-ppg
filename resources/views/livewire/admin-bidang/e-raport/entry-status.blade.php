@@ -16,10 +16,41 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     public $semesterFilter = '';
     public $statusFilter = '';
     public $search = '';
+    // Tambahkan property baru
+    public $deleteEntryId = null;
+    public $deleteEntryModalOpen = false;
 
     public function updatedSearch()
     {
         $this->resetPage();
+    }
+
+    public function updatedJenjangFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSemesterFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusFilter()
+    {
+        $this->resetPage();
+    }
+
+    // Statistik total — query langsung, tidak bergantung pada pagination
+    #[Computed]
+    public function stats()
+    {
+        $base = RaportEntry::query()->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")));
+
+        return [
+            'belum-diisi' => (clone $base)->where('status', 'belum-diisi')->count(),
+            'sedang-diisi' => (clone $base)->where('status', 'sedang-diisi')->count(),
+            'selesai' => (clone $base)->where('status', 'selesai')->count(),
+        ];
     }
 
     #[Computed]
@@ -27,40 +58,57 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     {
         $user = Auth::user();
 
-        return RaportEntry::query()
-            ->with('template', 'generus', 'pjp', 'location')
-            ->when($this->jenjangFilter, fn($q) =>
-                $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter))
-            )
-            ->when($this->semesterFilter, fn($q) =>
-                $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter))
-            )
-            ->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))
-            ->when($this->search, fn($q) =>
-                $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%"))
-            )
-            ->orderBy('updated_at', 'desc')
-            ->paginate(15);
+        return RaportEntry::query()->with('template', 'generus', 'pjp', 'location')->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))->orderBy('updated_at', 'desc')->paginate(15);
     }
 
     public function getStatusColor($status)
     {
-        return match($status) {
+        return match ($status) {
             'selesai' => 'green',
             'sedang-diisi' => 'amber',
             'belum-diisi' => 'gray',
-            default => 'gray'
+            default => 'gray',
         };
     }
 
     public function getStatusIcon($status)
     {
-        return match($status) {
+        return match ($status) {
             'selesai' => '✅ Selesai',
             'sedang-diisi' => '🔄 Sedang Diisi',
             'belum-diisi' => '⏳ Belum Diisi',
-            default => 'Unknown'
+            default => 'Unknown',
         };
+    }
+
+    // Tambahkan methods
+    public function confirmDeleteEntry($entryId)
+    {
+        $this->deleteEntryId = $entryId;
+        $this->deleteEntryModalOpen = true;
+    }
+
+    public function deleteEntry()
+    {
+        $user = Auth::user();
+        $entry = RaportEntry::findOrFail($this->deleteEntryId);
+
+        // Double-check otorisasi di server
+        if (!$user->hasRole('super-admin') && !$user->hasRole('admin-bidang')) {
+            abort(403);
+        }
+
+        $entry->delete();
+
+        $this->dispatch('notify', type: 'success', message: 'Data raport generus berhasil dihapus');
+        $this->deleteEntryModalOpen = false;
+        $this->deleteEntryId = null;
+    }
+
+    public function cancelDeleteEntry()
+    {
+        $this->deleteEntryModalOpen = false;
+        $this->deleteEntryId = null;
     }
 }; ?>
 
@@ -79,11 +127,12 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4
+    <div
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4
         bg-white dark:bg-zinc-900 p-4 rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari nama generus..." class="w-full sm:flex-1" />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama generus..."
+            class="w-full sm:flex-1" />
 
         <flux:select wire:model.live="jenjangFilter" placeholder="Semua Jenjang" class="w-full sm:w-40">
             <option value="">Semua Jenjang</option>
@@ -110,21 +159,13 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         </flux:select>
     </div>
 
-    {{-- STATISTICS --}}
+    {{-- STATISTICS — dihitung dari total data, bukan hanya halaman aktif --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        @php
-            $stats = [
-                'belum-diisi' => $this->entries->filter(fn($e) => $e->status === 'belum-diisi')->count(),
-                'sedang-diisi' => $this->entries->filter(fn($e) => $e->status === 'sedang-diisi')->count(),
-                'selesai' => $this->entries->filter(fn($e) => $e->status === 'selesai')->count(),
-            ];
-        @endphp
-
         <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 shadow-sm">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Belum Diisi</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $stats['belum-diisi'] }}</p>
+                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['belum-diisi'] }}</p>
                 </div>
                 <span class="text-3xl">⏳</span>
             </div>
@@ -134,7 +175,8 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Sedang Diisi</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $stats['sedang-diisi'] }}</p>
+                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['sedang-diisi'] }}
+                    </p>
                 </div>
                 <span class="text-3xl">🔄</span>
             </div>
@@ -144,7 +186,7 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Selesai</p>
-                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $stats['selesai'] }}</p>
+                    <p class="text-2xl font-bold text-zinc-900 dark:text-zinc-100">{{ $this->stats['selesai'] }}</p>
                 </div>
                 <span class="text-3xl">✅</span>
             </div>
@@ -162,13 +204,16 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                         <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">PJP Pengisi</th>
                         <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Status</th>
                         <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Diperbarui</th>
+                        <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100 text-center">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                     @forelse ($this->entries as $entry)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors">
-                            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">{{ $entry->generus->name }}</td>
-                            <td class="px-6 py-4">{{ $entry->template->jenjang }} - Sem. {{ $entry->template->semester }}</td>
+                            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">
+                                {{ $entry->generus->name }}</td>
+                            <td class="px-6 py-4">{{ $entry->template->jenjang }} - Sem.
+                                {{ $entry->template->semester }}</td>
                             <td class="px-6 py-4 text-sm">{{ $entry->pjp->name ?? '-' }}</td>
                             <td class="px-6 py-4">
                                 <flux:badge :color="$this->getStatusColor($entry->status)">
@@ -178,10 +223,21 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                             <td class="px-6 py-4 text-xs text-zinc-500">
                                 {{ $entry->updated_at->format('d-m-Y H:i') }}
                             </td>
+                            <td class="px-6 py-4 text-center">
+                                <flux:button
+                                    :href="auth()->user()->hasRole('super-admin')
+                                        ? route('admin.e-raport.entry.detail', $entry->id)
+                                        : route('bidang.e-raport.entry.detail', $entry->id)"
+                                    {{-- :href="route('pjp-wilayah.e-raport.detail', $entry->id)" --}} size="sm" icon="eye" variant="ghost"
+                                    title="Lihat Detail Raport" wire:navigate />
+
+                                <flux:button wire:click="confirmDeleteEntry({{ $entry->id }})" size="sm"
+                                    icon="trash" variant="ghost" class="text-red-600" title="Hapus Data Raport" />
+                            </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-6 py-8 text-center text-zinc-500">
+                            <td colspan="6" class="px-6 py-8 text-center text-zinc-500">
                                 Tidak ada data raport ditemukan.
                             </td>
                         </tr>
@@ -195,4 +251,25 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     <div class="mt-2">
         {{ $this->entries->links() }}
     </div>
+
+    {{-- MODAL DELETE ENTRY --}}
+    <flux:modal wire:model="deleteEntryModalOpen" class="min-w-[20rem] max-w-sm">
+        <div class="space-y-4">
+            <div>
+                <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Data Raport Generus?</h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                    Semua nilai yang sudah diisi oleh PJP untuk generus ini akan terhapus permanen.
+                    Tindakan ini tidak dapat dibatalkan.
+                </p>
+            </div>
+            <div class="flex gap-2 justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="cancelDeleteEntry()" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="button" wire:click="deleteEntry()" variant="danger">
+                    Hapus
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
 </div>

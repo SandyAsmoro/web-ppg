@@ -185,8 +185,20 @@
 
                     <flux:navlist.group heading="E-Raport" expandable class="mt-4">
                         <flux:navlist.item icon="document-duplicate" :href="route('admin.e-raport.index')"
-                            :current="request()->routeIs('admin.e-raport.*')" wire:navigate>
+                            :current="request()->routeIs('admin.e-raport.index')" wire:navigate>
                             Template Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="rocket-launch" :href="route('admin.e-raport.publish')"
+                            :current="request()->routeIs('admin.e-raport.publish')" wire:navigate>
+                            Publikasi Template
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="chart-bar" :href="route('admin.e-raport.entry.status')"
+                            :current="request()->routeIs('admin.e-raport.entry.status')" wire:navigate>
+                            Status Pengisian
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="building-office-2" :href="route('admin.e-raport.tpa.index')"
+                            :current="request()->routeIs('admin.e-raport.tpa.*')" wire:navigate>
+                            Data Kepala TPA
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
@@ -244,6 +256,13 @@
                         <flux:navlist.item icon="clipboard-document-check" :href="route('pembina.muslimun.index')"
                             :current="request()->routeIs('pembina.muslimun.*')" wire:navigate>
                             Data Muslimun
+                        </flux:navlist.item>
+                    </flux:navlist.group>
+
+                    <flux:navlist.group heading="E-Raport" expandable class="mt-4">
+                        <flux:navlist.item icon="building-office-2" :href="route('pembina.e-raport.tpa.index')"
+                            :current="request()->routeIs('pembina.e-raport.tpa.*')" wire:navigate>
+                            Data Kepala TPA
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
@@ -342,13 +361,21 @@
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="E-Raport" expandable class="mt-4">
-                        <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.template.publish')"
-                            :current="request()->routeIs('bidang.e-raport.template.*')" wire:navigate>
+                        <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.index')"
+                            :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
+                            Template Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="rocket-launch" :href="route('bidang.e-raport.publish')"
+                            :current="request()->routeIs('bidang.e-raport.publish')" wire:navigate>
                             Publikasi Template
                         </flux:navlist.item>
                         <flux:navlist.item icon="chart-bar" :href="route('bidang.e-raport.entry.status')"
-                            :current="request()->routeIs('bidang.e-raport.entry.*')" wire:navigate>
+                            :current="request()->routeIs('bidang.e-raport.entry.status')" wire:navigate>
                             Status Pengisian
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="building-office-2" :href="route('bidang.e-raport.tpa.index')"
+                            :current="request()->routeIs('bidang.e-raport.tpa.*')" wire:navigate>
+                            Data Kepala TPA
                         </flux:navlist.item>
                     </flux:navlist.group>
 
@@ -381,6 +408,10 @@
                         <flux:navlist.item icon="clipboard-document-check" :href="route('pjp-wilayah.e-raport.list')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.*')" wire:navigate>
                             Data Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="building-office-2" :href="route('pjp-wilayah.e-raport.tpa.index')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.tpa.*')" wire:navigate>
+                            Data Kepala TPA
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole

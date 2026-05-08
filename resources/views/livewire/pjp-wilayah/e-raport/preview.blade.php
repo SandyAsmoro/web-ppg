@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=900" />
     <title>Raport — {{ $generus->name }}</title>
 
     {{-- Tailwind CDN --}}
@@ -22,6 +22,15 @@
     </script>
 
     <style>
+        /* ── Force desktop layout on all screen sizes ────────────── */
+        html, body {
+            min-width: 900px;
+        }
+
+        .page-body {
+            overflow-x: auto;
+        }
+
         /* ── Tailwind print utilities ─────────────────────────────────── */
         @media print {
             .no-print {
@@ -74,31 +83,42 @@
 </head>
 
 <body class="font-serif text-gray-900 bg-gray-200 page-body">
+    @php
+    $jenjangLabel = match($template->jenjang) {
+        'CB-PAUD' => 'Caberawit PAUD',
+        'CB-A'    => 'Caberawit A',
+        'CB-B'    => 'Caberawit B',
+        'CB-C'    => 'Caberawit C',
+        'PRA-RMJ' => 'Pra Remaja',
+        'RMJ'     => 'Remaja',
+        default   => $template->jenjang,
+    };
+@endphp
 
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- TOOLBAR — hanya di layar                                          --}}
+    {{-- TOOLBAR — hanya di layar ──────────────────────────────────────── --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     <div
-        class="no-print fixed top-0 inset-x-0 z-50 bg-slate-800 text-slate-100
-                flex items-center justify-between px-6 py-2.5 shadow-xl">
+        class="no-print sticky top-0 z-50 bg-zinc-900 dark:bg-zinc-950 text-zinc-100
+                flex items-center justify-between px-6 py-3 shadow-lg gap-4">
         <div>
-            <p class="font-sans font-semibold text-sm leading-tight">Preview Raport</p>
-            <p class="font-sans text-xs text-slate-400 leading-tight">
-                {{ $generus->name }} — {{ $template->jenjang }} Semester {{ $template->semester }}
+            <p class="font-sans font-semibold text-base leading-tight">Preview Raport</p>
+            <p class="font-sans text-sm text-zinc-400 leading-tight mt-0.5">
+                {{ $generus->name }} — {{ $jenjangLabel }} Semester {{ $template->semester }}
             </p>
         </div>
         <div class="flex items-center gap-2">
             <a href="{{ route('pjp-wilayah.e-raport.detail', $entry->id) }}"
-                class="font-sans inline-flex items-center gap-1.5 px-4 py-2 rounded-md
-                      bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-semibold
-                      transition-colors no-underline">
+                class="font-sans inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg
+                      bg-zinc-700 hover:bg-zinc-600 text-zinc-100 text-xs font-semibold
+                      transition-colors no-underline min-h-10">
                 ← Kembali
             </a>
             <button onclick="window.print()"
-                class="font-sans inline-flex items-center gap-1.5 px-4 py-2 rounded-md
+                class="font-sans inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg
                            bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold
-                           transition-colors">
-                🖨️ Cetak / Simpan PDF
+                           transition-colors min-h-10">
+                🖨️ Cetak PDF
             </button>
         </div>
     </div>
@@ -106,14 +126,10 @@
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     {{-- HALAMAN RAPORT — kertas A4                                        --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div class="flex justify-center pt-16 pb-10 min-h-screen page-body">
-        {{-- <div class="a4-page bg-white my-6
-                    shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
-            style="width:210mm; min-height:297mm; padding:16mm 16mm 16mm 20mm;"> --}}
-
-            <div class="a4-page bg-white my-6 flex flex-col
+    <div class="flex justify-center pt-16 pb-10 min-h-screen page-body bg-zinc-100 dark:bg-zinc-950">
+        <div class="a4-page bg-white my-6 flex flex-col
             shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
-     style="width:210mm; min-height:297mm; padding:16mm 16mm 16mm 20mm;">
+     style="width:210mm; min-height:297mm; padding:12mm 12mm 12mm 14mm;">
 
             {{-- ── KOP SURAT / JUDUL ─────────────────────────────────────────────── --}}
             <div class="flex flex-col items-center border-b-[3px] border-double border-gray-900 pb-3 mb-3">
@@ -140,7 +156,8 @@
                     <td class="w-3">:</td>
                     <td class="font-bold">{{ $generus->name }}</td>
                     <td class="w-8"></td>
-                    <td class="w-24 font-semibold">Semester</td>
+                    {{-- Ubah w-24 menjadi w-28 dan tambahkan whitespace-nowrap di sini --}}
+                    <td class="w-28 whitespace-nowrap font-semibold">Semester</td>
                     <td class="w-3">:</td>
                     <td class="font-bold">{{ $template->semester }}
                         ({{ ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester }})
@@ -149,9 +166,10 @@
                 <tr>
                     <td class="font-semibold py-0.5">Kelas</td>
                     <td>:</td>
-                    <td>{{ $template->jenjang }}</td>
+                    <td>{{ $jenjangLabel }}</td>
                     <td></td>
-                    <td class="font-semibold">Tahun Ajaran</td>
+                    {{-- Tambahkan juga whitespace-nowrap untuk berjaga-jaga --}}
+                    <td class="font-semibold whitespace-nowrap">Tahun Ajaran</td>
                     <td>:</td>
                     <td>{{ $template->tahun_ajaran }}</td>
                 </tr>
@@ -217,47 +235,45 @@
                         Keterangan Nilai
                     </h4>
 
-                    @if ($hasAngka)
-                        <p class="text-[8.5pt] font-bold mb-1">Nilai:</p>
-                        <table class="w-full text-[9pt] mb-2">
-                            <tr>
-                                <td class="font-bold text-center w-16">91 – 100</td>
-                                <td class="w-3">:</td>
-                                <td>Sangat Baik</td>
-                            </tr>
-                            <tr>
-                                <td class="font-bold text-center">81 – 90</td>
-                                <td>:</td>
-                                <td>Baik</td>
-                            </tr>
-                            <tr>
-                                <td class="font-bold text-center">71 – 80</td>
-                                <td>:</td>
-                                <td>Cukup</td>
-                            </tr>
-                        </table>
-                    @endif
+                    {{-- Menampilkan Nilai Angka secara permanen --}}
+                    <p class="text-[8.5pt] font-bold mb-1">Nilai:</p>
+                    <table class="w-full text-[9pt] mb-2">
+                        <tr>
+                            <td class="font-bold text-center w-16">91 – 100</td>
+                            <td class="w-3">:</td>
+                            <td>Sangat Baik</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-center">81 – 90</td>
+                            <td>:</td>
+                            <td>Baik</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-center">71 – 80</td>
+                            <td>:</td>
+                            <td>Cukup</td>
+                        </tr>
+                    </table>
 
-                    @if ($hasHuruf)
-                        <p class="text-[8.5pt] font-bold mb-1">Predikat:</p>
-                        <table class="w-full text-[9pt]">
-                            <tr>
-                                <td class="font-bold text-center w-16">A</td>
-                                <td class="w-3">:</td>
-                                <td>Sangat Baik</td>
-                            </tr>
-                            <tr>
-                                <td class="font-bold text-center">B</td>
-                                <td>:</td>
-                                <td>Baik</td>
-                            </tr>
-                            <tr>
-                                <td class="font-bold text-center">C</td>
-                                <td>:</td>
-                                <td>Cukup</td>
-                            </tr>
-                        </table>
-                    @endif
+                    {{-- Menampilkan Predikat Huruf secara permanen --}}
+                    <p class="text-[8.5pt] font-bold mb-1">Predikat:</p>
+                    <table class="w-full text-[9pt]">
+                        <tr>
+                            <td class="font-bold text-center w-16">A</td>
+                            <td class="w-3">:</td>
+                            <td>Sangat Baik</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-center">B</td>
+                            <td>:</td>
+                            <td>Baik</td>
+                        </tr>
+                        <tr>
+                            <td class="font-bold text-center">C</td>
+                            <td>:</td>
+                            <td>Cukup</td>
+                        </tr>
+                    </table>
                 </div>
 
                 {{-- KANAN: Catatan Guru + Catatan Orang Tua ditumpuk --}}

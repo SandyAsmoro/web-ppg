@@ -34,6 +34,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public $deleteItemModalOpen = false;
     public $deleteId = null;
     public $deleteItemId = null;
+    public $deleteHasEntryConfirmed = false;
     public $expandedTemplateId = null;
     public $search = '';
     public $filterJenjang = '';
@@ -67,13 +68,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     #[Computed]
     public function templates()
     {
-        return RaportTemplate::with('sections.items')
-            ->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")
-                ->orWhere('deskripsi', 'like', "%{$this->search}%"))
-            ->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))
-            ->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))
-            ->orderBy('created_at', 'desc')
-            ->paginate(10);
+        return RaportTemplate::with('sections.items')->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))->orderBy('created_at', 'desc')->paginate(10);
     }
 
     public function createTemplate()
@@ -170,9 +165,35 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->dispatch('notify', type: 'success', message: 'Template dinonaktifkan');
     }
 
+    public function reactivateTemplate($id)
+    {
+        $template = RaportTemplate::findOrFail($id);
+
+        if ($template->status !== 'nonaktif') {
+            $this->dispatch('notify', type: 'error', message: 'Hanya template nonaktif yang dapat diaktifkan kembali');
+            return;
+        }
+
+        // ✅ Cek apakah sudah ada template aktif untuk jenjang + semester yang sama
+        $konflik = RaportTemplate::where('status', 'aktif')->where('jenjang', $template->jenjang)->where('semester', $template->semester)->where('tahun_ajaran', $template->tahun_ajaran)->exists();
+
+        if ($konflik) {
+            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu sebelum mengaktifkan yang lain.");
+            return;
+        }
+
+        $template->update([
+            'status' => 'aktif',
+            'updated_by' => Auth::id(),
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Template berhasil diaktifkan kembali');
+    }
+
     public function confirmDelete($id)
     {
         $this->deleteId = $id;
+        $this->deleteHasEntryConfirmed = false;
         $this->deleteModalOpen = true;
     }
 
@@ -180,14 +201,36 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     {
         $template = RaportTemplate::findOrFail($this->deleteId);
 
-        if ($template->status !== 'draft') {
-            $this->dispatch('notify', type: 'error', message: 'Hanya template draft yang dapat dihapus');
+        // Draft: boleh langsung hapus
+        // Nonaktif tanpa entry: boleh langsung hapus
+        // Nonaktif dengan entry: butuh konfirmasi dua langkah
+        // Aktif: tidak boleh dihapus
+
+        if ($template->status === 'aktif') {
+            $this->dispatch('notify', type: 'error', message: 'Template aktif tidak dapat dihapus. Nonaktifkan terlebih dahulu.');
+            $this->deleteModalOpen = false;
             return;
         }
 
+        $jumlahEntry = $template->entries()->count();
+
+        if ($jumlahEntry > 0 && !$this->deleteHasEntryConfirmed) {
+            $this->deleteHasEntryConfirmed = true;
+            return; // Modal tetap terbuka, tampilan berubah ke peringatan
+        }
+
         $template->delete();
-        $this->dispatch('notify', type: 'success', message: 'Template dihapus');
+        $this->dispatch('notify', type: 'success', message: 'Template dan semua data terkait berhasil dihapus');
         $this->deleteModalOpen = false;
+        $this->deleteHasEntryConfirmed = false;
+        $this->deleteId = null;
+    }
+
+    public function cancelDelete()
+    {
+        $this->deleteModalOpen = false;
+        $this->deleteId = null;
+        $this->deleteHasEntryConfirmed = false;
     }
 
     // ===== ITEM MANAGEMENT =====
@@ -232,8 +275,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             $message = 'Item materi diperbarui';
         } else {
             // Get max sort_order for this section
-            $maxSort = RaportTemplateItem::where('section_id', $this->itemSectionId)
-                ->max('sort_order') ?? 0;
+            $maxSort = RaportTemplateItem::where('section_id', $this->itemSectionId)->max('sort_order') ?? 0;
 
             RaportTemplateItem::create([
                 'section_id' => $this->itemSectionId,
@@ -266,10 +308,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public function moveItemUp($itemId)
     {
         $item = RaportTemplateItem::findOrFail($itemId);
-        $prevItem = RaportTemplateItem::where('section_id', $item->section_id)
-            ->where('sort_order', '<', $item->sort_order)
-            ->orderByDesc('sort_order')
-            ->first();
+        $prevItem = RaportTemplateItem::where('section_id', $item->section_id)->where('sort_order', '<', $item->sort_order)->orderByDesc('sort_order')->first();
 
         if ($prevItem) {
             $tempSort = $item->sort_order;
@@ -281,10 +320,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public function moveItemDown($itemId)
     {
         $item = RaportTemplateItem::findOrFail($itemId);
-        $nextItem = RaportTemplateItem::where('section_id', $item->section_id)
-            ->where('sort_order', '>', $item->sort_order)
-            ->orderBy('sort_order')
-            ->first();
+        $nextItem = RaportTemplateItem::where('section_id', $item->section_id)->where('sort_order', '>', $item->sort_order)->orderBy('sort_order')->first();
 
         if ($nextItem) {
             $tempSort = $item->sort_order;
@@ -340,11 +376,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4
+    <div
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4
         bg-white dark:bg-zinc-900 p-4 rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari tahun ajaran..." class="w-full sm:flex-1" />
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari tahun ajaran..."
+            class="w-full sm:flex-1" />
 
         <flux:select wire:model.live="filterJenjang" placeholder="Semua Jenjang" class="w-full sm:w-48">
             <option value="">Semua Jenjang</option>
@@ -408,12 +445,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                 {{ $template->created_at->format('d M Y, H:i') }}
                             </td>
                             <td class="px-4 py-3 text-center space-x-1">
-                                <flux:button
-                                    wire:click="toggleExpandTemplate({{ $template->id }})"
-                                    size="sm"
+                                <flux:button wire:click="toggleExpandTemplate({{ $template->id }})" size="sm"
                                     :icon="$expandedTemplateId === $template->id ? 'chevron-up' : 'chevron-down'"
-                                    variant="ghost"
-                                    title="Lihat / Kelola Items" />
+                                    variant="ghost" title="Lihat / Kelola Items" />
                                 <flux:button wire:click="editTemplate({{ $template->id }})" size="sm"
                                     icon="pencil" variant="ghost" />
                                 @if ($template->status === 'draft')
@@ -424,9 +458,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
                                         icon="x-mark" variant="ghost" class="text-red-600" />
                                 @endif
-                                @if ($template->status === 'draft')
+                                @if ($template->status === 'nonaktif')
+                                    <flux:button wire:click="reactivateTemplate({{ $template->id }})" size="sm"
+                                        icon="arrow-path" variant="ghost" class="text-blue-600"
+                                        title="Aktifkan Kembali" />
+                                @endif
+                                @if ($template->status !== 'aktif')
                                     <flux:button wire:click="confirmDelete({{ $template->id }})" size="sm"
-                                        icon="trash" variant="ghost" class="text-red-600" />
+                                        icon="trash" variant="ghost" class="text-red-600" title="Hapus Template" />
                                 @endif
                             </td>
                         </tr>
@@ -436,22 +475,20 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                 <td colspan="8" class="px-4 py-4">
                                     <div class="space-y-4">
                                         @foreach ($template->sections as $section)
-                                            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4">
+                                            <div
+                                                class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4">
                                                 {{-- SECTION HEADER --}}
                                                 <div class="flex items-center justify-between mb-3">
                                                     <h3 class="font-semibold text-zinc-900 dark:text-zinc-100">
-                                                        {{ match($section->section) {
-                                                            'alim-faqih'       => '🕌 Alim - Faqih',
+                                                        {{ match ($section->section) {
+                                                            'alim-faqih' => '🕌 Alim - Faqih',
                                                             'akhlaqul-karimah' => '✨ Akhlaqul Karimah',
-                                                            'kemandirian'      => '💪 Kemandirian',
-                                                            default            => $section->getSectionName(),
+                                                            'kemandirian' => '💪 Kemandirian',
+                                                            default => $section->getSectionName(),
                                                         } }}
                                                     </h3>
-                                                    <flux:button
-                                                        wire:click="createItem({{ $section->id }})"
-                                                        size="sm"
-                                                        icon="plus"
-                                                        variant="subtle"
+                                                    <flux:button wire:click="createItem({{ $section->id }})"
+                                                        size="sm" icon="plus" variant="subtle"
                                                         class="text-lime-600">
                                                         Tambah Item
                                                     </flux:button>
@@ -460,40 +497,37 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                                 {{-- ITEMS LIST --}}
                                                 <div class="space-y-2">
                                                     @forelse ($section->items()->orderBy('sort_order')->get() as $item)
-                                                        <div class="flex items-center justify-between bg-zinc-50 dark:bg-zinc-800 p-3 rounded border border-zinc-200 dark:border-zinc-700">
+                                                        <div
+                                                            class="flex items-center justify-between bg-zinc-50 dark:bg-zinc-800 p-3 rounded border border-zinc-200 dark:border-zinc-700">
                                                             <div class="flex-1">
-                                                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                                                                <p
+                                                                    class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
                                                                     {{ $item->nama_materi }}
                                                                 </p>
                                                                 <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                                                                    Tipe: <span class="font-semibold">{{ ucfirst($item->tipe_nilai) }}</span>
+                                                                    Tipe: <span
+                                                                        class="font-semibold">{{ ucfirst($item->tipe_nilai) }}</span>
                                                                 </p>
                                                             </div>
                                                             <div class="flex items-center gap-1">
                                                                 @if ($loop->index > 0)
                                                                     <flux:button
                                                                         wire:click="moveItemUp({{ $item->id }})"
-                                                                        size="sm"
-                                                                        icon="chevron-up"
+                                                                        size="sm" icon="chevron-up"
                                                                         variant="ghost" />
                                                                 @endif
                                                                 @if ($loop->index < $section->items()->count() - 1)
                                                                     <flux:button
                                                                         wire:click="moveItemDown({{ $item->id }})"
-                                                                        size="sm"
-                                                                        icon="chevron-down"
+                                                                        size="sm" icon="chevron-down"
                                                                         variant="ghost" />
                                                                 @endif
                                                                 <flux:button
                                                                     wire:click="editItem({{ $item->id }})"
-                                                                    size="sm"
-                                                                    icon="pencil"
-                                                                    variant="ghost" />
+                                                                    size="sm" icon="pencil" variant="ghost" />
                                                                 <flux:button
                                                                     wire:click="confirmDeleteItem({{ $item->id }})"
-                                                                    size="sm"
-                                                                    icon="trash"
-                                                                    variant="ghost"
+                                                                    size="sm" icon="trash" variant="ghost"
                                                                     class="text-red-600" />
                                                             </div>
                                                         </div>
@@ -577,17 +611,43 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div>
-                <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Template Raport?</h2>
-                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                    Template beserta semua item materi di dalamnya akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
-                </p>
+                @if ($deleteHasEntryConfirmed)
+                    <h2 class="font-bold text-red-600 dark:text-red-400">⚠️ Konfirmasi Hapus Semua Data</h2>
+                    <div
+                        class="mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+                        <p class="text-sm font-semibold text-red-700 dark:text-red-400">
+                            Template ini memiliki
+                            {{ $deleteId ? \App\Models\RaportTemplate::find($deleteId)?->entries()->count() : 0 }}
+                            data nilai rapor generus yang sudah diisi.
+                        </p>
+                        <p class="text-sm text-red-600 dark:text-red-400 mt-1">
+                            Semua nilai rapor generus akan ikut terhapus permanen dan tidak dapat dipulihkan.
+                        </p>
+                    </div>
+                @else
+                    <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Template Raport?</h2>
+                    @if ($deleteId && \App\Models\RaportTemplate::find($deleteId)?->entries()->count() > 0)
+                        <div
+                            class="mt-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
+                            <p class="text-sm text-amber-700 dark:text-amber-400">
+                                Template ini memiliki data nilai generus. Lanjutkan untuk melihat peringatan lebih
+                                lanjut.
+                            </p>
+                        </div>
+                    @else
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                            Template beserta semua section dan item materi akan dihapus permanen.
+                            Tindakan ini tidak dapat dibatalkan.
+                        </p>
+                    @endif
+                @endif
             </div>
             <div class="flex gap-2 justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
-                <flux:button type="button" wire:click="$set('deleteModalOpen', false)" variant="ghost">
+                <flux:button type="button" wire:click="cancelDelete()" variant="ghost">
                     Batal
                 </flux:button>
                 <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
-                    Hapus
+                    {{ $deleteHasEntryConfirmed ? 'Ya, Hapus Semua Data' : 'Hapus' }}
                 </flux:button>
             </div>
         </div>
@@ -623,11 +683,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             </div>
 
             <div class="space-y-4">
-                <flux:input
-                    wire:model="nama_materi"
-                    label="Nama Materi"
-                    placeholder="Contoh: Hafalan Surat, Bacaan Al-Qur'an, dll."
-                    required />
+                <flux:input wire:model="nama_materi" label="Nama Materi"
+                    placeholder="Contoh: Hafalan Surat, Bacaan Al-Qur'an, dll." required />
 
                 <flux:select wire:model="tipe_nilai" label="Tipe Nilai" required>
                     <option value="angka">Angka (0-100)</option>
@@ -635,14 +692,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 </flux:select>
 
                 @if ($tipe_nilai === 'angka')
-                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
+                    <div
+                        class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
                         <p class="text-xs text-blue-900 dark:text-blue-100">
                             <strong>Skala Nilai Angka:</strong><br>
                             91-100: Sangat Baik | 81-90: Baik | 71-80: Cukup | &lt;71: Kurang
                         </p>
                     </div>
                 @elseif ($tipe_nilai === 'huruf')
-                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
+                    <div
+                        class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded p-3">
                         <p class="text-xs text-blue-900 dark:text-blue-100">
                             <strong>Skala Nilai Huruf:</strong><br>
                             A: Sangat Baik | B: Baik | C: Cukup | D: Kurang
