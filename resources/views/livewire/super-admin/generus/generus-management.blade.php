@@ -212,6 +212,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'location_id' => 'required',
             'parent_name' => 'required',
             'parent_phone' => 'required',
+            'current_address' => 'required', // Wajib untuk semua level
         ];
 
         // 2. Validasi Khusus Mahasiswa
@@ -220,7 +221,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             $rules['major'] = 'required';
             $rules['semester'] = 'required';
             $rules['origin_group'] = 'required';
-            $rules['current_address'] = 'required';
             $rules['living_with'] = 'required';
 
             // 3. Validasi Khusus Anak Kost
@@ -244,6 +244,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'location_id' => $this->location_id,
             'is_gun' => $this->is_gun, // Added
             'is_tahfidz' => $this->is_tahfidz, // Added
+            'current_address' => Str::title($this->current_address), // Untuk semua level
         ];
 
         if ($this->level === 'Mahasiswa') {
@@ -251,7 +252,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             $data['major'] = Str::title($this->major);
             $data['semester'] = $this->semester;
             $data['origin_group'] = Str::title($this->origin_group);
-            $data['current_address'] = Str::title($this->current_address);
             $data['living_with'] = in_array($this->living_with, ['Ortu', 'Kost']) ? $this->living_with : null;
             $data['boarding_owner_whatsapp'] = $this->living_with === 'Kost' ? $this->boarding_owner_whatsapp : null;
         } else {
@@ -259,7 +259,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             $data['major'] = null;
             $data['semester'] = null;
             $data['origin_group'] = null;
-            $data['current_address'] = null;
             $data['living_with'] = null;
             $data['boarding_owner_whatsapp'] = null;
         }
@@ -808,6 +807,15 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                     {{ $viewData->whatsapp ?? '-' }}
                                 </div>
                             </div>
+
+                            <div class="md:col-span-2">
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    Alamat Tempat Tinggal
+                                </span>
+                                <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                    {{ $viewData->current_address ?? '-' }}
+                                </p>
+                            </div>
                         </div>
                     </div>
 
@@ -996,6 +1004,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     </div>
                 </div>
 
+                {{-- Alamat (UNTUK SEMUA LEVEL) --}}
+                <div class="md:col-span-2">
+                    <flux:input wire:model="current_address" label="Alamat Tempat Tinggal"
+                        placeholder="Alamat lengkap tempat tinggal saat ini" required />
+                </div>
+
                 {{-- KHUSUS MAHASISWA --}}
                 @if ($level === 'Mahasiswa')
                     <div
@@ -1016,11 +1030,6 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 type="number" required />
 
                             <div class="md:col-span-2 border-t border-zinc-200 dark:border-zinc-700 pt-2 mt-2"></div>
-
-                            <div class="md:col-span-2">
-                                <flux:input wire:model="current_address" label="Alamat Domisili Sekarang"
-                                    placeholder="Alamat kos/kontrakan lengkap" required />
-                            </div>
 
                             <flux:select wire:model.live="living_with" label="Tinggal Bersama" placeholder="Pilih..."
                                 required>

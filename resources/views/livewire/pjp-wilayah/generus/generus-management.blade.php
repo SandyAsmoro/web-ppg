@@ -233,6 +233,7 @@ class extends Component {
             'location_id' => 'required|exists:locations,id',
             'parent_name' => 'required|string',
             'parent_phone' => 'required|string',
+            'current_address' => 'required|string', // Wajib untuk semua level
             'photo' => 'nullable|image|max:2048',
         ];
 
@@ -245,7 +246,6 @@ class extends Component {
             $rules['major'] = 'required';
             $rules['semester'] = 'required';
             $rules['origin_group'] = 'required';
-            $rules['current_address'] = 'required';
             $rules['living_with'] = 'required';
 
             if ($this->living_with === 'Kost') {
@@ -266,7 +266,6 @@ class extends Component {
             $this->major = null;
             $this->semester = null;
             $this->origin_group = null;
-            $this->current_address = null;
             $this->boarding_owner_whatsapp = null;
         }
 
@@ -298,7 +297,7 @@ class extends Component {
                 'major' => Str::title($this->major),
                 'semester' => $this->semester,
                 'origin_group' => Str::title($this->origin_group),
-                'current_address' => Str::title($this->current_address),
+                'current_address' => Str::title($this->current_address), // Untuk semua level
                 'living_with' => $livingWith,
                 'boarding_owner_whatsapp' => $this->boarding_owner_whatsapp,
             ],
@@ -803,6 +802,12 @@ class extends Component {
                             type="tel" required />
                     </div>
                 </div>
+
+                {{-- Alamat (UNTUK SEMUA LEVEL) --}}
+                <div class="md:col-span-2">
+                    <flux:input wire:model="current_address" label="Alamat Tempat Tinggal"
+                        placeholder="Alamat lengkap tempat tinggal saat ini" required />
+                </div>
             </div>
 
             {{-- Form Khusus Mahasiswa --}}
@@ -825,11 +830,6 @@ class extends Component {
                             required />
 
                         <div class="md:col-span-2 border-t border-zinc-200 dark:border-zinc-700 pt-2 mt-2"></div>
-
-                        <div class="md:col-span-2">
-                            <flux:input wire:model="current_address" label="Alamat Domisili Sekarang"
-                                placeholder="Alamat kos/kontrakan lengkap" required />
-                        </div>
 
                         <flux:select wire:model.live="living_with" label="Tinggal Bersama" placeholder="Pilih..."
                             required>
@@ -972,6 +972,15 @@ class extends Component {
                                     <flux:icon.chat-bubble-left-ellipsis class="size-3 text-primary" />
                                     {{ $viewData->whatsapp ?? '-' }}
                                 </div>
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    Alamat Tempat Tinggal
+                                </span>
+                                <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                    {{ $viewData->current_address ?? '-' }}
+                                </p>
                             </div>
                         </div>
                     </div>

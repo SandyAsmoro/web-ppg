@@ -60,7 +60,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
         $this->viewId = $id;
         $this->viewModalOpen = true;
     }
-    
+
     #[On('echo:generus-channel,.generus.created')]
     #[On('echo:generus-channel,.generus.updated')]
     #[On('echo:generus-channel,.generus.deleted')]
@@ -74,7 +74,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
             $this->dispatch('notify', type: 'info', title: 'Informasi', message: 'Data ini baru saja dihapus oleh admin lain.');
         }
 
-        $this->resetPage(); 
+        $this->resetPage();
     }
 
     // 2. View Detail
@@ -92,10 +92,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
         if (!$this->viewId) {
             return null;
         }
-        
+
         // Menggunakan find() biasa, akan me-return null jika data tidak ada,
         // sehingga tidak akan menyebabkan error 404.
-        return Generus::find($this->viewId); 
+        return Generus::find($this->viewId);
     }
 
     #[Computed]
@@ -558,6 +558,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                     <flux:icon.chat-bubble-left-ellipsis class="size-3 text-primary" />
                                     {{ $this->viewData->whatsapp ?? '-' }}
                                 </div>
+                            </div>
+
+                            <div class="md:col-span-2">
+                                <span class="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-1">
+                                    Alamat Tempat Tinggal
+                                </span>
+                                <p class="text-zinc-800 dark:text-zinc-200 font-medium">
+                                    {{ $this->viewData->current_address ?? '-' }}
+                                </p>
                             </div>
                         </div>
                     </div>
