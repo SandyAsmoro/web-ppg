@@ -10,4 +10,9 @@ class Location extends Model
     use HasFactory;
 
     protected $fillable = ['name', 'village', 'address', 'map_link'];
+
+    public function tpaHead()
+    {
+        return $this->hasOne(TpaHead::class, 'location_id');
+    }
 }

@@ -1,15 +1,16 @@
 <?php
 
-use App\Http\Middleware\BlockGuestUser;
+use App\Http\Controllers\BiodataPreviewController;
 use App\Http\Controllers\RaportPreviewController;
+use App\Http\Middleware\BlockGuestUser;
+use App\Livewire\AdminBidang\FundManagement;
+use App\Livewire\AdminBidang\MuslimunData as AdminBidangMuslimunData;
+use App\Livewire\AdminBidang\TransactionManagement;
 use App\Livewire\AdminBidang\UserFormFill as AdminBidangUserFormFill;
 use App\Livewire\AdminBidang\UserFormIndex as AdminBidangUserFormIndex;
-use App\Livewire\AdminBidang\FundManagement;
-use App\Livewire\AdminBidang\TransactionManagement;
 use App\Livewire\Content\AgendaManagement;
 use App\Livewire\Content\GalleryManagement;
 use App\Livewire\Pembina\MuslimunData as PembinaMuslimunData;
-use App\Livewire\AdminBidang\MuslimunData as AdminBidangMuslimunData;
 use App\Livewire\Roles\PermissionManagement;
 use App\Livewire\Roles\RoleManagement;
 use App\Livewire\Users\UserManagement;
@@ -33,7 +34,6 @@ Route::get('/', function () {
 /*
 |--------------------------------------------------------------------------
 | 2. PUBLIC (auth only) — Halaman informasi publik & landing
-|    Semua role yang sudah login dapat mengakses halaman-halaman ini.
 |--------------------------------------------------------------------------
 */
 
@@ -60,7 +60,6 @@ Route::middleware(['auth'])->group(function () {
 /*
 |--------------------------------------------------------------------------
 | 3. AUTHENTICATED — Route bersama semua role (kecuali guest)
-|    Dashboard, settings, panduan.
 |--------------------------------------------------------------------------
 */
 
@@ -87,7 +86,7 @@ Route::middleware(['auth', 'verified', BlockGuestUser::class])->group(function (
 
 /*
 |--------------------------------------------------------------------------
-| 4. ROLE: SUPER ADMIN — Akses penuh ke semua fitur manajemen
+| 4. ROLE: SUPER ADMIN
 |--------------------------------------------------------------------------
 */
 
@@ -138,12 +137,19 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
             Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');
             Route::get('preview/{entryId}', [RaportPreviewController::class, 'show'])->name('entry.preview');
             Volt::route('kepala-tpa', 'super-admin.e-raport.tpa-management')->name('tpa.index');
+
+            // Biodata Generus — alur baru: index → detail → preview
+            Volt::route('biodata', 'super-admin.e-raport.biodata')->name('biodata.index');
+            Route::get('/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
+            Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
+            Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
+            Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
         });
     });
 
 /*
 |--------------------------------------------------------------------------
-| 5. ROLE: PEMBINA — Read-only ke hampir semua data internal
+| 5. ROLE: PEMBINA
 |--------------------------------------------------------------------------
 */
 
@@ -152,7 +158,6 @@ Route::middleware(['auth', 'verified', 'role:pembina'])
     ->name('pembina.')
     ->group(function () {
 
-        // --- Informasi Organisasi (Read Only) ---
         Route::prefix('internal')->name('internal.')->group(function () {
             Volt::route('struktur', 'pembina.profile.structure')->name('structure');
             Volt::route('tugas', 'pembina.profile.duties')->name('duties');
@@ -160,25 +165,18 @@ Route::middleware(['auth', 'verified', 'role:pembina'])
             Volt::route('lokasi', 'pembina.profile.location')->name('location');
         });
 
-        // --- Data Generus & Database (Read Only) ---
         Volt::route('generus', 'pembina.generus.view-generus-management')->name('generus.index');
         Volt::route('pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
-
-        // --- Download Area (Read Only) ---
         Volt::route('files', 'pembina.content.view-file-management')->name('file.index');
-
-        // --- Data Muslimun (Read Only) ---
         Route::get('muslimun', PembinaMuslimunData::class)->name('muslimun.index');
-
-        // --- E-Raport (Read Only) ---
         Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
     });
 
 /*
 |--------------------------------------------------------------------------
-| 6. ROLE: ADMIN BIDANG — Kelola data sesuai bidang masing-masing
+| 6. ROLE: ADMIN BIDANG
 |--------------------------------------------------------------------------
 */
 
@@ -187,7 +185,6 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
     ->name('bidang.')
     ->group(function () {
 
-        // --- Informasi Organisasi (Read Only) ---
         Route::prefix('internal')->name('internal.')->group(function () {
             Volt::route('struktur', 'admin-bidang.profile.structure')->name('structure');
             Volt::route('tugas', 'admin-bidang.profile.duties')->name('duties');
@@ -195,29 +192,15 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             Volt::route('lokasi', 'admin-bidang.profile.location')->name('location');
         });
 
-        // --- Download Area ---
         Volt::route('files', 'admin-bidang.content.file-management')->name('file.index');
-
-        // --- Data Generus ---
         Volt::route('generus', 'admin-bidang.generus.view-generus-management')->name('generus.index');
-
-        // --- Data PJP (View Only) ---
         Volt::route('pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
-
-        // --- Data Tenaga Pendidik (scope: Tenaga Pendidik) ---
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
-
-        // --- Data Aghnia Muda (scope: Penggalang Dana) ---
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
-
-        // --- Struktur KMM (scope: KMM) ---
         Volt::route('kmm', 'admin-bidang.generus.youth-structure-management')->name('kmm.index');
-
-        // --- Pengelolaan Dana (scope: Penggalang Dana / Pengurus Harian) ---
         Route::get('dana', FundManagement::class)->name('dana.index');
         Route::get('transaksi', TransactionManagement::class)->name('transaksi.index');
 
-        // --- Form Muslimun ---
         Route::prefix('muslimun')->name('muslimun.')->group(function () {
             Route::get('forms', AdminBidangUserFormIndex::class)->name('forms.index');
             Route::get('forms/{id}/fill', AdminBidangUserFormFill::class)->name('forms.fill');
@@ -232,12 +215,19 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');
             Route::get('preview/{entryId}', [RaportPreviewController::class, 'show'])->name('entry.preview');
             Volt::route('kepala-tpa', 'super-admin.e-raport.tpa-management')->name('tpa.index');
+
+            // Biodata Generus — alur baru: index → detail → preview
+            Volt::route('biodata', 'super-admin.e-raport.biodata')->name('biodata.index');
+            Route::get('/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
+            Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
+            Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
+            Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
         });
     });
 
 /*
 |--------------------------------------------------------------------------
-| 7. ROLE: PJP WILAYAH — Kelola data generus di wilayah sendiri
+| 7. ROLE: PJP WILAYAH
 |--------------------------------------------------------------------------
 */
 
@@ -254,8 +244,15 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Volt::route('e-raport/raport-list', 'pjp-wilayah.e-raport.raport-list')->name('e-raport.list');
         Volt::route('e-raport/entry/{generusId}', 'pjp-wilayah.e-raport.entry')->name('e-raport.entry');
         Volt::route('e-raport/detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('e-raport.detail');
-        Route::get('e-raport/preview/{entryId}', [\App\Http\Controllers\RaportPreviewController::class, 'show'])->name('e-raport.preview');
+        Route::get('e-raport/preview/{entryId}', [RaportPreviewController::class, 'show'])->name('e-raport.preview');
         Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
+
+        // Biodata Generus — alur baru: index → detail → preview
+        Volt::route('e-raport/biodata', 'pjp-wilayah.e-raport.biodata')->name('e-raport.biodata.index');
+        Route::get('e-raport/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('e-raport.biodata.detail');
+        Route::patch('e-raport/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('e-raport.biodata.detail.update');
+        Route::get('e-raport/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('e-raport.biodata.preview');
+        Route::patch('e-raport/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('e-raport.biodata.preview.update');
     });
 
 /*
@@ -271,7 +268,7 @@ Route::get('/download-file/{id}', function ($id) {
         abort(404);
     }
 
-    $filename = Str::slug($document->title) . '.' . $document->file_type;
+    $filename = Str::slug($document->title).'.'.$document->file_type;
 
     return Storage::disk('public')->download($document->file_path, $filename);
 })->name('download.file');

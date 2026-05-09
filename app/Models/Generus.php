@@ -33,12 +33,14 @@ class Generus extends Model
         'current_address',
         'living_with',
         'boarding_owner_whatsapp',
+        'joined_tpa_at',
     ];
 
     protected $casts = [
         'birth_date' => 'date',
         'is_gun' => 'boolean',
         'is_tahfidz' => 'boolean',
+        'joined_tpa_at' => 'date',
     ];
 
     public function location()

@@ -1,0 +1,318 @@
+<?php
+
+use Livewire\Volt\Component;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Attributes\Computed;
+use Livewire\WithPagination;
+use App\Models\Generus;
+use App\Models\Location;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+
+new #[Layout('components.layouts.app')] #[Title('Biodata Generus')]
+class extends Component {
+    use WithPagination;
+
+    public string $search         = '';
+    public string $filterLevel    = '';
+    public string $filterGender   = '';
+    public string $filterLocation = '';
+
+    public function updatedSearch(): void         { $this->resetPage(); }
+    public function updatedFilterLevel(): void    { $this->resetPage(); }
+    public function updatedFilterGender(): void   { $this->resetPage(); }
+    public function updatedFilterLocation(): void { $this->resetPage(); }
+
+    // ─────────────────────────────────────────────────────────
+    // COMPUTED
+    // ─────────────────────────────────────────────────────────
+
+    #[Computed]
+    public function generuses()
+    {
+        $user  = Auth::user();
+        $query = Generus::with(['location'])
+            ->whereNull('deleted_at');
+
+        // PJP kelompok hanya lihat generus di locationnya sendiri
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            $query->where('location_id', $user->location_id);
+        }
+
+        return $query
+            ->when($this->search,         fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
+            ->when($this->filterGender,   fn ($q) => $q->where('gender', $this->filterGender))
+            ->when($this->filterLocation, fn ($q) => $q->where('location_id', $this->filterLocation))
+            ->when(
+                $this->filterLevel && $this->filterLevel !== 'Caberawit',
+                fn ($q) => $q->where('level', $this->filterLevel)
+            )
+            ->when(
+                $this->filterLevel === 'Caberawit',
+                fn ($q) => $q->where('level', 'Caberawit')
+            )
+            ->orderBy('name')
+            ->paginate(20);
+    }
+
+    #[Computed]
+    public function locations()
+    {
+        $user = Auth::user();
+
+        // PJP kelompok tidak perlu filter lokasi (sudah di-scope)
+        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+            return collect();
+        }
+
+        return Location::orderBy('name')->get();
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // HELPERS
+    // ─────────────────────────────────────────────────────────
+
+    public function biodataDetailRoute(int $id): string
+    {
+        $user = Auth::user();
+        return match (true) {
+            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.detail', $id),
+            $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.detail', $id),
+            default                        => route('pjp-wilayah.e-raport.biodata.detail', $id),
+        };
+    }
+};
+?>
+
+<div class="flex flex-col gap-6">
+
+    {{-- ════════════════════════════════════════════════════
+         PAGE HEADER
+    ════════════════════════════════════════════════════ --}}
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
+                Biodata Generus
+            </h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                @if (Auth::user()->hasRole('pjp-wilayah') && Auth::user()->pjp_level === 'kelompok')
+                    Data identitas santri kelompok Anda
+                @else
+                    Data identitas santri seluruh wilayah
+                @endif
+            </p>
+        </div>
+    </div>
+
+    {{-- ════════════════════════════════════════════════════
+         FILTER / SEARCH BAR
+    ════════════════════════════════════════════════════ --}}
+    <div class="flex flex-col sm:flex-row gap-3
+        bg-white dark:bg-zinc-900
+        p-4 rounded-xl
+        border border-zinc-200 dark:border-zinc-700
+        shadow-sm">
+
+        {{-- Search --}}
+        <flux:input
+            wire:model.live.debounce.300ms="search"
+            placeholder="Cari nama generus…"
+            icon="magnifying-glass"
+            class="w-full sm:flex-1"
+        />
+
+        {{-- Filter row --}}
+        <div class="flex gap-3 sm:contents">
+            <flux:select wire:model.live="filterLevel"
+                class="flex-1 sm:w-40 sm:flex-none"
+                placeholder="Semua Kelas">
+                <flux:select.option value="">Semua Kelas</flux:select.option>
+                <flux:select.option value="Caberawit">Caberawit</flux:select.option>
+                <flux:select.option value="Pra-Remaja">Pra-Remaja</flux:select.option>
+                <flux:select.option value="Remaja">Remaja</flux:select.option>
+                <flux:select.option value="Pra-Nikah">Pra-Nikah</flux:select.option>
+                <flux:select.option value="Mahasiswa">Mahasiswa</flux:select.option>
+            </flux:select>
+
+            <flux:select wire:model.live="filterGender"
+                class="flex-1 sm:w-36 sm:flex-none"
+                placeholder="Semua J/K">
+                <flux:select.option value="">Semua J/K</flux:select.option>
+                <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
+                <flux:select.option value="Perempuan">Perempuan</flux:select.option>
+            </flux:select>
+        </div>
+
+        {{-- Filter kelompok: hanya tampil untuk non-PJP kelompok --}}
+        @if (!(Auth::user()->hasRole('pjp-wilayah') && Auth::user()->pjp_level === 'kelompok'))
+            <flux:select wire:model.live="filterLocation"
+                class="w-full sm:w-52 sm:flex-none"
+                placeholder="Semua Kelompok">
+                <flux:select.option value="">Semua Kelompok</flux:select.option>
+                @foreach ($this->locations as $loc)
+                    <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
+                @endforeach
+            </flux:select>
+        @endif
+    </div>
+
+    {{-- ════════════════════════════════════════════════════
+         TABEL DAFTAR GENERUS
+    ════════════════════════════════════════════════════ --}}
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+
+        {{-- ── DESKTOP TABLE (md+) ── --}}
+        <div class="hidden md:block overflow-x-auto">
+            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+                <thead class="bg-zinc-50 dark:bg-zinc-800">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-8">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Nama</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelas</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">J/K</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelompok</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Masuk TPA</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">
+                    @forelse ($this->generuses as $item)
+                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors duration-150">
+
+                            <td class="px-4 py-3 text-xs text-zinc-400 dark:text-zinc-500">
+                                {{ ($this->generuses->currentPage() - 1) * $this->generuses->perPage() + $loop->iteration }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-3">
+                                    <div class="size-8 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden border border-zinc-200 dark:border-zinc-700">
+                                        @if ($item->photo)
+                                            <img src="{{ Storage::url($item->photo) }}"
+                                                 class="w-full h-full object-cover object-top" alt="">
+                                        @else
+                                            <div class="flex w-full h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+                                                <flux:icon.user class="size-4" />
+                                            </div>
+                                        @endif
+                                    </div>
+                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100">{{ $item->name }}</span>
+                                </div>
+                            </td>
+
+                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $item->level === 'Caberawit' && $item->caberawit_level
+                                    ? 'Caberawit ' . $item->caberawit_level
+                                    : $item->level }}
+                            </td>
+
+                            <td class="px-4 py-3">
+                                <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold
+                                    {{ $item->gender === 'Laki-laki'
+                                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
+                                        : 'bg-pink-50 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400' }}">
+                                    {{ $item->gender === 'Laki-laki' ? 'L' : 'P' }}
+                                </span>
+                            </td>
+
+                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                                {{ $item->location->name ?? '-' }}
+                            </td>
+
+                            <td class="px-4 py-3 text-xs">
+                                @if ($item->joined_tpa_at)
+                                    <span class="text-emerald-600 dark:text-emerald-400 font-medium">
+                                        {{ \Carbon\Carbon::parse($item->joined_tpa_at)->isoFormat('DD MMM YYYY') }}
+                                    </span>
+                                @else
+                                    <span class="text-zinc-400 dark:text-zinc-500 italic">— belum diisi —</span>
+                                @endif
+                            </td>
+
+                            <td class="px-4 py-3 text-right">
+                                <a href="{{ $this->biodataDetailRoute($item->id) }}"
+                                    wire:navigate
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
+                                           bg-primary/10 text-primary hover:bg-primary/20
+                                           dark:bg-primary/20 dark:hover:bg-primary/30
+                                           transition-colors">
+                                    <flux:icon.eye class="size-3.5 shrink-0" /> Lihat Detail
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-14 text-center">
+                                <flux:icon.users class="size-10 mx-auto mb-3 opacity-25 text-zinc-400 dark:text-zinc-600" />
+                                <p class="text-sm text-zinc-400 dark:text-zinc-500">Tidak ada data generus ditemukan.</p>
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        {{-- ── MOBILE CARD (< md) ── --}}
+        <div class="md:hidden">
+            @forelse ($this->generuses as $item)
+                <div class="flex items-center gap-3 px-4 py-4 border-b border-zinc-100 dark:border-zinc-800 last:border-0">
+
+                    {{-- Foto avatar --}}
+                    <div class="size-10 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden border border-zinc-200 dark:border-zinc-700">
+                        @if ($item->photo)
+                            <img src="{{ Storage::url($item->photo) }}"
+                                 class="w-full h-full object-cover object-top" alt="">
+                        @else
+                            <div class="flex w-full h-full items-center justify-center text-zinc-300 dark:text-zinc-600">
+                                <flux:icon.user class="size-5" />
+                            </div>
+                        @endif
+                    </div>
+
+                    {{-- Info --}}
+                    <div class="flex-1 min-w-0">
+                        <p class="font-semibold text-sm text-zinc-800 dark:text-zinc-100 truncate">{{ $item->name }}</p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            {{ $item->level === 'Caberawit' && $item->caberawit_level
+                                ? 'Caberawit ' . $item->caberawit_level
+                                : $item->level }}
+                            &middot; {{ $item->location->name ?? '-' }}
+                        </p>
+                        @if ($item->joined_tpa_at)
+                            <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-0.5">
+                                Masuk: {{ \Carbon\Carbon::parse($item->joined_tpa_at)->isoFormat('DD MMM YYYY') }}
+                            </p>
+                        @else
+                            <p class="text-xs text-zinc-400 dark:text-zinc-500 italic mt-0.5">Tgl masuk belum diisi</p>
+                        @endif
+                    </div>
+
+                    {{-- Aksi --}}
+                    <a href="{{ $this->biodataDetailRoute($item->id) }}"
+                        wire:navigate
+                        class="shrink-0 inline-flex items-center justify-center gap-1.5
+                               px-3 py-2 rounded-lg text-xs font-semibold
+                               bg-primary/10 text-primary hover:bg-primary/20
+                               dark:bg-primary/20 dark:hover:bg-primary/30
+                               transition-colors min-h-10">
+                        <flux:icon.eye class="size-3.5 shrink-0" />
+                        <span>Detail</span>
+                    </a>
+                </div>
+            @empty
+                <div class="flex flex-col items-center justify-center gap-3 py-16">
+                    <flux:icon.users class="size-12 opacity-25 text-zinc-400 dark:text-zinc-600" />
+                    <p class="text-sm text-zinc-400 dark:text-zinc-500">Tidak ada data generus ditemukan.</p>
+                </div>
+            @endforelse
+        </div>
+
+        {{-- Pagination --}}
+        @if ($this->generuses->hasPages())
+            <div class="px-4 py-3 border-t border-zinc-100 dark:border-zinc-800">
+                {{ $this->generuses->links() }}
+            </div>
+        @endif
+    </div>
+
+</div>
