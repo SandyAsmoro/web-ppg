@@ -105,12 +105,23 @@ class BiodataPreviewController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * Validasi akses: PJP kelompok hanya boleh akses generus di locationnya sendiri.
+     * Validasi akses berdasarkan pjp_level.
+     * - kelompok : hanya generus di location_id yang sama
+     * - desa     : hanya generus yang locationnya ada di village yang sama (scope_bidang)
      */
     private function authorizeAccess($user, Generus $generus): void
     {
-        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+        if (! $user->hasRole('pjp-wilayah')) {
+            return;
+        }
+
+        if ($user->pjp_level === 'kelompok') {
             if ($generus->location_id !== $user->location_id) {
+                abort(403, 'Anda tidak memiliki akses ke biodata ini.');
+            }
+        } elseif ($user->pjp_level === 'desa') {
+            $village = $generus->location?->village;
+            if (! $village || $village !== $user->scope_bidang) {
                 abort(403, 'Anda tidak memiliki akses ke biodata ini.');
             }
         }

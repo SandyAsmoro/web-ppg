@@ -35,9 +35,15 @@ class extends Component {
         $query = Generus::with(['location'])
             ->whereNull('deleted_at');
 
-        // PJP kelompok hanya lihat generus di locationnya sendiri
-        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
-            $query->where('location_id', $user->location_id);
+        // Scope berdasarkan pjp_level
+        if ($user->hasRole('pjp-wilayah')) {
+            if ($user->pjp_level === 'kelompok' && $user->location_id) {
+                // Kelompok: hanya generus di location yang sama
+                $query->where('location_id', $user->location_id);
+            } elseif ($user->pjp_level === 'desa' && $user->scope_bidang) {
+                // Desa: semua generus yang locationnya berada di desa yang sama
+                $query->whereHas('location', fn ($lq) => $lq->where('village', $user->scope_bidang));
+            }
         }
 
         return $query
@@ -61,8 +67,8 @@ class extends Component {
     {
         $user = Auth::user();
 
-        // PJP kelompok tidak perlu filter lokasi (sudah di-scope)
-        if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
+        // PJP kelompok & desa tidak perlu filter lokasi (sudah di-scope otomatis)
+        if ($user->hasRole('pjp-wilayah') && in_array($user->pjp_level, ['kelompok', 'desa'])) {
             return collect();
         }
 
@@ -96,8 +102,11 @@ class extends Component {
                 Biodata Generus
             </h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                @if (Auth::user()->hasRole('pjp-wilayah') && Auth::user()->pjp_level === 'kelompok')
+                @php $pjpLevel = Auth::user()->hasRole('pjp-wilayah') ? Auth::user()->pjp_level : null; @endphp
+                @if ($pjpLevel === 'kelompok')
                     Data identitas santri kelompok Anda
+                @elseif ($pjpLevel === 'desa')
+                    Data identitas santri desa {{ Auth::user()->scope_bidang }}
                 @else
                     Data identitas santri seluruh wilayah
                 @endif
@@ -144,8 +153,8 @@ class extends Component {
             </flux:select>
         </div>
 
-        {{-- Filter kelompok: hanya tampil untuk non-PJP kelompok --}}
-        @if (!(Auth::user()->hasRole('pjp-wilayah') && Auth::user()->pjp_level === 'kelompok'))
+        {{-- Filter kelompok: hanya tampil untuk role yang tidak di-scope otomatis --}}
+        @if (!(Auth::user()->hasRole('pjp-wilayah') && in_array(Auth::user()->pjp_level, ['kelompok', 'desa'])))
             <flux:select wire:model.live="filterLocation"
                 class="w-full sm:w-52 sm:flex-none"
                 placeholder="Semua Kelompok">

@@ -79,6 +79,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             abort(403, 'Anda tidak memiliki akses ke generus ini.');
         }
 
+        if ($user->pjp_level === 'desa') {
+            $generusVillage = $this->generus->location?->village;
+            if (! $generusVillage || $generusVillage !== $user->scope_bidang) {
+                abort(403, 'Anda tidak memiliki akses ke generus ini.');
+            }
+        }
+
         // Load template — prioritaskan templateId dari query param,
         // fallback ke template aktif yang cocok dengan jenjang generus
         if ($templateId) {
@@ -194,9 +201,15 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     {
         $user = Auth::user();
 
-        return Teacher::where('location_id', $user->location_id)
-            ->orderBy('name')
-            ->get(['id', 'name', 'status']);
+        // PJP desa & kelompok: filter berdasarkan location_id dari generus yang sedang dibuka
+        if (in_array($user->pjp_level, ['desa', 'kelompok'])) {
+            return Teacher::where('location_id', $this->generus->location_id)
+                ->orderBy('name')
+                ->get(['id', 'name', 'status']);
+        }
+
+        // Role lain (super-admin, admin-bidang, dll): semua guru
+        return Teacher::orderBy('name')->get(['id', 'name', 'status']);
     }
 
     #[Computed]
@@ -204,9 +217,15 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     {
         $user = Auth::user();
 
-        return TpaHead::where('location_id', $user->location_id)
-            ->orderBy('name')
-            ->get(['id', 'name']);
+        // PJP desa & kelompok: filter berdasarkan location_id dari generus yang sedang dibuka
+        if (in_array($user->pjp_level, ['desa', 'kelompok'])) {
+            return TpaHead::where('location_id', $this->generus->location_id)
+                ->orderBy('name')
+                ->get(['id', 'name']);
+        }
+
+        // Role lain: semua kepala TPA
+        return TpaHead::orderBy('name')->get(['id', 'name']);
     }
 
     public function save()

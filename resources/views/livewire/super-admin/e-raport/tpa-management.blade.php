@@ -72,7 +72,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
             ->where('village', '!=', 'Pondok Pesantren')
             ->when(
                 $user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa',
-                fn($q) => $q->where('village', $user->location?->village)
+                fn($q) => $q->where('village', $user->scope_bidang)
             )
             ->when(
                 !($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa') && $this->villageFilter,
@@ -93,7 +93,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
         }
 
         if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa') {
-            return $query->where('village', $user->location?->village)->orderBy('name')->get();
+            return $query->where('village', $user->scope_bidang)->orderBy('name')->get();
         }
 
         if ($user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok') {
@@ -123,7 +123,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
             )
             ->when(
                 $user->hasRole('pjp-wilayah') && $user->pjp_level === 'desa',
-                fn($q) => $q->where('locations.village', $user->location?->village)
+                fn($q) => $q->where('locations.village', $user->scope_bidang)
             )
             ->when(
                 $user->hasRole('pjp-wilayah') && $user->pjp_level === 'kelompok',
