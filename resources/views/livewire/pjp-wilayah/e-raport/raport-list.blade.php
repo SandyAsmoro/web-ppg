@@ -246,19 +246,33 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                 @foreach ($this->activeTemplates as $template)
                     @php
                         $user = Auth::user();
-                        $totalSelesai = RaportEntry::where('template_id', $template->id)
-                            ->where('status', 'selesai')
+
+                        // Scope entry & generus sesuai pjp_level (kelompok & desa)
+                        $entryBase = RaportEntry::where('template_id', $template->id)
                             ->when(
                                 $user->pjp_level === 'kelompok' && $user->location_id,
                                 fn($q) => $q->where('location_id', $user->location_id),
                             )
-                            ->count();
+                            ->when(
+                                $user->pjp_level === 'desa' && $user->scope_bidang,
+                                fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $user->scope_bidang)),
+                            );
+
+                        $totalSelesai = (clone $entryBase)->where('status', 'selesai')->count();
+                        $totalSedang  = (clone $entryBase)->where('status', 'sedang-diisi')->count();
+
                         $totalGenerus = $this->applyJenjangFilter(Generus::query(), $template->jenjang)
                             ->when(
                                 $user->pjp_level === 'kelompok' && $user->location_id,
                                 fn($q) => $q->where('location_id', $user->location_id),
                             )
+                            ->when(
+                                $user->pjp_level === 'desa' && $user->scope_bidang,
+                                fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $user->scope_bidang)),
+                            )
                             ->count();
+
+                        $totalBelum = max(0, $totalGenerus - $totalSelesai - $totalSedang);
                         $pct = $totalGenerus > 0 ? round(($totalSelesai / $totalGenerus) * 100) : 0;
                     @endphp
 
@@ -281,9 +295,31 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             <span class="text-zinc-500 font-normal">— Semester {{ $template->semester }}</span>
                         </h3>
 
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-4">
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
                             TA {{ $template->tahun_ajaran }}
                         </p>
+
+                        {{-- Badge breakdown status --}}
+                        @if ($totalGenerus > 0)
+                            <div class="flex flex-wrap gap-1.5 mb-3">
+                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                             bg-lime-50 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400 border border-lime-200 dark:border-lime-800">
+                                    ✅ {{ $totalSelesai }} selesai
+                                </span>
+                                @if ($totalSedang > 0)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                                 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                                        🔄 {{ $totalSedang }} sedang
+                                    </span>
+                                @endif
+                                @if ($totalBelum > 0)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                                 bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
+                                        ⏳ {{ $totalBelum }} belum
+                                    </span>
+                                @endif
+                            </div>
+                        @endif
 
                         {{-- Progress bar --}}
                         <div>

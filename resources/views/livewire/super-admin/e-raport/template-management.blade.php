@@ -165,6 +165,30 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->dispatch('notify', type: 'success', message: 'Template dinonaktifkan');
     }
 
+    public function retractToDraft($id)
+    {
+        $template = RaportTemplate::findOrFail($id);
+
+        if ($template->status !== 'aktif') {
+            $this->dispatch('notify', type: 'error', message: 'Hanya template aktif yang dapat ditarik ke draft');
+            return;
+        }
+
+        // Blokir jika sudah ada entry selesai — data sudah terlanjur dipakai
+        $hasFinished = $template->entries()->where('status', 'selesai')->exists();
+        if ($hasFinished) {
+            $this->dispatch('notify', type: 'error', message: 'Template tidak dapat ditarik ke draft karena sudah ada raport yang selesai.');
+            return;
+        }
+
+        $template->update([
+            'status' => 'draft',
+            'updated_by' => Auth::id(),
+        ]);
+
+        $this->dispatch('notify', type: 'success', message: 'Template berhasil ditarik ke draft dan dapat diedit kembali.');
+    }
+
     public function reactivateTemplate($id)
     {
         $template = RaportTemplate::findOrFail($id);
@@ -452,13 +476,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     icon="pencil" variant="ghost" />
                                 @if ($template->status === 'draft')
                                     <flux:button wire:click="publishTemplate({{ $template->id }})" size="sm"
-                                        icon="check" variant="ghost" class="text-lime-600" />
+                                        icon="check" variant="ghost" class="text-lime-600"
+                                        title="Publikasikan" />
                                 @endif
-                                @if ($template->status !== 'draft')
+                                @if ($template->status === 'aktif')
+                                    <flux:button wire:click="retractToDraft({{ $template->id }})" size="sm"
+                                        icon="arrow-uturn-left" variant="ghost" class="text-amber-600 dark:text-amber-400"
+                                        title="Tarik ke Draft (edit kembali)" />
                                     <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
-                                        icon="x-mark" variant="ghost" class="text-red-600" />
+                                        icon="x-mark" variant="ghost" class="text-red-600"
+                                        title="Nonaktifkan" />
                                 @endif
                                 @if ($template->status === 'nonaktif')
+                                    <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
+                                        icon="x-mark" variant="ghost" class="text-red-600"
+                                        title="Nonaktifkan" />
                                     <flux:button wire:click="reactivateTemplate({{ $template->id }})" size="sm"
                                         icon="arrow-path" variant="ghost" class="text-blue-600"
                                         title="Aktifkan Kembali" />

@@ -191,6 +191,67 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     }
 
     #[Computed]
+    public function totalItems(): int
+    {
+        return $this->template->getAllItems()->count();
+    }
+
+    #[Computed]
+    public function filledCount(): int
+    {
+        return collect($this->values)
+            ->filter(fn($v) => $v !== '' && $v !== null)
+            ->count();
+    }
+
+    #[Computed]
+    public function progressPercent(): int
+    {
+        if ($this->totalItems === 0) return 0;
+        return (int) round(($this->filledCount / $this->totalItems) * 100);
+    }
+
+    // Autosave dipanggil tiap kali values berubah (via wire:model.live)
+    public function updatedValues(): void
+    {
+        if ($this->isLocked) return;
+        $this->saveDraftSilently();
+    }
+
+    public function updatedCapaian(): void
+    {
+        if ($this->isLocked) return;
+        $this->saveDraftSilently();
+    }
+
+    private function saveDraftSilently(): void
+    {
+        try {
+            foreach ($this->template->getAllItems() as $item) {
+                $nilai   = $this->values[$item->id] ?? null;
+                $capaian = $this->capaian[$item->id] ?? null;
+
+                if ($nilai !== null || $capaian !== null) {
+                    RaportEntryValue::updateOrCreate(
+                        ['entry_id' => $this->entry->id, 'template_item_id' => $item->id],
+                        [
+                            'nilai'          => ($nilai !== '' ? $nilai : null),
+                            'capaian_target' => ($capaian !== '' ? $capaian : null),
+                        ],
+                    );
+                }
+            }
+
+            // Pastikan status entry setidaknya 'sedang-diisi'
+            if ($this->entry->status === 'belum-diisi') {
+                $this->entry->update(['status' => 'sedang-diisi']);
+            }
+        } catch (\Exception) {
+            // Autosave gagal tidak perlu crash — user masih bisa simpan manual
+        }
+    }
+
+    #[Computed]
     public function sections()
     {
         return $this->template->sections()->with('items')->orderBy('sort_order')->get();
@@ -383,6 +444,36 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             Kembali
         </flux:button>
     </div>
+
+    {{-- PROGRESS BAR (sticky, hanya tampil saat belum selesai) --}}
+    @if (!$this->isLocked && $this->totalItems > 0)
+        <div class="sticky top-0 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-3
+                    bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm
+                    border-b border-zinc-200 dark:border-zinc-700
+                    flex items-center gap-3">
+            <span class="text-xs font-medium text-zinc-500 dark:text-zinc-400 shrink-0 tabular-nums">
+                {{ $this->filledCount }}/{{ $this->totalItems }} nilai
+            </span>
+            <div class="flex-1 bg-zinc-200 dark:bg-zinc-700 rounded-full h-2 overflow-hidden">
+                <div class="h-2 rounded-full transition-all duration-500
+                            {{ $this->progressPercent === 100
+                                ? 'bg-emerald-500'
+                                : ($this->progressPercent >= 50 ? 'bg-blue-500' : 'bg-amber-400') }}"
+                     style="width: {{ $this->progressPercent }}%"></div>
+            </div>
+            <span class="text-xs font-bold shrink-0 tabular-nums
+                         {{ $this->progressPercent === 100
+                             ? 'text-emerald-600 dark:text-emerald-400'
+                             : 'text-zinc-500 dark:text-zinc-400' }}">
+                {{ $this->progressPercent }}%
+            </span>
+            @if ($this->progressPercent > 0)
+                <span class="text-[10px] text-zinc-400 dark:text-zinc-500 shrink-0 hidden sm:block">
+                    💾 tersimpan otomatis
+                </span>
+            @endif
+        </div>
+    @endif
 
     {{-- SUCCESS MESSAGE --}}
     @if ($this->successMessage)

@@ -3,10 +3,10 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=900" />
+    {{-- ✅ Viewport normal — biarkan browser mobile render di lebar layar sendiri --}}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Biodata {{ $generus->name }}</title>
 
-    {{-- Tailwind CDN — identik dengan preview raport --}}
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -22,49 +22,76 @@
     </script>
 
     <style>
-        /* ── Force desktop layout ─────────────────────────────────── */
+        /* ════════════════════════════════════════════════════════
+           SCREEN — tampilan preview di layar (desktop & mobile)
+        ════════════════════════════════════════════════════════ */
+
         html, body {
-            min-width: 900px;
+            background-color: #e4e4e7; /* zinc-200 */
         }
 
-        .page-body {
-            overflow-x: auto;
+        /* Kontainer kertas A4 — di layar hanya sebagai preview visual */
+        .a4-page {
+            background: #fff;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
         }
 
-        /* ── Foto 3×4 ─────────────────────────────────────────────── */
+        /* Foto 3×4 — ukuran cm agar konsisten antara screen & print */
         .foto-box {
-            width: 4cm;
-            height: 6cm;
-            /* width: 3cm;
-            height: 4cm; */
+            width: 3cm;
+            height: 4cm;
             object-fit: cover;
             object-position: top;
         }
 
         .foto-placeholder {
-            width: 4cm;
-            height: 6cm;
-            /* width: 3cm;
-            height: 4cm; */
+            width: 3cm;
+            height: 4cm;
         }
 
-        /* ── Print ─────────────────────────────────────────────────── */
+        /* ════════════════════════════════════════════════════════
+           PRINT — layout A4 yang identik di semua device
+        ════════════════════════════════════════════════════════ */
+
         @media print {
-            .no-print {
-                display: none !important;
-            }
 
-            .page-body {
-                padding-top: 0 !important;
-                background: white !important;
-            }
+            /* Sembunyikan toolbar */
+            .no-print { display: none !important; }
 
-            .a4-page {
+            /* Reset background wrapper */
+            html, body {
+                background: #fff !important;
                 margin: 0 !important;
-                box-shadow: none !important;
-                width: 100% !important;
-                padding: 12mm 14mm 12mm 18mm !important;
+                padding: 0 !important;
             }
+
+            /* Wrapper luar tidak perlu padding saat print */
+            .print-wrapper {
+                padding: 0 !important;
+                background: transparent !important;
+            }
+
+            /* Kertas A4 — ukuran eksplisit, padding mm,
+               hapus shadow & margin agar pas di @page      */
+            .a4-page {
+                width: 210mm !important;
+                min-height: 297mm !important;
+                padding: 12mm 12mm 12mm 14mm !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+
+                /* Pastikan tidak terpotong antar halaman */
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+
+            /* Tabel tidak terpotong */
+            table { page-break-inside: avoid; break-inside: avoid; }
+
+            /* Ukuran font dalam satuan pt agar identik di semua printer */
+            .tabel-data    { font-size: 12pt !important; }
+            .teks-ttd      { font-size: 10pt !important; }
+            .teks-footer   { font-size: 8.5pt !important; }
 
             @page {
                 size: A4 portrait;
@@ -74,114 +101,115 @@
     </style>
 </head>
 
-<body class="font-serif text-gray-900 bg-gray-200 page-body">
+<body class="font-serif text-gray-900">
 
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- TOOLBAR — hanya di layar                                          --}}
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
+    <!-- {{-- ════════════════════════════════════════════════════════════════
+         TOOLBAR — hanya di layar, tidak ikut cetak
+    ════════════════════════════════════════════════════════════════ --}} -->
     <div class="no-print sticky top-0 z-50 bg-zinc-900 text-zinc-100
-                flex items-center justify-between px-6 py-3 shadow-lg gap-4">
-        <div>
-            <p class="font-sans font-semibold text-base leading-tight">Preview Biodata</p>
-            <p class="font-sans text-sm text-zinc-400 leading-tight mt-0.5">
+                flex items-center justify-between px-4 sm:px-6 py-3 shadow-lg gap-3">
+        <div class="min-w-0">
+            <p class="font-sans font-semibold text-sm sm:text-base leading-tight truncate">Preview Biodata</p>
+            <p class="font-sans text-xs text-zinc-400 leading-tight mt-0.5 truncate">
                 {{ $generus->name }} — {{ $kelas }}
             </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 shrink-0">
             <a href="{{ $backRoute }}"
-               class="font-sans inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg
+               class="font-sans inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg
                       bg-zinc-700 hover:bg-zinc-600 text-zinc-100 text-xs font-semibold
                       transition-colors no-underline min-h-10">
                 ← Kembali
             </a>
             <button onclick="window.print()"
-                    class="font-sans inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg
+                    class="font-sans inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg
                            bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold
                            transition-colors min-h-10">
-                🖨️ Cetak / Simpan PDF
+                🖨️ <span class="hidden sm:inline">Cetak / </span>PDF
             </button>
         </div>
     </div>
 
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- HALAMAN BIODATA — A4, identik struktur dengan raport preview      --}}
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div class="flex justify-center pt-16 pb-10 min-h-screen page-body bg-zinc-100">
-        <div class="a4-page bg-white my-6 flex flex-col
-                    shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
-             style="width:210mm; min-height:297mm; padding:12mm 12mm 12mm 14mm;">
+    <!-- {{-- ════════════════════════════════════════════════════════════════
+         WRAPPER — padding layar, tidak masuk ke print
+    ════════════════════════════════════════════════════════════════ --}} -->
+    <div class="print-wrapper flex justify-center pt-16 pb-10 min-h-screen bg-zinc-200 overflow-x-auto">
 
-            {{-- ── KOP SURAT ─────────────────────────────────────────────────── --}}
+        {{-- ── KERTAS A4 ───────────────────────────────────────────────── --}}
+        <div class="a4-page my-6 flex flex-col"
+             style="width: min(210mm, 100vw - 2rem); min-height: 297mm; padding: 12mm 12mm 12mm 14mm;">
+
+            {{-- ── KOP SURAT ─────────────────────────────────────────────── --}}
             <div class="flex flex-col items-center border-b-[3px] border-double border-gray-900 pb-3 mb-5">
                 <img src="{{ asset('images/logo.svg') }}"
                      class="w-[50px] h-[50px] object-contain shrink-0 mb-2"
                      alt="Logo TPA">
                 <div class="text-center">
-                    <div class="text-[10pt] font-bold tracking-[0.5px]">
+                    <div class="font-bold tracking-[0.5px]" style="font-size: clamp(9pt, 2.5vw, 10pt);">
                         TAMAN PENDIDIKAN AL-QUR'AN
                     </div>
-                    <div class="text-[14pt] font-bold mt-0.5">
+                    <div class="font-bold mt-0.5" style="font-size: clamp(12pt, 4vw, 14pt);">
                         IDENTITAS SANTRI
                     </div>
                 </div>
             </div>
 
-            {{-- ══════════════════════════════════════════════════════════════════
-                 TABEL DATA — 4 kolom tetap:
-                   col-no   : nomor / huruf sub-item  (26px)
-                   col-label : label field             (200px)
-                   col-sep  : titik dua               (18px)
-                   col-val  : nilai / isi              (sisa lebar)
-            ══════════════════════════════════════════════════════════════════ --}}
-            <table class="w-full text-[12pt]" style="border-collapse:collapse; table-layout:fixed;">
+            {{-- ══════════════════════════════════════════════════════════════
+                 TABEL DATA — 4 kolom tetap, ukuran font clamp agar
+                 proporsional di layar kecil namun tetap 12pt saat print
+            ══════════════════════════════════════════════════════════════ --}}
+            <table class="w-full tabel-data"
+                   style="border-collapse: collapse;
+                          table-layout: fixed;
+                          font-size: clamp(9pt, 3vw, 12pt);">
                 <colgroup>
-                    <col style="width:26px;" />   {{-- nomor --}}
-                    <col style="width:200px;" />  {{-- label --}}
-                    <col style="width:18px;" />   {{-- : --}}
-                    <col />                        {{-- nilai --}}
+                    {{-- Lebar kolom dalam % agar skalabel di semua lebar kertas --}}
+                    <col style="width: 5%;" />   {{-- nomor --}}
+                    <col style="width: 38%;" />  {{-- label --}}
+                    <col style="width: 4%;" />   {{-- : --}}
+                    <col />                       {{-- nilai --}}
                 </colgroup>
 
                 {{-- 1. Nama Lengkap --}}
                 <tr>
-                    <td class="py-[6px] align-top">1.</td>
-                    <td class="py-[6px] font-semibold align-top">Nama Lengkap</td>
-                    <td class="py-[6px] align-top">:</td>
-                    <td class="py-[6px] align-top font-bold">{{ $generus->name }}</td>
+                    <td class="py-[5px] align-top">1.</td>
+                    <td class="py-[5px] font-semibold align-top">Nama Lengkap</td>
+                    <td class="py-[5px] align-top">:</td>
+                    <td class="py-[5px] align-top font-bold">{{ $generus->name }}</td>
                 </tr>
 
                 {{-- 2. Tempat & Tanggal Lahir --}}
                 <tr>
-                    <td class="py-[6px] align-top">2.</td>
-                    <td class="py-[6px] font-semibold align-top">Tempat dan Tanggal Lahir</td>
-                    <td class="py-[6px] align-top">:</td>
-                    <td class="py-[6px] align-top">
-                        {{ $generus->birth_place ?? '-' }},
-                        {{ $tglLahir }}
+                    <td class="py-[5px] align-top">2.</td>
+                    <td class="py-[5px] font-semibold align-top">Tempat dan Tanggal Lahir</td>
+                    <td class="py-[5px] align-top">:</td>
+                    <td class="py-[5px] align-top">
+                        {{ $generus->birth_place ?? '-' }}, {{ $tglLahir }}
                     </td>
                 </tr>
 
                 {{-- 3. Jenis Kelamin --}}
                 <tr>
-                    <td class="py-[6px] align-top">3.</td>
-                    <td class="py-[6px] font-semibold align-top">Jenis Kelamin</td>
-                    <td class="py-[6px] align-top">:</td>
-                    <td class="py-[6px] align-top">{{ $generus->gender ?? '-' }}</td>
+                    <td class="py-[5px] align-top">3.</td>
+                    <td class="py-[5px] font-semibold align-top">Jenis Kelamin</td>
+                    <td class="py-[5px] align-top">:</td>
+                    <td class="py-[5px] align-top">{{ $generus->gender ?? '-' }}</td>
                 </tr>
 
                 {{-- 4. Alamat --}}
                 <tr>
-                    <td class="py-[6px] align-top">4.</td>
-                    <td class="py-[6px] font-semibold align-top">Alamat</td>
-                    <td class="py-[6px] align-top">:</td>
-                    <td class="py-[6px] align-top">{{ $generus->current_address ?? '-' }}</td>
+                    <td class="py-[5px] align-top">4.</td>
+                    <td class="py-[5px] font-semibold align-top">Alamat</td>
+                    <td class="py-[5px] align-top">:</td>
+                    <td class="py-[5px] align-top">{{ $generus->current_address ?? '-' }}</td>
                 </tr>
 
                 {{-- 5. Masuk TPA --}}
                 <tr>
-                    <td class="pt-[6px] align-top">5.</td>
-                    <td class="pt-[6px] font-semibold align-top">Masuk TPA</td>
-                    <td class="pt-[6px] align-top">:</td>
-                    <td class="pt-[6px] align-top"></td>
+                    <td class="pt-[5px] align-top">5.</td>
+                    <td class="pt-[5px] font-semibold align-top">Masuk TPA</td>
+                    <td class="pt-[5px] align-top">:</td>
+                    <td class="pt-[5px] align-top"></td>
                 </tr>
                 <tr>
                     <td class="py-[3px] align-top"></td>
@@ -190,18 +218,18 @@
                     <td class="py-[3px] align-top">{{ $tglMasuk ?? '—' }}</td>
                 </tr>
                 <tr>
-                    <td class="py-[3px] pb-[6px] align-top"></td>
-                    <td class="py-[3px] pb-[6px] align-top pl-4">b. Di Kelas</td>
-                    <td class="py-[3px] pb-[6px] align-top">:</td>
-                    <td class="py-[3px] pb-[6px] align-top">{{ $kelas }}</td>
+                    <td class="py-[3px] pb-[5px] align-top"></td>
+                    <td class="py-[3px] pb-[5px] align-top pl-4">b. Di Kelas</td>
+                    <td class="py-[3px] pb-[5px] align-top">:</td>
+                    <td class="py-[3px] pb-[5px] align-top">{{ $kelas }}</td>
                 </tr>
 
                 {{-- 6. Nama Orang Tua --}}
                 <tr>
-                    <td class="pt-[6px] align-top">6.</td>
-                    <td class="pt-[6px] font-semibold align-top">Nama Orang Tua</td>
-                    <td class="pt-[6px] align-top">:</td>
-                    <td class="pt-[6px] align-top"></td>
+                    <td class="pt-[5px] align-top">6.</td>
+                    <td class="pt-[5px] font-semibold align-top">Nama Orang Tua</td>
+                    <td class="pt-[5px] align-top">:</td>
+                    <td class="pt-[5px] align-top"></td>
                 </tr>
                 <tr>
                     <td class="py-[3px] align-top"></td>
@@ -210,35 +238,28 @@
                     <td class="py-[3px] align-top">{{ $namaAyah }}</td>
                 </tr>
                 <tr>
-                    <td class="py-[3px] pb-[6px] align-top"></td>
-                    <td class="py-[3px] pb-[6px] align-top pl-4">b. Ibu</td>
-                    <td class="py-[3px] pb-[6px] align-top">:</td>
-                    <td class="py-[3px] pb-[6px] align-top">{{ $namaIbu }}</td>
+                    <td class="py-[3px] pb-[5px] align-top"></td>
+                    <td class="py-[3px] pb-[5px] align-top pl-4">b. Ibu</td>
+                    <td class="py-[3px] pb-[5px] align-top">:</td>
+                    <td class="py-[3px] pb-[5px] align-top">{{ $namaIbu }}</td>
                 </tr>
 
                 {{-- 7. Telp./HP --}}
                 <tr>
-                    <td class="py-[6px] align-top">7.</td>
-                    <td class="py-[6px] font-semibold align-top">Telp/HP</td>
-                    <td class="py-[6px] align-top">:</td>
-                    <td class="py-[6px] align-top">{{ $generus->parent_phone ?? '-' }}</td>
+                    <td class="py-[5px] align-top">7.</td>
+                    <td class="py-[5px] font-semibold align-top">Telp/HP</td>
+                    <td class="py-[5px] align-top">:</td>
+                    <td class="py-[5px] align-top">{{ $generus->parent_phone ?? '-' }}</td>
                 </tr>
 
             </table>
 
-            {{-- ══════════════════════════════════════════════════════════════════
-                 BARIS BAWAH: TTD (kiri–tengah–kanan) | FOTO sejajar TTD
-            ══════════════════════════════════════════════════════════════════ --}}
-            {{-- Class mt-10 diubah menjadi mt-24 (bisa juga mt-[80px] / mt-32) --}}
-            {{-- ══════════════════════════════════════════════════════════════════
-                 BARIS BAWAH: FOTO (Kiri) | TTD (Kanan)
-            ══════════════════════════════════════════════════════════════════ --}}
-            {{-- Menggunakan flex justify-between dan px-8 agar posisinya seimbang --}}
-            <div class="flex justify-between mt-24 text-[11pt] text-center px-8"
-                 style="align-items: flex-end;">
+            {{-- ── BARIS BAWAH: FOTO (kiri) | TTD Ketua TPA (kanan) ──────── --}}
+            <div class="flex justify-between mt-16 teks-ttd text-center"
+                 style="align-items: flex-end; font-size: clamp(8pt, 2.5vw, 11pt); padding: 0 4%;">
 
-                {{-- Foto (diberi fixed width misal w-[220px] agar margin tengah seimbang) --}}
-                <div class="flex flex-col items-center justify-end gap-1 w-[220px]">
+                {{-- Foto --}}
+                <div class="flex flex-col items-center justify-end gap-1" style="width: 38%;">
                     @if ($generus->photo)
                         <img src="{{ Storage::url($generus->photo) }}"
                              class="foto-box border border-gray-400"
@@ -254,30 +275,29 @@
                             </svg>
                         </div>
                     @endif
-                    {{-- <span class="text-[9pt] text-gray-500">Foto 3 × 4</span> --}}
                 </div>
 
-                {{-- Ketua TPA (diberi width sama persis w-[220px] agar center-nya sama dengan kiri) --}}
-                <div class="flex flex-col items-start w-[220px]">
-                    <div class="text-[10pt] mb-1">
-                        {{ 'Kediri' }},
-                        {{ $tglCetak }}
+                {{-- TTD Ketua TPA --}}
+                <div class="flex flex-col items-start text-left" style="width: 38%;">
+                    <div class="mb-1">
+                        {{ $generus->location->name ?? 'Kediri' }}, {{ $tglCetak }}
                     </div>
                     <div class="font-bold mb-1">Ketua TPA</div>
-                    <div class="mx-4" style="height:60px;"></div>
-                    <div class="font-bold mt-1 text-[10pt]">
+                    <div style="height: 52px;"></div>
+                    <div class="font-bold mt-1">
                         ( {{ $tpaHead?->name ?? '.................................' }} )
                     </div>
                 </div>
 
             </div>
 
-            {{-- ── FOOTER ────────────────────────────────────────────────────── --}}
-            <div class="mt-auto pt-8 w-full print:pt-4">
+            {{-- ── FOOTER ────────────────────────────────────────────────── --}}
+            <div class="mt-auto pt-6 w-full">
                 <div class="flex items-center justify-center w-full text-gray-400">
                     <div class="flex-grow border-t border-gray-400"></div>
-                    <div class="flex items-center gap-2 px-4">
-                        <span class="text-[8.5pt] font-sans font-bold tracking-widest uppercase text-gray-500">
+                    <div class="px-4">
+                        <span class="teks-footer font-sans font-bold tracking-widest uppercase text-gray-500"
+                              style="font-size: clamp(7pt, 2vw, 8.5pt);">
                             PPG Kediri Barat
                         </span>
                     </div>
@@ -286,8 +306,7 @@
             </div>
 
         </div>{{-- .a4-page --}}
-    </div>
+    </div>{{-- .print-wrapper --}}
 
 </body>
-
 </html>

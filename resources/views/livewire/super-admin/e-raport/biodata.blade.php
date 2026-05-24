@@ -182,6 +182,7 @@ class extends Component {
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">J/K</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelompok</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Masuk TPA</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelengkapan</th>
                         <th class="px-4 py-3 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
@@ -238,6 +239,31 @@ class extends Component {
                                 @endif
                             </td>
 
+                            {{-- Completeness badge --}}
+                            <td class="px-4 py-3">
+                                @php
+                                    $missing = collect([
+                                        !$item->photo           ? 'Foto' : null,
+                                        !$item->birth_place     ? 'TTL' : null,
+                                        !$item->current_address ? 'Alamat' : null,
+                                        !$item->parent_phone    ? 'No. HP' : null,
+                                        !$item->joined_tpa_at   ? 'Tgl Masuk' : null,
+                                    ])->filter()->values();
+                                @endphp
+                                @if ($missing->isEmpty())
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                                 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                        ✅ Lengkap
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                                 bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                                          title="Belum lengkap: {{ $missing->join(', ') }}">
+                                        ⚠️ -{{ $missing->count() }} data
+                                    </span>
+                                @endif
+                            </td>
+
                             <td class="px-4 py-3 text-right">
                                 <a href="{{ $this->biodataDetailRoute($item->id) }}"
                                     wire:navigate
@@ -251,7 +277,7 @@ class extends Component {
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-4 py-14 text-center">
+                            <td colspan="8" class="px-4 py-14 text-center">
                                 <flux:icon.users class="size-10 mx-auto mb-3 opacity-25 text-zinc-400 dark:text-zinc-600" />
                                 <p class="text-sm text-zinc-400 dark:text-zinc-500">Tidak ada data generus ditemukan.</p>
                             </td>
@@ -293,6 +319,28 @@ class extends Component {
                             </p>
                         @else
                             <p class="text-xs text-zinc-400 dark:text-zinc-500 italic mt-0.5">Tgl masuk belum diisi</p>
+                        @endif
+                        {{-- Completeness badge mobile --}}
+                        @php
+                            $missingMobile = collect([
+                                !$item->photo           ? 'Foto' : null,
+                                !$item->birth_place     ? 'TTL' : null,
+                                !$item->current_address ? 'Alamat' : null,
+                                !$item->parent_phone    ? 'No. HP' : null,
+                                !$item->joined_tpa_at   ? 'Tgl Masuk' : null,
+                            ])->filter()->values();
+                        @endphp
+                        @if ($missingMobile->isEmpty())
+                            <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold
+                                         bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400">
+                                ✅ Lengkap
+                            </span>
+                        @else
+                            <span class="inline-flex items-center gap-1 mt-1 px-1.5 py-0.5 rounded text-[10px] font-semibold
+                                         bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400"
+                                  title="Belum lengkap: {{ $missingMobile->join(', ') }}">
+                                ⚠️ -{{ $missingMobile->count() }} data
+                            </span>
                         @endif
                     </div>
 

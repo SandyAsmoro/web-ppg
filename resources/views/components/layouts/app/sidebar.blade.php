@@ -381,6 +381,10 @@
                             :current="request()->routeIs('bidang.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
                         </flux:navlist.item>
+                        <flux:navlist.item icon="identification" :href="route('bidang.e-raport.biodata.index')"
+                            :current="request()->routeIs('bidang.e-raport.biodata.*')" wire:navigate>
+                            Biodata Generus
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                 @endrole

@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=900" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Raport — {{ $generus->name }}</title>
 
     {{-- Tailwind CDN --}}
@@ -22,32 +22,57 @@
     </script>
 
     <style>
-        /* ── Force desktop layout on all screen sizes ────────────── */
+        /* ════════════════════════════════════════════════════════
+           SCREEN — tampilan preview di layar (desktop & mobile)
+        ════════════════════════════════════════════════════════ */
+
         html, body {
-            min-width: 900px;
+            background-color: #e4e4e7; /* zinc-200 */
+        }
+
+        /* Kontainer kertas A4 — di layar hanya sebagai preview visual */
+        .a4-page {
+            background: #fff;
+            width: min(210mm, 100vw - 2rem);
+            min-height: 297mm;
+            padding: 12mm 12mm 12mm 14mm;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
         }
 
         .page-body {
             overflow-x: auto;
         }
 
-        /* ── Tailwind print utilities ─────────────────────────────────── */
+        /* ════════════════════════════════════════════════════════
+           PRINT — layout A4 identik di semua device
+        ════════════════════════════════════════════════════════ */
         @media print {
             .no-print {
                 display: none !important;
             }
 
-            .page-body {
-                padding-top: 0 !important;
-                background: white !important;
+            html, body {
+                background: #fff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .print-wrapper {
+                padding: 0 !important;
+                background: transparent !important;
             }
 
             .a4-page {
-                margin: 0 !important;
-                box-shadow: none !important;
-                width: 100% !important;
+                width: 210mm !important;
+                min-height: 297mm !important;
                 padding: 12mm 14mm 12mm 18mm !important;
+                margin: 0 auto !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
+
+            table { page-break-inside: avoid; break-inside: avoid; }
 
             @page {
                 size: A4 portrait;
@@ -82,7 +107,7 @@
     </style>
 </head>
 
-<body class="font-serif text-gray-900 bg-gray-200 page-body">
+<body class="font-serif text-gray-900">
     @php
     $jenjangLabel = match($template->jenjang) {
         'CB-PAUD' => 'Caberawit PAUD',
@@ -126,10 +151,8 @@
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     {{-- HALAMAN RAPORT — kertas A4                                        --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div class="flex justify-center pt-16 pb-10 min-h-screen page-body bg-zinc-100 dark:bg-zinc-950">
-        <div class="a4-page bg-white my-6 flex flex-col
-            shadow-[0_8px_32px_rgba(0,0,0,0.18)]"
-     style="width:210mm; min-height:297mm; padding:12mm 12mm 12mm 14mm;">
+    <div class="print-wrapper flex justify-center pt-16 pb-10 min-h-screen bg-zinc-200 dark:bg-zinc-950 overflow-x-auto">
+        <div class="a4-page bg-white my-6 flex flex-col">
 
             {{-- ── KOP SURAT / JUDUL ─────────────────────────────────────────────── --}}
             <div class="flex flex-col items-center border-b-[3px] border-double border-gray-900 pb-3 mb-3">

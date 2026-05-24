@@ -128,11 +128,38 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
         @endif
     </div>
 
+    {{-- SECTION NAVIGATOR (sticky) --}}
+    <div class="sticky top-0 z-10 -mx-4 md:-mx-8 px-4 md:px-8 py-2
+                bg-white/90 dark:bg-zinc-950/90 backdrop-blur-sm
+                border-b border-zinc-200 dark:border-zinc-700
+                flex gap-2 overflow-x-auto no-scrollbar">
+        <a href="#section-generus"
+           class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold
+                  bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300
+                  hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors no-underline">
+            Data Generus
+        </a>
+        @foreach ($this->sections as $section)
+            <a href="#section-{{ $section->id }}"
+               class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold
+                      bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300
+                      hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors no-underline">
+                {{ $section->getSectionName() }}
+            </a>
+        @endforeach
+        <a href="#section-ttd"
+           class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold
+                  bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300
+                  hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors no-underline">
+            TTD &amp; Catatan
+        </a>
+    </div>
+
     {{-- FORM CONTAINER (READ-ONLY) --}}
     <div class="space-y-6">
 
         {{-- DATA GENERUS --}}
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+        <div id="section-generus" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm scroll-mt-20">
             <h2 class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4">Data Generus</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
@@ -152,7 +179,7 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
 
         {{-- MATERI SECTION (READ-ONLY) --}}
         @foreach ($this->sections as $section)
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+            <div id="section-{{ $section->id }}" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm scroll-mt-20">
                 <h2
                     class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-zinc-200 dark:border-zinc-700">
                     {{ $section->getSectionName() }}
@@ -208,7 +235,7 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
         @endforeach
 
         {{-- DATA TANDA TANGAN & CATATAN --}}
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+        <div id="section-ttd" class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm scroll-mt-20">
             <h2 class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4">Data Tanda Tangan & Catatan</h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
