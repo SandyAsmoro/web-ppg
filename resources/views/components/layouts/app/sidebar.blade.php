@@ -188,10 +188,6 @@
                             :current="request()->routeIs('admin.e-raport.index')" wire:navigate>
                             Template Raport
                         </flux:navlist.item>
-                        <flux:navlist.item icon="paper-airplane" :href="route('admin.e-raport.publish')"
-                            :current="request()->routeIs('admin.e-raport.publish')" wire:navigate>
-                            Publikasi Template
-                        </flux:navlist.item>
                         <flux:navlist.item icon="chart-bar" :href="route('admin.e-raport.entry.status')"
                             :current="request()->routeIs('admin.e-raport.entry.status')" wire:navigate>
                             Status Pengisian
@@ -368,10 +364,6 @@
                         <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.index')"
                             :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
                             Template Raport
-                        </flux:navlist.item>
-                        <flux:navlist.item icon="paper-airplane" :href="route('bidang.e-raport.publish')"
-                            :current="request()->routeIs('bidang.e-raport.publish')" wire:navigate>
-                            Publikasi Template
                         </flux:navlist.item>
                         <flux:navlist.item icon="chart-bar" :href="route('bidang.e-raport.entry.status')"
                             :current="request()->routeIs('bidang.e-raport.entry.status')" wire:navigate>
