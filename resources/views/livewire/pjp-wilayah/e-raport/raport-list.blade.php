@@ -40,7 +40,22 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     #[Computed]
     public function activeTemplates()
     {
-        return RaportTemplate::active()->orderBy('jenjang')->orderBy('semester')->get();
+        $user = Auth::user();
+        $locationId = $user->location_id;
+
+        return RaportTemplate::active()
+            ->where(function ($query) use ($locationId) {
+                // Template universal: tidak punya assignment lokasi sama sekali
+                $query
+                    ->whereDoesntHave('assignedLocations')
+                    // ATAU template yang memang di-assign ke lokasi user ini
+                    ->orWhereHas('assignedLocations', function ($q) use ($locationId) {
+                        $q->where('location_id', $locationId);
+                    });
+            })
+            ->orderBy('jenjang')
+            ->orderBy('semester')
+            ->get();
     }
 
     // ── COMPUTED: template yang sedang dipilih ───────────────────────────────
@@ -255,11 +270,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             )
                             ->when(
                                 $user->pjp_level === 'desa' && $user->scope_bidang,
-                                fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $user->scope_bidang)),
+                                fn($q) => $q->whereHas(
+                                    'location',
+                                    fn($lq) => $lq->where('village', $user->scope_bidang),
+                                ),
                             );
 
                         $totalSelesai = (clone $entryBase)->where('status', 'selesai')->count();
-                        $totalSedang  = (clone $entryBase)->where('status', 'sedang-diisi')->count();
+                        $totalSedang = (clone $entryBase)->where('status', 'sedang-diisi')->count();
 
                         $totalGenerus = $this->applyJenjangFilter(Generus::query(), $template->jenjang)
                             ->when(
@@ -268,7 +286,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             )
                             ->when(
                                 $user->pjp_level === 'desa' && $user->scope_bidang,
-                                fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $user->scope_bidang)),
+                                fn($q) => $q->whereHas(
+                                    'location',
+                                    fn($lq) => $lq->where('village', $user->scope_bidang),
+                                ),
                             )
                             ->count();
 
@@ -284,7 +305,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                transition-all duration-200 cursor-pointer w-full">
 
                         <div class="flex items-start justify-between mb-3">
-                            <flux:badge color="lime" size="sm">✅ Aktif</flux:badge>
+                            <div class="flex flex-wrap gap-1.5">
+                                <flux:badge color="lime" size="sm">✅ Aktif</flux:badge>
+                                @if ($template->assignedLocations->isNotEmpty())
+                                    <flux:badge color="blue" size="sm">📌 Khusus</flux:badge>
+                                @endif
+                            </div>
                             <flux:icon.chevron-right
                                 class="size-4 text-zinc-400 group-hover:text-blue-500
                                        group-hover:translate-x-0.5 transition-all" />
@@ -295,25 +321,34 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             <span class="text-zinc-500 font-normal">— Semester {{ $template->semester }}</span>
                         </h3>
 
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400 mb-3">
+                        <p class="text-sm text-zinc-500 dark:text-zinc-400 {{ $template->deskripsi ? 'mb-1' : 'mb-3' }}">
                             TA {{ $template->tahun_ajaran }}
                         </p>
+
+                        @if ($template->deskripsi)
+                            <p class="text-xs font-medium text-blue-600 dark:text-blue-400 mb-3 leading-snug">
+                                {{ $template->deskripsi }}
+                            </p>
+                        @endif
 
                         {{-- Badge breakdown status --}}
                         @if ($totalGenerus > 0)
                             <div class="flex flex-wrap gap-1.5 mb-3">
-                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                <span
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
                                              bg-lime-50 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400 border border-lime-200 dark:border-lime-800">
                                     ✅ {{ $totalSelesai }} selesai
                                 </span>
                                 @if ($totalSedang > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
                                                  bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
                                         🔄 {{ $totalSedang }} sedang
                                     </span>
                                 @endif
                                 @if ($totalBelum > 0)
-                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                    <span
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
                                                  bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                         ⏳ {{ $totalBelum }} belum
                                     </span>
@@ -356,20 +391,34 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             <span>/</span>
             <span class="font-medium text-zinc-900 dark:text-zinc-100">
                 {{ $this->selectedTemplate?->jenjang }} — Semester {{ $this->selectedTemplate?->semester }}
+                @if ($this->selectedTemplate?->deskripsi)
+                    <span class="text-zinc-400 font-normal"> · {{ $this->selectedTemplate->deskripsi }}</span>
+                @endif
             </span>
         </div>
 
         {{-- HEADER --}}
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
             <div>
-                <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
-                    {{ $this->selectedTemplate?->jenjang }} — Semester {{ $this->selectedTemplate?->semester }}
-                </h1>
-                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                <div class="flex flex-wrap items-center gap-2 mb-0.5">
+                    <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
+                        {{ $this->selectedTemplate?->jenjang }} — Semester {{ $this->selectedTemplate?->semester }}
+                    </h1>
+                    @if ($this->selectedTemplate?->assignedLocations->isNotEmpty())
+                        <flux:badge color="blue" size="sm">📌 Khusus</flux:badge>
+                    @endif
+                </div>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 {{ $this->selectedTemplate?->deskripsi ? 'mt-0' : 'mt-1' }}">
                     TA {{ $this->selectedTemplate?->tahun_ajaran }} · Daftar generus jenjang ini di kelompok Anda.
                 </p>
+                @if ($this->selectedTemplate?->deskripsi)
+                    <p class="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+                        {{ $this->selectedTemplate->deskripsi }}
+                    </p>
+                @endif
             </div>
-            <flux:button wire:click="backToTemplates" icon="arrow-left" variant="ghost" class="w-full sm:w-auto justify-center">
+            <flux:button wire:click="backToTemplates" icon="arrow-left" variant="ghost"
+                class="w-full sm:w-auto justify-center">
                 Kembali
             </flux:button>
         </div>
@@ -413,20 +462,23 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                 <td class="px-4 py-3 text-center space-x-1 flex justify-center items-center">
                                     @if ($item['status'] !== 'selesai')
                                         <flux:button wire:click="startFilling({{ $item['generus']->id }})"
-                                            icon="pencil" variant="ghost" class="min-h-11 min-w-11" title="Isi Raport" />
+                                            icon="pencil" variant="ghost" class="min-h-11 min-w-11"
+                                            title="Isi Raport" />
                                     @endif
                                     @if ($item['entry'])
                                         <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)"
-                                            icon="eye" variant="ghost" class="min-h-11 min-w-11" title="Lihat Detail"
-                                            wire:navigate />
+                                            icon="eye" variant="ghost" class="min-h-11 min-w-11"
+                                            title="Lihat Detail" wire:navigate />
                                         @if ($item['status'] === 'selesai' && Auth::user()->pjp_level === 'kelompok')
                                             <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
-                                                icon="pencil-square" variant="ghost" class="min-h-11 min-w-11 text-amber-600 dark:text-amber-400"
+                                                icon="pencil-square" variant="ghost"
+                                                class="min-h-11 min-w-11 text-amber-600 dark:text-amber-400"
                                                 title="Edit Raport" />
                                         @endif
                                         @if (Auth::user()->pjp_level === 'kelompok')
                                             <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})"
-                                                icon="trash" variant="ghost" class="min-h-11 min-w-11 text-red-600 dark:text-red-400"
+                                                icon="trash" variant="ghost"
+                                                class="min-h-11 min-w-11 text-red-600 dark:text-red-400"
                                                 title="Hapus Data Raport" />
                                         @endif
                                     @endif
@@ -458,11 +510,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- MOBILE CARDS VIEW --}}
         <div class="md:hidden space-y-3">
             @forelse ($this->generusData as $item)
-                <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4 shadow-sm">
+                <div
+                    class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4 shadow-sm">
                     <div class="flex items-start justify-between mb-3">
                         <div class="flex-1">
                             <p class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item['generus']->name }}</p>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $item['generus']->level }}</p>
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $item['generus']->level }}
+                            </p>
                         </div>
                         <flux:badge :color="$this->statusColor($item['status'])">
                             {{ $this->statusLabel($item['status']) }}
@@ -470,31 +524,32 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     </div>
                     <div class="flex gap-2">
                         @if ($item['status'] !== 'selesai')
-                            <flux:button wire:click="startFilling({{ $item['generus']->id }})"
-                                icon="pencil" class="flex-1 justify-center" size="sm">
+                            <flux:button wire:click="startFilling({{ $item['generus']->id }})" icon="pencil"
+                                class="flex-1 justify-center" size="sm">
                                 Isi
                             </flux:button>
                         @endif
                         @if ($item['entry'])
-                            <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)"
-                                icon="eye" class="flex-1 justify-center" size="sm" variant="ghost" wire:navigate>
+                            <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)" icon="eye"
+                                class="flex-1 justify-center" size="sm" variant="ghost" wire:navigate>
                                 Lihat
                             </flux:button>
                             @if ($item['status'] === 'selesai' && Auth::user()->pjp_level === 'kelompok')
                                 <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
-                                    icon="pencil-square" size="sm" variant="ghost" class="text-amber-600 dark:text-amber-400"
-                                    title="Edit" />
+                                    icon="pencil-square" size="sm" variant="ghost"
+                                    class="text-amber-600 dark:text-amber-400" title="Edit" />
                             @endif
                             @if (Auth::user()->pjp_level === 'kelompok')
-                                <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})"
-                                    icon="trash" size="sm" variant="ghost" class="text-red-600 dark:text-red-400"
+                                <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})" icon="trash"
+                                    size="sm" variant="ghost" class="text-red-600 dark:text-red-400"
                                     title="Hapus" />
                             @endif
                         @endif
                     </div>
                 </div>
             @empty
-                <div class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-700">
+                <div
+                    class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-700">
                     <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
                     <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                         @if ($this->search)
@@ -515,7 +570,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     <flux:modal wire:model="deleteEntryModalOpen" class="w-full max-w-sm">
         <div class="space-y-4 p-5 sm:p-6">
             <div class="flex items-start gap-3">
-                <div class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-danger-100 dark:bg-danger-900/30">
+                <div
+                    class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-danger-100 dark:bg-danger-900/30">
                     <flux:icon.trash class="size-5 text-danger-600 dark:text-danger-400" />
                 </div>
                 <div>
@@ -526,11 +582,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     </p>
                 </div>
             </div>
-            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
-                <flux:button type="button" wire:click="cancelDeleteEntry()" variant="ghost" class="w-full sm:w-auto justify-center">
+            <div
+                class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="cancelDeleteEntry()" variant="ghost"
+                    class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="deleteEntry()" variant="danger" class="w-full sm:w-auto justify-center">
+                <flux:button type="button" wire:click="deleteEntry()" variant="danger"
+                    class="w-full sm:w-auto justify-center">
                     Hapus
                 </flux:button>
             </div>
@@ -541,7 +600,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     <flux:modal wire:model="unlockModalOpen" class="w-full max-w-sm">
         <div class="space-y-4 p-5 sm:p-6">
             <div class="flex items-start gap-3">
-                <div class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+                <div
+                    class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
                     <flux:icon.pencil-square class="size-5 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
@@ -552,11 +612,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     </p>
                 </div>
             </div>
-            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
-                <flux:button type="button" wire:click="cancelUnlock()" variant="ghost" class="w-full sm:w-auto justify-center">
+            <div
+                class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="cancelUnlock()" variant="ghost"
+                    class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="unlockAndEdit()" variant="primary" icon="pencil-square" class="w-full sm:w-auto justify-center">
+                <flux:button type="button" wire:click="unlockAndEdit()" variant="primary" icon="pencil-square"
+                    class="w-full sm:w-auto justify-center">
                     Ya, Edit Raport
                 </flux:button>
             </div>

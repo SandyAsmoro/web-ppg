@@ -40,9 +40,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public $filterJenjang = '';
     public $filterStatus = '';
 
+    // Assign Modal State
+    public $assignModalOpen = false;
+    public $assignTemplateId = null;
+    public $selectedLocationIds = [];
+
     // Jenjang & Semester mapping
     private $jenjangSemesterMap = [
-        'CB-PAUD' => 2,
+        'CB-PAUD' => 4,
         'CB-A' => 4,
         'CB-B' => 4,
         'CB-C' => 4,
@@ -68,7 +73,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     #[Computed]
     public function templates()
     {
-        return RaportTemplate::with('sections.items')->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))->orderBy('created_at', 'desc')->paginate(10);
+        return RaportTemplate::with(['sections.items', 'assignedLocations'])->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))->orderBy('created_at', 'desc')->paginate(10);
     }
 
     public function createTemplate()
@@ -371,6 +376,41 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->tipe_nilai = 'angka';
     }
 
+    // ===== ASSIGN LOKASI =====
+
+    public function openAssignModal(int $templateId): void
+    {
+        $this->assignTemplateId = $templateId;
+        $template = RaportTemplate::with('assignedLocations')->findOrFail($templateId);
+        $this->selectedLocationIds = $template->assignedLocations
+            ->pluck('id')
+            ->map(fn($id) => (string) $id)
+            ->toArray();
+        $this->assignModalOpen = true;
+    }
+
+    public function saveAssignment(): void
+    {
+        $template = RaportTemplate::findOrFail($this->assignTemplateId);
+        $template->assignedLocations()->sync($this->selectedLocationIds);
+
+        $count = count($this->selectedLocationIds);
+        $message = $count > 0
+            ? "Template di-assign ke {$count} lokasi."
+            : 'Assignment dihapus. Template kini berlaku untuk semua lokasi.';
+
+        $this->dispatch('notify', type: 'success', message: $message);
+        $this->assignModalOpen = false;
+        $this->assignTemplateId = null;
+        $this->selectedLocationIds = [];
+    }
+
+    #[Computed]
+    public function allLocations()
+    {
+        return \App\Models\Location::orderBy('name')->get();
+    }
+
     public function getSemesterOptions()
     {
         if (!$this->jenjang) {
@@ -447,8 +487,29 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                             <td class="px-4 py-3 font-medium text-zinc-500 dark:text-zinc-400">
                                 {{ $this->templates->firstItem() + $loop->index }}
                             </td>
-                            <td class="px-4 py-3 text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                {{ $template->jenjang }}
+                            <td class="px-4 py-3">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                        {{ $template->jenjang }}
+                                    </span>
+                                    @if ($template->assignedLocations->isNotEmpty())
+                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                                     bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300
+                                                     border border-blue-200 dark:border-blue-700">
+                                            📍 Khusus
+                                        </span>
+                                    @endif
+                                </div>
+                                @if ($template->deskripsi)
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 max-w-xs truncate">
+                                        {{ $template->deskripsi }}
+                                    </p>
+                                @endif
+                                @if ($template->assignedLocations->isNotEmpty())
+                                    <p class="text-xs text-blue-500 dark:text-blue-400 mt-0.5">
+                                        {{ $template->assignedLocations->pluck('name')->join(', ') }}
+                                    </p>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
                                 Semester {{ $template->semester }}
@@ -473,7 +534,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     :icon="$expandedTemplateId === $template->id ? 'chevron-up' : 'chevron-down'"
                                     variant="ghost" title="Lihat / Kelola Items" />
                                 <flux:button wire:click="editTemplate({{ $template->id }})" size="sm"
-                                    icon="pencil" variant="ghost" />
+                                    icon="pencil" variant="ghost" title="Edit Template" />
+                                <flux:button wire:click="openAssignModal({{ $template->id }})" size="sm"
+                                    icon="map-pin" variant="ghost"
+                                    class="{{ $template->assignedLocations->isNotEmpty() ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-500' }}"
+                                    title="{{ $template->assignedLocations->isNotEmpty() ? 'Kelola Lokasi (' . $template->assignedLocations->count() . ')' : 'Assign ke Lokasi' }}" />
                                 @if ($template->status === 'draft')
                                     <flux:button wire:click="publishTemplate({{ $template->id }})" size="sm"
                                         icon="check" variant="ghost" class="text-lime-600"
@@ -700,6 +765,89 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 </flux:button>
                 <flux:button type="button" wire:click="deleteItem()" variant="danger">
                     Hapus
+                </flux:button>
+            </div>
+        </div>
+    </flux:modal>
+
+    {{-- MODAL ASSIGN LOKASI --}}
+    <flux:modal wire:model="assignModalOpen" class="w-full max-w-lg">
+        <div class="space-y-5">
+            <div>
+                <h2 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                    Assign Template ke Lokasi
+                </h2>
+                <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                    Centang lokasi yang boleh mengisi template ini.<br>
+                    <span class="font-medium text-zinc-600 dark:text-zinc-300">
+                        Jika tidak ada yang dipilih, template berlaku untuk semua lokasi (universal).
+                    </span>
+                </p>
+            </div>
+
+            {{-- Info template yang sedang di-assign --}}
+            @if ($assignTemplateId)
+                @php $assignedTemplate = \App\Models\RaportTemplate::find($assignTemplateId); @endphp
+                @if ($assignedTemplate)
+                    <div class="flex items-center gap-3 px-4 py-3 bg-zinc-50 dark:bg-zinc-800
+                                border border-zinc-200 dark:border-zinc-700 rounded-lg">
+                        <flux:icon.document-text class="size-5 text-zinc-400 shrink-0" />
+                        <div>
+                            <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                {{ $assignedTemplate->jenjang }} — Semester {{ $assignedTemplate->semester }}
+                                <span class="font-normal text-zinc-500">TA {{ $assignedTemplate->tahun_ajaran }}</span>
+                            </p>
+                            @if ($assignedTemplate->deskripsi)
+                                <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                    {{ $assignedTemplate->deskripsi }}
+                                </p>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+            @endif
+
+            {{-- Checklist lokasi --}}
+            <div class="space-y-1 max-h-72 overflow-y-auto pr-1
+                        border border-zinc-200 dark:border-zinc-700 rounded-lg divide-y divide-zinc-100 dark:divide-zinc-800">
+                @foreach ($this->allLocations as $location)
+                    <label class="flex items-center gap-3 px-4 py-2.5
+                                  hover:bg-zinc-50 dark:hover:bg-zinc-800/60
+                                  cursor-pointer transition-colors">
+                        <input type="checkbox"
+                               wire:model="selectedLocationIds"
+                               value="{{ $location->id }}"
+                               class="rounded border-zinc-300 dark:border-zinc-600
+                                      text-blue-600 focus:ring-blue-500" />
+                        <span class="flex-1 text-sm text-zinc-800 dark:text-zinc-200">
+                            {{ $location->name }}
+                        </span>
+                        @if (isset($location->village))
+                            <span class="text-xs text-zinc-400 dark:text-zinc-500">
+                                {{ $location->village }}
+                            </span>
+                        @endif
+                    </label>
+                @endforeach
+            </div>
+
+            {{-- Summary dipilih --}}
+            @if (count($selectedLocationIds) > 0)
+                <p class="text-xs text-blue-600 dark:text-blue-400 font-medium">
+                    📍 {{ count($selectedLocationIds) }} lokasi dipilih — template akan bersifat khusus.
+                </p>
+            @else
+                <p class="text-xs text-zinc-400 dark:text-zinc-500">
+                    Belum ada lokasi dipilih — template akan berlaku universal.
+                </p>
+            @endif
+
+            <div class="flex justify-end gap-2 border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button type="button" wire:click="$set('assignModalOpen', false)" variant="ghost">
+                    Batal
+                </flux:button>
+                <flux:button type="button" wire:click="saveAssignment()" variant="primary" icon="check">
+                    Simpan Assignment
                 </flux:button>
             </div>
         </div>

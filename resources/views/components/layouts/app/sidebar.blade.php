@@ -188,7 +188,7 @@
                             :current="request()->routeIs('admin.e-raport.index')" wire:navigate>
                             Template Raport
                         </flux:navlist.item>
-                        <flux:navlist.item icon="rocket-launch" :href="route('admin.e-raport.publish')"
+                        <flux:navlist.item icon="paper-airplane" :href="route('admin.e-raport.publish')"
                             :current="request()->routeIs('admin.e-raport.publish')" wire:navigate>
                             Publikasi Template
                         </flux:navlist.item>
@@ -369,7 +369,7 @@
                             :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
                             Template Raport
                         </flux:navlist.item>
-                        <flux:navlist.item icon="rocket-launch" :href="route('bidang.e-raport.publish')"
+                        <flux:navlist.item icon="paper-airplane" :href="route('bidang.e-raport.publish')"
                             :current="request()->routeIs('bidang.e-raport.publish')" wire:navigate>
                             Publikasi Template
                         </flux:navlist.item>
@@ -414,7 +414,7 @@
 
                     <flux:navlist.group heading="E-Raport" expandable class="mt-4">
                         <flux:navlist.item icon="clipboard-document-check" :href="route('pjp-wilayah.e-raport.list')"
-                            :current="request()->routeIs('pjp-wilayah.e-raport.*')" wire:navigate>
+                            :current="request()->routeIs('pjp-wilayah.e-raport.list*')" wire:navigate>
                             Data Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="building-office-2" :href="route('pjp-wilayah.e-raport.tpa.index')"

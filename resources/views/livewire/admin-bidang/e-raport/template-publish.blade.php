@@ -149,7 +149,7 @@ new #[Layout('components.layouts.app')] #[Title('Template Raport - Publikasi')] 
                                 <div class="flex gap-2">
                                     @if ($template->status === 'draft')
                                         <flux:button wire:click="publishTemplate({{ $template->id }})"
-                                            size="sm" variant="primary" icon="rocket">
+                                            size="sm" variant="primary" icon="paper-airplane">
                                             Publikasikan
                                         </flux:button>
                                     @elseif ($template->status === 'aktif')

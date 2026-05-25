@@ -66,10 +66,16 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         };
     }
 
-    public function mount($generusId, $templateId = null)
+    public function mount(int $generusId, int $templateId): void
     {
         $this->generusId = $generusId;
         $user = Auth::user();
+        $template = RaportTemplate::findOrFail($templateId);
+
+        // Cek apakah user boleh mengakses template ini
+        if (!$template->isAccessibleByLocation($user->location_id)) {
+            abort(403, 'Anda tidak memiliki akses ke template raport ini.');
+        }
 
         // Load generus
         $this->generus = Generus::findOrFail($generusId);
@@ -81,7 +87,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         if ($user->pjp_level === 'desa') {
             $generusVillage = $this->generus->location?->village;
-            if (! $generusVillage || $generusVillage !== $user->scope_bidang) {
+            if (!$generusVillage || $generusVillage !== $user->scope_bidang) {
                 abort(403, 'Anda tidak memiliki akses ke generus ini.');
             }
         }
@@ -199,28 +205,32 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     #[Computed]
     public function filledCount(): int
     {
-        return collect($this->values)
-            ->filter(fn($v) => $v !== '' && $v !== null)
-            ->count();
+        return collect($this->values)->filter(fn($v) => $v !== '' && $v !== null)->count();
     }
 
     #[Computed]
     public function progressPercent(): int
     {
-        if ($this->totalItems === 0) return 0;
+        if ($this->totalItems === 0) {
+            return 0;
+        }
         return (int) round(($this->filledCount / $this->totalItems) * 100);
     }
 
     // Autosave dipanggil tiap kali values berubah (via wire:model.live)
     public function updatedValues(): void
     {
-        if ($this->isLocked) return;
+        if ($this->isLocked) {
+            return;
+        }
         $this->saveDraftSilently();
     }
 
     public function updatedCapaian(): void
     {
-        if ($this->isLocked) return;
+        if ($this->isLocked) {
+            return;
+        }
         $this->saveDraftSilently();
     }
 
@@ -228,15 +238,15 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     {
         try {
             foreach ($this->template->getAllItems() as $item) {
-                $nilai   = $this->values[$item->id] ?? null;
+                $nilai = $this->values[$item->id] ?? null;
                 $capaian = $this->capaian[$item->id] ?? null;
 
                 if ($nilai !== null || $capaian !== null) {
                     RaportEntryValue::updateOrCreate(
                         ['entry_id' => $this->entry->id, 'template_item_id' => $item->id],
                         [
-                            'nilai'          => ($nilai !== '' ? $nilai : null),
-                            'capaian_target' => ($capaian !== '' ? $capaian : null),
+                            'nilai' => $nilai !== '' ? $nilai : null,
+                            'capaian_target' => $capaian !== '' ? $capaian : null,
                         ],
                     );
                 }
@@ -440,14 +450,16 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 {{ $this->generus->name }} ({{ $this->template->jenjang }}) - Semester {{ $this->template->semester }}
             </p>
         </div>
-        <flux:button icon="arrow-left" href="{{ route('pjp-wilayah.e-raport.list') }}" variant="ghost" class="justify-center">
+        <flux:button icon="arrow-left" href="{{ route('pjp-wilayah.e-raport.list') }}" variant="ghost"
+            class="justify-center">
             Kembali
         </flux:button>
     </div>
 
     {{-- PROGRESS BAR (sticky, hanya tampil saat belum selesai) --}}
     @if (!$this->isLocked && $this->totalItems > 0)
-        <div class="sticky top-0 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-3
+        <div
+            class="sticky top-0 z-20 -mx-4 md:-mx-8 px-4 md:px-8 py-3
                     bg-white/95 dark:bg-zinc-950/95 backdrop-blur-sm
                     border-b border-zinc-200 dark:border-zinc-700
                     flex items-center gap-3">
@@ -458,10 +470,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 <div class="h-2 rounded-full transition-all duration-500
                             {{ $this->progressPercent === 100
                                 ? 'bg-emerald-500'
-                                : ($this->progressPercent >= 50 ? 'bg-blue-500' : 'bg-amber-400') }}"
-                     style="width: {{ $this->progressPercent }}%"></div>
+                                : ($this->progressPercent >= 50
+                                    ? 'bg-blue-500'
+                                    : 'bg-amber-400') }}"
+                    style="width: {{ $this->progressPercent }}%"></div>
             </div>
-            <span class="text-xs font-bold shrink-0 tabular-nums
+            <span
+                class="text-xs font-bold shrink-0 tabular-nums
                          {{ $this->progressPercent === 100
                              ? 'text-emerald-600 dark:text-emerald-400'
                              : 'text-zinc-500 dark:text-zinc-400' }}">
@@ -510,7 +525,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     <flux:modal wire:model="confirmUnlock" class="w-full max-w-sm">
         <div class="space-y-4 p-5 sm:p-6">
             <div class="flex items-start gap-3">
-                <div class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+                <div
+                    class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
                     <flux:icon.lock-open class="size-5 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
@@ -521,11 +537,14 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     </p>
                 </div>
             </div>
-            <div class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
-                <flux:button wire:click="$set('confirmUnlock', false)" variant="ghost" class="w-full sm:w-auto justify-center">
+            <div
+                class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                <flux:button wire:click="$set('confirmUnlock', false)" variant="ghost"
+                    class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
-                <flux:button wire:click="unlockForEdit" variant="primary" icon="lock-open" class="w-full sm:w-auto justify-center">
+                <flux:button wire:click="unlockForEdit" variant="primary" icon="lock-open"
+                    class="w-full sm:w-auto justify-center">
                     Ya, Buka untuk Koreksi
                 </flux:button>
             </div>
@@ -536,12 +555,14 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     <div class="space-y-6">
 
         {{-- DATA GENERUS (READ-ONLY) --}}
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+        <div
+            class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <h2 class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4">Data Generus</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                     <label class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">Nama</label>
-                    <p class="text-zinc-900 dark:text-zinc-100 font-semibold text-sm sm:text-base">{{ $this->generus->name }}</p>
+                    <p class="text-zinc-900 dark:text-zinc-100 font-semibold text-sm sm:text-base">
+                        {{ $this->generus->name }}</p>
                 </div>
                 <div>
                     <label class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">Jenjang</label>
@@ -549,14 +570,16 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
                 <div>
                     <label class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">Tahun Ajaran</label>
-                    <p class="text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">{{ $this->template->tahun_ajaran }}</p>
+                    <p class="text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">
+                        {{ $this->template->tahun_ajaran }}</p>
                 </div>
             </div>
         </div>
 
         {{-- MATERI SECTION --}}
         @foreach ($this->sections as $section)
-            <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+            <div
+                class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
                 <h2
                     class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4 sm:mb-6 pb-3 sm:pb-4 border-b border-zinc-200 dark:border-zinc-700">
                     {{ $section->getSectionName() }}
@@ -567,7 +590,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                         <div class="pb-4 sm:pb-6 border-b border-zinc-200 dark:border-zinc-700 last:border-0 last:pb-0">
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">
                                 {{ $item->nama_materi }}
-                                <span class="text-xs text-zinc-500 dark:text-zinc-400 ml-1">({{ ucfirst($item->tipe_nilai) }})</span>
+                                <span
+                                    class="text-xs text-zinc-500 dark:text-zinc-400 ml-1">({{ ucfirst($item->tipe_nilai) }})</span>
                             </label>
 
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -610,7 +634,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         @endforeach
 
         {{-- KETERANGAN NILAI & CATATAN GURU (berdampingan, sesuai rancangan v1.1) --}}
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+        <div
+            class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
 
                 {{-- KIRI: Keterangan Nilai (read-only, hardcoded) --}}
@@ -624,14 +649,17 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                 class="w-full text-xs border border-zinc-200 dark:border-zinc-700 rounded-lg overflow-hidden">
                                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                                     <tr>
-                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">Rentang</th>
-                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">Keterangan</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">
+                                            Rentang</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">
+                                            Keterangan</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800 bg-white dark:bg-zinc-900">
                                     <tr>
                                         <td class="px-3 py-1.5 text-zinc-700 dark:text-zinc-300">91 – 100</td>
-                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat Baik</td>
+                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat Baik
+                                        </td>
                                     </tr>
                                     <tr>
                                         <td class="px-3 py-1.5 text-zinc-700 dark:text-zinc-300">81 – 90</td>
@@ -639,7 +667,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                     </tr>
                                     <tr>
                                         <td class="px-3 py-1.5 text-zinc-700 dark:text-zinc-300">71 – 80</td>
-                                        <td class="px-3 py-1.5 font-medium text-amber-600 dark:text-amber-400">Cukup</td>
+                                        <td class="px-3 py-1.5 font-medium text-amber-600 dark:text-amber-400">Cukup
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -653,14 +682,17 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                 class="w-full text-xs border border-zinc-200 dark:border-zinc-700 rounded-lg overflow-hidden">
                                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                                     <tr>
-                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">Nilai</th>
-                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">Keterangan</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">
+                                            Nilai</th>
+                                        <th class="px-3 py-2 text-left font-semibold text-zinc-600 dark:text-zinc-400">
+                                            Keterangan</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800 bg-white dark:bg-zinc-900">
                                     <tr>
                                         <td class="px-3 py-1.5 font-bold text-zinc-700 dark:text-zinc-300">A</td>
-                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat Baik</td>
+                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat
+                                            Baik</td>
                                     </tr>
                                     <tr>
                                         <td class="px-3 py-1.5 font-bold text-zinc-700 dark:text-zinc-300">B</td>
@@ -668,7 +700,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                     </tr>
                                     <tr>
                                         <td class="px-3 py-1.5 font-bold text-zinc-700 dark:text-zinc-300">C</td>
-                                        <td class="px-3 py-1.5 font-medium text-amber-600 dark:text-amber-400">Cukup</td>
+                                        <td class="px-3 py-1.5 font-medium text-amber-600 dark:text-amber-400">Cukup
+                                        </td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -685,7 +718,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         </div>
 
         {{-- DATA TANDA TANGAN --}}
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
+        <div
+            class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 sm:p-6 shadow-sm">
             <h2 class="text-base md:text-lg font-semibold text-zinc-800 dark:text-zinc-100 mb-4">Data Tanda Tangan</h2>
             <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">
                 Nama Guru Kelas dan Kepala TPA berlaku untuk semua generus dalam kelompok. Dapat diisi kapan saja
@@ -754,11 +788,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         {{-- ACTION BUTTONS --}}
         <div class="flex flex-col sm:flex-row gap-3 justify-end">
             @if (!$this->isLocked)
-                <flux:button wire:click="save" :loading="$this->saving" icon="arrow-path" variant="ghost" class="w-full sm:w-auto justify-center">
+                <flux:button wire:click="save" :loading="$this->saving" icon="arrow-path" variant="ghost"
+                    class="w-full sm:w-auto justify-center">
                     💾 Simpan Draft
                 </flux:button>
 
-                <flux:button wire:click="markAsComplete" icon="check-circle" variant="primary" class="w-full sm:w-auto justify-center">
+                <flux:button wire:click="markAsComplete" icon="check-circle" variant="primary"
+                    class="w-full sm:w-auto justify-center">
                     ✅ Selesaikan Pengisian
                 </flux:button>
             @else

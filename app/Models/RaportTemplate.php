@@ -3,8 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class RaportTemplate extends Model
 {
@@ -15,7 +16,7 @@ class RaportTemplate extends Model
         'deskripsi',
         'status',
         'created_by',
-        'updated_by'
+        'updated_by',
     ];
 
     protected $casts = [
@@ -67,6 +68,35 @@ class RaportTemplate extends Model
     {
         return RaportTemplateItem::whereIn('section_id', $this->sections()->pluck('id'))
             ->where('tipe_nilai', $type)
+            ->exists();
+    }
+
+    // Tambahkan di RaportTemplate.php
+
+    public function assignedLocations(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Location::class,
+            'raport_template_locations',
+            'template_id',
+            'location_id'
+        );
+    }
+
+    /**
+     * Cek apakah template ini boleh diakses oleh lokasi tertentu.
+     * Jika tidak ada assignment sama sekali → template berlaku universal.
+     */
+    public function isAccessibleByLocation(int $locationId): bool
+    {
+        $assignedCount = $this->assignedLocations()->count();
+
+        if ($assignedCount === 0) {
+            return true; // template universal, semua bisa akses
+        }
+
+        return $this->assignedLocations()
+            ->where('location_id', $locationId)
             ->exists();
     }
 }
