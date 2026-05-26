@@ -16,4 +16,9 @@ require __DIR__.'/../vendor/autoload.php';
 // Bootstrap Laravel and handle the request...
 /** @var Application $app */
 $app = require_once __DIR__.'/../bootstrap/app.php';
+
+// Naikkan batas waktu eksekusi untuk proses generate PDF (Browsershot)
+set_time_limit(120);
+ini_set('max_execution_time', '120');
+
 $app->handleRequest(Request::capture());

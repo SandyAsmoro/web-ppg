@@ -49,6 +49,18 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
         return route('pjp-wilayah.e-raport.preview', $this->entryId);
     }
 
+    #[Computed]
+    public function pdfRoute()
+    {
+        $user = Auth::user();
+        if ($user->hasRole('super-admin')) {
+            return route('admin.e-raport.entry.preview.pdf', $this->entryId);
+        } elseif ($user->hasRole('admin-bidang')) {
+            return route('bidang.e-raport.entry.preview.pdf', $this->entryId);
+        }
+        return route('pjp-wilayah.e-raport.preview.pdf', $this->entryId);
+    }
+
     public function backToList()
     {
         $user = Auth::user();
@@ -58,12 +70,6 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
             return redirect()->route('bidang.e-raport.entry.status');
         }
         return redirect()->route('pjp-wilayah.e-raport.list');
-    }
-
-    public function downloadPDF()
-    {
-        // TODO: Implementasi download PDF di Phase 3
-        $this->dispatch('notify-info', 'Fitur download PDF akan segera tersedia.');
     }
 }; ?>
 
@@ -105,8 +111,8 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
                 class="w-full sm:w-auto justify-center" wire:navigate>
                 Preview Raport
             </flux:button>
-            <flux:button wire:click="downloadPDF" icon="arrow-down-tray" variant="ghost"
-                class="w-full sm:w-auto justify-center">
+            <flux:button :href="$this->pdfRoute" icon="arrow-down-tray" variant="ghost"
+                class="w-full sm:w-auto justify-center" target="_blank">
                 Download PDF
             </flux:button>
             <flux:button wire:click="backToList" icon="arrow-left" variant="ghost"
