@@ -129,6 +129,24 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         // Load existing values
         $this->loadExistingValues();
+
+        // ═════════════════════════════════════════════════════════════════
+        // DANditambahkan DI SINI: INISIALISASI DATA FORM & DEFAULT KEDIRI
+        // ═════════════════════════════════════════════════════════════════
+        $this->nama_guru_kelas = $this->entry->nama_guru_kelas;
+        $this->nama_kepala_tpa = $this->entry->nama_kepala_tpa;
+        $this->nama_orang_tua_wali = $this->entry->nama_orang_tua_wali;
+        $this->parent_name_source = $this->entry->parent_name_source ?? 'manual';
+        $this->catatan_guru = $this->entry->catatan_guru;
+
+        // Format tanggal ke string Y-m-d agar didukung penuh oleh komponen html date picker
+        $this->tanggal_tanda_tangan = $this->entry->tanggal_tanda_tangan ? ($this->entry->tanggal_tanda_tangan instanceof \Carbon\Carbon ? $this->entry->tanggal_tanda_tangan->format('Y-m-d') : date('Y-m-d', strtotime($this->entry->tanggal_tanda_tangan))) : '';
+
+        // Set otomatis "Kediri" jika tempat_tanda_tangan di database bernilai null / kosong
+        $this->tempat_tanda_tangan = $this->entry->tempat_tanda_tangan ?? 'Kediri';
+
+        // Cek status kuncian form
+        $this->isLocked = $this->entry->status === 'selesai';
     }
 
     private function loadExistingValues()
@@ -146,7 +164,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
         $savedName = $this->entry->nama_orang_tua_wali ?? '';
-        $parents   = $this->parsedParentNames;
+        $parents = $this->parsedParentNames;
 
         if (!empty($savedName)) {
             $this->nama_orang_tua_wali = $savedName;
@@ -162,7 +180,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             // Default: autofill nama ayah jika tersedia (bagian pertama dari parent_name)
             $resolved = $this->resolveParentName();
             $this->nama_orang_tua_wali = $resolved;
-            $this->parent_name_source  = $resolved ? 'ayah' : 'manual';
+            $this->parent_name_source = $resolved ? 'ayah' : 'manual';
         }
 
         // ✅ Autofill nama_guru_kelas dari entry jika sudah pernah dipilih,
@@ -242,11 +260,11 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $parts = preg_split('/\s*[&\/]\s*|\s+dan\s+/i', $raw, 2);
 
         $ayah = trim($parts[0] ?? '');
-        $ibu  = trim($parts[1] ?? '');
+        $ibu = trim($parts[1] ?? '');
 
         return [
             'ayah' => $ayah ?: null,
-            'ibu'  => $ibu  ?: null,
+            'ibu' => $ibu ?: null,
         ];
     }
 
@@ -262,10 +280,10 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $parents = $this->parsedParentNames;
 
         $this->nama_orang_tua_wali = match ($value) {
-            'ayah'   => $parents['ayah'] ?? '',
-            'ibu'    => $parents['ibu']  ?? '',
+            'ayah' => $parents['ayah'] ?? '',
+            'ibu' => $parents['ibu'] ?? '',
             'manual' => '',
-            default  => '',
+            default => '',
         };
     }
 
@@ -498,7 +516,6 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         };
     }
 
-
     /**
      * Cek apakah semua field wajib sudah terisi dan semua nilai valid.
      * Field wajib: semua nilai (angka/huruf), nama_guru_kelas, nama_kepala_tpa,
@@ -526,11 +543,21 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         }
 
         // Field tanda tangan wajib semua terisi
-        if (empty(trim($this->nama_guru_kelas))) return false;
-        if (empty(trim($this->nama_kepala_tpa))) return false;
-        if (empty(trim($this->nama_orang_tua_wali))) return false;
-        if (empty(trim($this->tempat_tanda_tangan))) return false;
-        if (empty($this->tanggal_tanda_tangan)) return false;
+        if (empty(trim($this->nama_guru_kelas))) {
+            return false;
+        }
+        if (empty(trim($this->nama_kepala_tpa))) {
+            return false;
+        }
+        if (empty(trim($this->nama_orang_tua_wali))) {
+            return false;
+        }
+        if (empty(trim($this->tempat_tanda_tangan))) {
+            return false;
+        }
+        if (empty($this->tanggal_tanda_tangan)) {
+            return false;
+        }
 
         return true;
     }
@@ -712,49 +739,38 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                                 nama_materi dikirim via PHP ke Alpine lewat atribut x-data.
                             --}}
-                            <div
-                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4"
-                                x-data="itemBlock({
-                                    itemId: {{ $item->id }},
-                                    tipeNilai: '{{ $item->tipe_nilai }}',
-                                    namaMateriFull: '{{ addslashes($item->nama_materi) }}',
-                                    initialCapaian: '{{ addslashes($this->capaian[$item->id] ?? '') }}',
-                                })">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4" x-data="itemBlock({
+                                itemId: {{ $item->id }},
+                                tipeNilai: '{{ $item->tipe_nilai }}',
+                                namaMateriFull: '{{ addslashes($item->nama_materi) }}',
+                                initialCapaian: '{{ addslashes($this->capaian[$item->id] ?? '') }}',
+                            })">
 
                                 {{-- NILAI INPUT --}}
                                 @if ($item->tipe_nilai === 'angka')
                                     <div>
-                                        <flux:input
-                                            type="number"
-                                            min="70" max="100"
-                                            placeholder="Nilai (70-100)"
-                                            :disabled="$this->isLocked"
-                                            class="w-full"
-                                            @wheel.prevent
-                                            wire:model.blur="values.{{ $item->id }}"
-                                            x-model="$wire.values[{{ $item->id }}]"
-                                            @input="onNilaiChange" />
+                                        <flux:input type="number" min="70" max="100"
+                                            placeholder="Nilai (70-100)" :disabled="$this->isLocked" class="w-full"
+                                            @wheel.prevent wire:model.blur="values.{{ $item->id }}"
+                                            x-model="$wire.values[{{ $item->id }}]" @input="onNilaiChange" />
                                         <div class="flex items-center gap-2 mt-1">
-                                            <span x-show="predikat !== ''"
-                                                x-text="predikat"
+                                            <span x-show="predikat !== ''" x-text="predikat"
                                                 class="text-xs text-zinc-500 dark:text-zinc-400">
                                             </span>
-                                            <span x-show="isOutOfRange"
-                                                class="text-xs text-red-500 dark:text-red-400">
+                                            <span x-show="isOutOfRange" class="text-xs text-red-500 dark:text-red-400">
                                                 ⚠ Nilai harus antara 70 – 100
                                             </span>
                                         </div>
                                         @if ($this->showCompletionErrors && ($this->values[$item->id] ?? '') === '')
-                                            <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Nilai wajib diisi</p>
+                                            <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Nilai wajib diisi
+                                            </p>
                                         @endif
                                     </div>
                                 @elseif ($item->tipe_nilai === 'huruf')
                                     <div>
-                                        <flux:select
-                                            :disabled="$this->isLocked"
+                                        <flux:select :disabled="$this->isLocked"
                                             wire:model.live="values.{{ $item->id }}"
-                                            x-model="$wire.values[{{ $item->id }}]"
-                                            @change="onNilaiChange">
+                                            x-model="$wire.values[{{ $item->id }}]" @change="onNilaiChange">
                                             <option value="">-- Pilih --</option>
                                             <option value="A">A (Sangat Baik)</option>
                                             <option value="B">B (Baik)</option>
@@ -762,20 +778,16 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                             <option value="D">D (Kurang)</option>
                                         </flux:select>
                                         @if ($this->showCompletionErrors && ($this->values[$item->id] ?? '') === '')
-                                            <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Nilai wajib dipilih</p>
+                                            <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Nilai wajib dipilih
+                                            </p>
                                         @endif
                                     </div>
                                 @endif
 
                                 {{-- CAPAIAN TARGET — autofill + bisa diedit manual --}}
                                 <div>
-                                    <textarea
-                                        x-model="capaianText"
-                                        @input="editedManually = true"
-                                        wire:model.blur="capaian.{{ $item->id }}"
-                                        rows="2"
-                                        placeholder="Capaian target / Catatan"
-                                        {{ $this->isLocked ? 'disabled' : '' }}
+                                    <textarea x-model="capaianText" @input="editedManually = true" wire:model.blur="capaian.{{ $item->id }}"
+                                        rows="2" placeholder="Capaian target / Catatan" {{ $this->isLocked ? 'disabled' : '' }}
                                         class="w-full rounded-lg border border-zinc-300 dark:border-zinc-600
                                                bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100
                                                text-sm px-3 py-2 resize-none
@@ -819,7 +831,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                 <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800 bg-white dark:bg-zinc-900">
                                     <tr>
                                         <td class="px-3 py-1.5 text-zinc-700 dark:text-zinc-300">91 – 100</td>
-                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat Baik
+                                        <td class="px-3 py-1.5 font-medium text-lime-600 dark:text-lime-400">Sangat
+                                            Baik
                                         </td>
                                     </tr>
                                     <tr>
@@ -943,8 +956,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                 {{-- ✅ Nama Orang Tua / Wali Murid — dropdown Ayah / Ibu / Manual --}}
                 <div>
-                    <flux:select wire:model.live="parent_name_source"
-                        label="Nama Orang Tua / Wali Murid"
+                    <flux:select wire:model.live="parent_name_source" label="Nama Orang Tua / Wali Murid"
                         :disabled="$this->isLocked">
                         <option value="">-- Pilih --</option>
 
@@ -965,15 +977,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                     {{-- Input teks muncul hanya jika pilihan "Lainnya (Isi Manual)" --}}
                     @if ($parent_name_source === 'manual')
-                        <flux:input
-                            wire:model="nama_orang_tua_wali"
-                            class="mt-2"
-                            placeholder="Ketik nama wali murid..."
-                            :disabled="$this->isLocked" />
+                        <flux:input wire:model="nama_orang_tua_wali" class="mt-2"
+                            placeholder="Ketik nama wali murid..." :disabled="$this->isLocked" />
                     @elseif ($parent_name_source && $nama_orang_tua_wali)
                         {{-- Preview nama yang terpilih dari dropdown --}}
                         <p class="mt-1.5 text-sm text-zinc-600 dark:text-zinc-400">
-                            → <span class="font-medium text-zinc-800 dark:text-zinc-200">{{ $nama_orang_tua_wali }}</span>
+                            → <span
+                                class="font-medium text-zinc-800 dark:text-zinc-200">{{ $nama_orang_tua_wali }}</span>
                         </p>
                     @endif
 
@@ -988,8 +998,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
 
                 <div>
-                <flux:input wire:model="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
-                    :disabled="$this->isLocked" />
+                    <flux:input wire:model="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
+                        :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
                     @endif
@@ -1016,8 +1026,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </flux:button>
 
                 <flux:button wire:click="markAsComplete" icon="check-circle" variant="primary"
-                    class="w-full sm:w-auto justify-center"
-                    :disabled="!$this->canComplete">
+                    class="w-full sm:w-auto justify-center" :disabled="!$this->canComplete">
                     ✅ Selesaikan Pengisian
                 </flux:button>
             @else
@@ -1031,89 +1040,99 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 </div>
 
 <script>
-/**
- * Alpine component factory untuk setiap item nilai raport.
- *
- * Mengelola:
- *  - predikat (label teks dari nilai angka/huruf)
- *  - isOutOfRange (validasi rentang 70-100 untuk angka)
- *  - capaianText (autofill "Ananda mampu ... dengan ...")
- *  - editedManually (flag agar autofill tidak menimpa edit manual)
- */
-function itemBlock({ itemId, tipeNilai, namaMateriFull, initialCapaian }) {
-    return {
+    /**
+     * Alpine component factory untuk setiap item nilai raport.
+     *
+     * Mengelola:
+     *  - predikat (label teks dari nilai angka/huruf)
+     *  - isOutOfRange (validasi rentang 70-100 untuk angka)
+     *  - capaianText (autofill "Ananda mampu ... dengan ...")
+     *  - editedManually (flag agar autofill tidak menimpa edit manual)
+     */
+    function itemBlock({
         itemId,
         tipeNilai,
         namaMateriFull,
-        editedManually: initialCapaian !== '',
-        capaianText: initialCapaian,
+        initialCapaian
+    }) {
+        return {
+            itemId,
+            tipeNilai,
+            namaMateriFull,
+            editedManually: initialCapaian !== '',
+            capaianText: initialCapaian,
 
-        // ── Helpers ─────────────────────────────────────────────
+            // ── Helpers ─────────────────────────────────────────────
 
-        getPredikatAngka(n) {
-            if (isNaN(n) || n < 70 || n > 100) return '';
-            if (n >= 91) return 'Sangat Baik';
-            if (n >= 81) return 'Baik';
-            if (n >= 71) return 'Cukup';
-            return 'Kurang';
-        },
+            getPredikatAngka(n) {
+                if (isNaN(n) || n < 70 || n > 100) return '';
+                if (n >= 91) return 'Sangat Baik';
+                if (n >= 81) return 'Baik';
+                if (n >= 71) return 'Cukup';
+                return 'Kurang';
+            },
 
-        getPredikatHuruf(v) {
-            const map = { A: 'Sangat Baik', B: 'Baik', C: 'Cukup', D: 'Kurang' };
-            return map[v] ?? '';
-        },
+            getPredikatHuruf(v) {
+                const map = {
+                    A: 'Sangat Baik',
+                    B: 'Baik',
+                    C: 'Cukup',
+                    D: 'Kurang'
+                };
+                return map[v] ?? '';
+            },
 
-        buildCapaian(predikat) {
-            if (!predikat) return '';
-            return `Ananda mampu ${this.namaMateriFull} dengan ${predikat}`;
-        },
+            buildCapaian(predikat) {
+                if (!predikat) return '';
+                return `Ananda mampu ${this.namaMateriFull} dengan ${predikat}`;
+            },
 
-        // ── Computed ─────────────────────────────────────────────
+            // ── Computed ─────────────────────────────────────────────
 
-        get rawNilai() {
-            return this.$wire.values[this.itemId] ?? '';
-        },
+            get rawNilai() {
+                return this.$wire.values[this.itemId] ?? '';
+            },
 
-        get parsed() {
-            return parseInt(this.rawNilai);
-        },
+            get parsed() {
+                return parseInt(this.rawNilai);
+            },
 
-        get isOutOfRange() {
-            const n = this.parsed;
-            return !isNaN(n) && String(this.rawNilai).trim() !== '' && (n < 70 || n > 100);
-        },
+            get isOutOfRange() {
+                const n = this.parsed;
+                return !isNaN(n) && String(this.rawNilai).trim() !== '' && (n < 70 || n > 100);
+            },
 
-        get predikat() {
-            if (this.tipeNilai === 'angka') {
-                return this.isOutOfRange ? '' : this.getPredikatAngka(this.parsed);
-            }
-            if (this.tipeNilai === 'huruf') {
-                return this.getPredikatHuruf(this.rawNilai);
-            }
-            return '';
-        },
-
-        // ── Event handler dipanggil saat nilai berubah ───────────
-
-        onNilaiChange() {
-            if (this.editedManually) return; // user sudah edit manual, jangan timpa
-            const generated = this.buildCapaian(this.predikat);
-            if (generated) {
-                this.capaianText = generated;
-                // sync ke Livewire agar tersimpan saat blur/autosave
-                this.$wire.set(`capaian.${this.itemId}`, generated);
-            }
-        },
-
-        // ── Init: jika capaian masih kosong, generate sekali ─────
-
-        init() {
-            this.$nextTick(() => {
-                if (!this.editedManually) {
-                    this.onNilaiChange();
+            get predikat() {
+                if (this.tipeNilai === 'angka') {
+                    return this.isOutOfRange ? '' : this.getPredikatAngka(this.parsed);
                 }
-            });
-        },
-    };
-}
+                if (this.tipeNilai === 'huruf') {
+                    return this.getPredikatHuruf(this.rawNilai);
+                }
+                return '';
+            },
+
+            // ── Event handler dipanggil saat nilai berubah ───────────
+
+            onNilaiChange() {
+                if (this.editedManually) return; // user sudah edit manual, jangan timpa
+                const generated = this.buildCapaian(this.predikat);
+                if (generated) {
+                    this.capaianText = generated;
+                    // sync ke Livewire agar tersimpan saat blur/autosave
+                    this.$wire.set(`capaian.${this.itemId}`, generated);
+                }
+            },
+
+            // ── Init: jika capaian masih kosong, generate sekali ─────
+
+            init() {
+                this.$nextTick(() => {
+                    if (!this.editedManually) {
+                        this.onNilaiChange();
+                    }
+                });
+            },
+        };
+    }
 </script>

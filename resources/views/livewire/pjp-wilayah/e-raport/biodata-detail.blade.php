@@ -293,7 +293,8 @@
                     <div class="mt-10 flex justify-end">
                         <div class="text-center w-52">
                             <p class="text-sm text-zinc-500 dark:text-zinc-400">
-                                {{ $generus->location->name ?? 'Kediri' }}, {{ $tglCetak }}
+                                {{-- {{ $generus->location->name ?? 'Kediri' }}, {{ $tglCetak }} --}}
+                                {{ 'Kediri' }}, {{ $tglCetak }}
                             </p>
                             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">Kepala TPA</p>
                             <div class="my-12 border-b border-dashed border-zinc-300 dark:border-zinc-600"></div>
