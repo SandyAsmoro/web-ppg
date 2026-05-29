@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8" />
     <title>Raport — {{ $generus->name }}</title>
@@ -27,7 +28,8 @@
                lewat padding sel tabel pembungkus di bawah */
         }
 
-        html, body {
+        html,
+        body {
             width: 210mm;
             font-family: "Times New Roman", Times, serif;
             font-size: 10.5pt;
@@ -69,7 +71,8 @@
         /* Sel spacer footer — menahan konten agar tidak menabrak fixed footer */
         .cell-footer-spacer {
             padding: 0 14mm 0 18mm;
-            height: 15mm; /* Tinggi ruang aman untuk mencegah overlap */
+            height: 15mm;
+            /* Tinggi ruang aman untuk mencegah overlap */
         }
 
         /* Sel konten — Lepas height kuno agar pembagian halaman fleksibel dan natural */
@@ -128,7 +131,8 @@
             left: 0;
             width: 210mm;
             padding: 3mm 14mm 6mm 18mm;
-            background: #ffffff; /* Mencegah tembus pandang apabila ada konten overflow */
+            background: #ffffff;
+            /* Mencegah tembus pandang apabila ada konten overflow */
             z-index: 9999;
         }
 
@@ -142,7 +146,8 @@
 
         .footer-inner .line {
             flex: 1;
-            border-top: 0; /* garis sudah di .footer-inner */
+            border-top: 0;
+            /* garis sudah di .footer-inner */
         }
 
         .footer-inner .footer-text {
@@ -218,22 +223,41 @@
         }
 
         /* Kolom No */
-        .tabel-nilai col.col-no   { width: 6%; }
+        .tabel-nilai col.col-no {
+            width: 6%;
+        }
+
         /* Kolom Materi */
-        .tabel-nilai col.col-mat  { width: 40%; }
+        .tabel-nilai col.col-mat {
+            width: 40%;
+        }
+
         /* Kolom Nilai */
-        .tabel-nilai col.col-val  { width: 10%; }
+        .tabel-nilai col.col-val {
+            width: 10%;
+        }
+
         /* Kolom Capaian otomatis sisa */
 
-        .tabel-nilai td:first-child { text-align: center; }
-        .tabel-nilai td:nth-child(3) { text-align: center; font-weight: bold; }
-        .tabel-nilai td:last-child { font-style: italic; }
+        .tabel-nilai td:first-child {
+            text-align: center;
+        }
+
+        .tabel-nilai td:nth-child(3) {
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .tabel-nilai td:last-child {
+            font-style: italic;
+        }
 
         .tabel-nilai .section-row {
             background: #f3f4f6;
             font-weight: bold;
             font-size: 10.5pt;
         }
+
         /* Override selector td:first-child — section row harus rata kiri */
         .tabel-nilai .section-row td,
         .tabel-nilai .section-row td:first-child,
@@ -255,7 +279,8 @@
             display: grid;
             grid-template-columns: 148pt 1fr;
             gap: 6pt;
-            align-items: start;
+            /* align-items: start; */
+            align-items: stretch;
             margin-top: 6pt;
             page-break-inside: avoid;
             break-inside: avoid;
@@ -292,7 +317,9 @@
             width: 45%;
         }
 
-        .ket-table .ket-sep { width: 8%; }
+        .ket-table .ket-sep {
+            width: 8%;
+        }
 
         .ket-section-label {
             font-size: 8.5pt;
@@ -335,19 +362,21 @@
         }
     </style>
 </head>
+
 <body>
 
     @php
-        $jenjangLabel = match($template->jenjang) {
+        $jenjangLabel = match ($template->jenjang) {
             'CB-PAUD' => 'Caberawit PAUD',
-            'CB-A'    => 'Caberawit A',
-            'CB-B'    => 'Caberawit B',
-            'CB-C'    => 'Caberawit C',
+            'CB-A' => 'Caberawit A',
+            'CB-B' => 'Caberawit B',
+            'CB-C' => 'Caberawit C',
             'PRA-RMJ' => 'Pra Remaja',
-            'RMJ'     => 'Remaja',
-            default   => $template->jenjang,
+            'RMJ' => 'Remaja',
+            default => $template->jenjang,
         };
-        $semesterLabel = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
+        $semesterLabel =
+            ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
 
         $logoBase64 = '';
         if (!empty($logoPath) && file_exists($logoPath)) {
@@ -366,7 +395,7 @@
             <tr>
                 <td class="cell-kop">
                     <div class="kop-inner">
-                        @if($logoBase64)
+                        @if ($logoBase64)
                             <img src="{{ $logoBase64 }}" alt="Logo TPA" />
                         @endif
                         <div class="kop-org-name">Taman Pendidikan Al-Qur'an</div>
@@ -387,178 +416,188 @@
         <tbody>
             <tr>
                 <td class="cell-body">
-                <div class="body-inner">
+                    <div class="body-inner">
 
-                    {{-- INFO SISWA --}}
-                    <div class="info-siswa">
-                        <table class="info-table">
-                            <tr>
-                                <td class="label">Nama</td>
-                                <td class="sep">:</td>
-                                <td><strong>{{ $generus->name }}</strong></td>
-                            </tr>
-                            <tr>
-                                <td class="label">Kelas</td>
-                                <td class="sep">:</td>
-                                <td>{{ $jenjangLabel }}</td>
-                            </tr>
-                        </table>
-                        <table class="info-table">
-                            <tr>
-                                <td class="label">Semester</td>
-                                <td class="sep">:</td>
-                                <td><strong>{{ $template->semester }} ({{ $semesterLabel }})</strong></td>
-                            </tr>
-                            <tr>
-                                <td class="label">Tahun Ajaran</td>
-                                <td class="sep">:</td>
-                                <td>{{ $template->tahun_ajaran }}</td>
-                            </tr>
-                        </table>
-                    </div>
-
-                    {{-- TABEL NILAI --}}
-                    @php $no = 1; @endphp
-                    <table class="tabel-nilai">
-                        <colgroup>
-                            <col class="col-no" />
-                            <col class="col-mat" />
-                            <col class="col-val" />
-                            <col />
-                        </colgroup>
-                        <thead>
-                            <tr>
-                                <th>No</th>
-                                <th style="text-align:left;">Materi</th>
-                                <th>Nilai</th>
-                                <th style="text-align:left;">Capaian Target</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            @foreach ($sections as $section)
-                                <tr class="section-row">
-                                    <td colspan="4">{{ $section->getSectionName() }}</td>
+                        {{-- INFO SISWA --}}
+                        <div class="info-siswa">
+                            <table class="info-table">
+                                <tr>
+                                    <td class="label">Nama</td>
+                                    <td class="sep">:</td>
+                                    <td><strong>{{ $generus->name }}</strong></td>
                                 </tr>
-                                @foreach ($section->items as $item)
-                                    @php
-                                        $ev      = $entry->values->firstWhere('template_item_id', $item->id);
-                                        $nilai   = $ev?->nilai;
-                                        $capaian = $ev?->capaian_target;
-                                    @endphp
-                                    <tr>
-                                        <td>{{ $no++ }}</td>
-                                        <td>{{ $item->nama_materi }}</td>
-                                        <td>{{ $nilai ?? '-' }}</td>
-                                        <td>{{ $capaian ?? '-' }}</td>
+                                <tr>
+                                    <td class="label">Kelas</td>
+                                    <td class="sep">:</td>
+                                    <td>{{ $jenjangLabel }}</td>
+                                </tr>
+                            </table>
+                            <table class="info-table">
+                                <tr>
+                                    <td class="label">Semester</td>
+                                    <td class="sep">:</td>
+                                    <td><strong>{{ $template->semester }} ({{ $semesterLabel }})</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="label">Tahun Ajaran</td>
+                                    <td class="sep">:</td>
+                                    <td>{{ $template->tahun_ajaran }}</td>
+                                </tr>
+                            </table>
+                        </div>
+
+                        {{-- TABEL NILAI --}}
+                        @php $no = 1; @endphp
+                        <table class="tabel-nilai">
+                            <colgroup>
+                                <col class="col-no" />
+                                <col class="col-mat" />
+                                <col class="col-val" />
+                                <col />
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th style="text-align:left;">Materi</th>
+                                    <th>Nilai</th>
+                                    <th style="text-align:left;">Capaian Target</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($sections as $section)
+                                    <tr class="section-row">
+                                        <td colspan="4">{{ $section->getSectionName() }}</td>
                                     </tr>
+                                    @foreach ($section->items as $item)
+                                        @php
+                                            $ev = $entry->values->firstWhere('template_item_id', $item->id);
+                                            $nilai = $ev?->nilai;
+                                            $capaian = $ev?->capaian_target;
+                                        @endphp
+                                        <tr>
+                                            <td>{{ $no++ }}</td>
+                                            <td>{{ $item->nama_materi }}</td>
+                                            <td>{{ $nilai ?? '-' }}</td>
+                                            <td>{{ $capaian ?? '-' }}</td>
+                                        </tr>
+                                    @endforeach
                                 @endforeach
-                            @endforeach
-                        </tbody>
-                    </table>
+                            </tbody>
+                        </table>
 
-                    {{-- KETERANGAN NILAI + CATATAN GURU + TANGGAPAN ORTU --}}
-                    <div class="blok-ket-catatan">
+                        {{-- KETERANGAN NILAI + CATATAN GURU + TANGGAPAN ORTU --}}
+                        <div class="blok-ket-catatan">
 
-                        {{-- KIRI: Keterangan Nilai --}}
-                        <div class="box">
-                            <div class="box-title">Keterangan Nilai</div>
-
-                            <div class="ket-section-label">Nilai:</div>
-                            <table class="ket-table">
-                                <tr>
-                                    <td class="ket-label">91 – 100</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Sangat Baik</td>
-                                </tr>
-                                <tr>
-                                    <td class="ket-label">81 – 90</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Baik</td>
-                                </tr>
-                                <tr>
-                                    <td class="ket-label">71 – 80</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Cukup</td>
-                                </tr>
-                            </table>
-
-                            <div class="ket-section-label">Predikat:</div>
-                            <table class="ket-table">
-                                <tr>
-                                    <td class="ket-label">A</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Sangat Baik</td>
-                                </tr>
-                                <tr>
-                                    <td class="ket-label">B</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Baik</td>
-                                </tr>
-                                <tr>
-                                    <td class="ket-label">C</td>
-                                    <td class="ket-sep">:</td>
-                                    <td>Cukup</td>
-                                </tr>
-                            </table>
-                        </div>
-
-                        {{-- KANAN: Catatan Guru + Tanggapan Orang Tua --}}
-                        <div style="display: flex; flex-direction: column; gap: 5pt;">
+                            {{-- KIRI: Keterangan Nilai --}}
                             <div class="box">
-                                <div class="box-title">Catatan Guru</div>
-                                <p class="catatan-guru-text">{{ $entry->catatan_guru ?? '—' }}</p>
+                                <div class="box-title">Keterangan Nilai</div>
+
+                                <div class="ket-section-label">Nilai:</div>
+                                <table class="ket-table">
+                                    <tr>
+                                        <td class="ket-label">91 – 100</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Sangat Baik</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ket-label">81 – 90</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Baik</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ket-label">71 – 80</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Cukup</td>
+                                    </tr>
+                                </table>
+
+                                <div class="ket-section-label">Predikat:</div>
+                                <table class="ket-table">
+                                    <tr>
+                                        <td class="ket-label">A</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Sangat Baik</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ket-label">B</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Baik</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="ket-label">C</td>
+                                        <td class="ket-sep">:</td>
+                                        <td>Cukup</td>
+                                    </tr>
+                                </table>
                             </div>
-                            <div class="box">
-                                <div class="box-title">Tanggapan Orang Tua / Wali</div>
-                                @for ($i = 0; $i < 3; $i++)
-                                    <div class="blank-line"></div>
-                                @endfor
+
+                            {{-- KANAN: Catatan Guru + Tanggapan Orang Tua --}}
+                            {{-- Tambahkan height: 100% pada container agar mewarisi tinggi stretch dari grid utama --}}
+                            <div style="display: flex; flex-direction: column; gap: 5pt; height: 100%;">
+
+                                {{-- Kotak Catatan Guru (Tinggi dinamis sesuai teks/min-height) --}}
+                                <div class="box">
+                                    <div class="box-title">Catatan Guru</div>
+                                    <p class="catatan-guru-text">{{ $entry->catatan_guru ?? '—' }}</p>
+                                </div>
+
+                                {{-- Kotak Tanggapan Orang Tua (Diberi flex-grow: 1 agar otomatis melar ke bawah mengisi sisa ruang) --}}
+                                <div class="box" style="flex-grow: 1; display: flex; flex-direction: column;">
+                                    <div class="box-title">Tanggapan Orang Tua / Wali</div>
+
+                                    {{-- Pembungkus baris kosong --}}
+                                    <div>
+                                        @for ($i = 0; $i < 3; $i++)
+                                            <div class="blank-line"></div>
+                                        @endfor
+                                    </div>
+                                </div>
+
                             </div>
-                        </div>
 
-                    </div>{{-- /blok-ket-catatan --}}
+                        </div>{{-- /blok-ket-catatan --}}
 
-                    {{-- TANDA TANGAN (BAGIAN YANG DIPERBAIKI PRESISI) --}}
-                    <div class="teks-ttd grid-ttd mt-4 text-center">
+                        {{-- TANDA TANGAN (BAGIAN YANG DIPERBAIKI PRESISI) --}}
+                        <div class="teks-ttd grid-ttd mt-4 text-center">
 
-                        {{-- Orang Tua --}}
-                        <div>
-                            <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
-                            <div class="font-bold mb-1">Orang Tua / Wali</div>
-                            <div class="ruang-ttd mx-4"></div>
-                            <div class="font-bold mt-1">
-                                ( {{ $entry->nama_orang_tua_wali ?? '.................................' }} )
+                            {{-- Orang Tua --}}
+                            <div>
+                                <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
+                                <div class="font-bold mb-1">Orang Tua / Wali</div>
+                                <div class="ruang-ttd mx-4"></div>
+                                <div class="font-bold mt-1">
+                                    ( {{ $entry->nama_orang_tua_wali ?? '.................................' }} )
+                                </div>
                             </div>
-                        </div>
 
-                        {{-- Kepala TPA --}}
-                        <div>
-                            <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
-                            <div class="font-bold mb-1">Kepala TPA</div>
-                            <div class="ruang-ttd mx-4"></div>
-                            <div class="font-bold mt-1">
-                                ( {{ $entry->nama_kepala_tpa ?? '.................................' }} )
+                            {{-- Kepala TPA --}}
+                            <div>
+                                <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
+                                <div class="font-bold mb-1">Kepala TPA</div>
+                                <div class="ruang-ttd mx-4"></div>
+                                <div class="font-bold mt-1">
+                                    ( {{ $entry->nama_kepala_tpa ?? '.................................' }} )
+                                </div>
                             </div>
-                        </div>
 
-                        {{-- Guru Kelas — kota & tanggal di atas nama --}}
-                        <div>
-                            <div class="ttd-date-zone">
-                                @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
-                                    {{ $entry->tempat_tanda_tangan }},
-                                    {{ $entry->tanggal_tanda_tangan?->translatedFormat('d F Y') ?? '.............' }}
-                                @endif
+                            {{-- Guru Kelas — kota & tanggal di atas nama --}}
+                            <div>
+                                <div class="ttd-date-zone">
+                                    @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
+                                        {{ $entry->tempat_tanda_tangan }},
+                                        {{ $entry->tanggal_tanda_tangan?->translatedFormat('d F Y') ?? '.............' }}
+                                    @endif
+                                </div>
+                                <div class="font-bold mb-1">Guru Kelas</div>
+                                <div class="ruang-ttd mx-4"></div>
+                                <div class="font-bold mt-1">
+                                    ( {{ $entry->nama_guru_kelas ?? '.................................' }} )
+                                </div>
                             </div>
-                            <div class="font-bold mb-1">Guru Kelas</div>
-                            <div class="ruang-ttd mx-4"></div>
-                            <div class="font-bold mt-1">
-                                ( {{ $entry->nama_guru_kelas ?? '.................................' }} )
-                            </div>
-                        </div>
 
-                    </div>{{-- /grid-ttd --}}
+                        </div>{{-- /grid-ttd --}}
 
-                </div>{{-- /body-inner --}}
+                    </div>{{-- /body-inner --}}
                 </td>
             </tr>
         </tbody>
@@ -575,4 +614,5 @@
     </div>
 
 </body>
+
 </html>
