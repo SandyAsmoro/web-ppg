@@ -66,17 +66,15 @@
             padding: 10mm 14mm 4mm 18mm;
         }
 
-        /* Sel footer — vertical-align:bottom memastikan tfoot
-           selalu menempel di bagian bawah halaman */
-        .cell-footer {
-            padding: 3mm 14mm 6mm 18mm;
-            vertical-align: bottom;
+        /* Sel spacer footer — menahan konten agar tidak menabrak fixed footer */
+        .cell-footer-spacer {
+            padding: 0 14mm 0 18mm;
+            height: 15mm; /* Tinggi ruang aman untuk mencegah overlap */
         }
 
-        /* Sel konten — height mendorong tfoot ke bawah */
+        /* Sel konten — Lepas height kuno agar pembagian halaman fleksibel dan natural */
         .cell-body {
             padding: 4mm 14mm 0 18mm;
-            height: 210mm;
             vertical-align: top;
         }
 
@@ -121,8 +119,19 @@
         }
 
         /* ════════════════════════════════════════════════════════════════
-           FOOTER
+           FIXED FOOTER
+           Akan dicetak mutlak menempel di bagian bawah setiap halaman fisik
         ════════════════════════════════════════════════════════════════ */
+        .footer-fixed {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 210mm;
+            padding: 3mm 14mm 6mm 18mm;
+            background: #ffffff; /* Mencegah tembus pandang apabila ada konten overflow */
+            z-index: 9999;
+        }
+
         .footer-inner {
             width: 100%;
             display: flex;
@@ -304,7 +313,7 @@
         /* ════════════════════════════════════════════════════════════════
            TANDA TANGAN
         ════════════════════════════════════════════════════════════════ */
-        .blok-ttd {
+        .grid-ttd {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             gap: 6pt;
@@ -315,16 +324,15 @@
             break-inside: avoid;
         }
 
-        .ttd-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
+        .ttd-date-zone {
+            height: 14pt;
+            font-size: 9pt;
+            margin-bottom: 2pt;
         }
 
-        .ttd-label { font-weight: bold; margin-bottom: 2pt; }
-        .ttd-space { height: 50pt; }
-        .ttd-name  { font-weight: bold; margin-top: 2pt; font-size: 9.5pt; }
-        .ttd-date  { font-size: 9pt; margin-bottom: 2pt; }
+        .ruang-ttd {
+            height: 50pt;
+        }
     </style>
 </head>
 <body>
@@ -341,11 +349,6 @@
         };
         $semesterLabel = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
 
-        /*
-         * Logo dikirim dari controller sebagai path absolut.
-         * Kita konversi ke base64 agar Puppeteer tidak perlu baca
-         * file lokal (menghindari masalah sandbox & file:// scheme).
-         */
         $logoBase64 = '';
         if (!empty($logoPath) && file_exists($logoPath)) {
             $mime = mime_content_type($logoPath) ?: 'image/svg+xml';
@@ -355,8 +358,6 @@
 
     {{-- ════════════════════════════════════════════════════════════════
          TABEL PEMBUNGKUS HALAMAN
-         thead (kop) dan tfoot (footer) akan diulang otomatis
-         oleh Chromium di setiap halaman PDF
     ════════════════════════════════════════════════════════════════ --}}
     <table class="page-wrap">
 
@@ -375,16 +376,10 @@
             </tr>
         </thead>
 
-        {{-- ── FOOTER — repeat di setiap halaman ────────────────────── --}}
+        {{-- ── FOOTER SPACER — repeat di setiap halaman sebagai bumper penahan konten ── --}}
         <tfoot>
             <tr>
-                <td class="cell-footer">
-                    <div class="footer-inner">
-                        <div class="line"></div>
-                        <span class="footer-text">PPG Kediri Barat</span>
-                        <div class="line"></div>
-                    </div>
-                </td>
+                <td class="cell-footer-spacer"></td>
             </tr>
         </tfoot>
 
@@ -523,40 +518,45 @@
 
                     </div>{{-- /blok-ket-catatan --}}
 
-                    {{-- TANDA TANGAN --}}
-                    <div class="blok-ttd">
+                    {{-- TANDA TANGAN (BAGIAN YANG DIPERBAIKI PRESISI) --}}
+                    <div class="teks-ttd grid-ttd mt-4 text-center">
 
-                        <div class="ttd-col">
-                            <div class="ttd-label">Orang Tua / Wali</div>
-                            <div class="ttd-space"></div>
-                            <div class="ttd-name">
+                        {{-- Orang Tua --}}
+                        <div>
+                            <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
+                            <div class="font-bold mb-1">Orang Tua / Wali</div>
+                            <div class="ruang-ttd mx-4"></div>
+                            <div class="font-bold mt-1">
                                 ( {{ $entry->nama_orang_tua_wali ?? '.................................' }} )
                             </div>
                         </div>
 
-                        <div class="ttd-col">
-                            <div class="ttd-label">Kepala TPA</div>
-                            <div class="ttd-space"></div>
-                            <div class="ttd-name">
+                        {{-- Kepala TPA --}}
+                        <div>
+                            <div class="ttd-date-zone"></div> {{-- Spacer tak terlihat biar sejajar lurus --}}
+                            <div class="font-bold mb-1">Kepala TPA</div>
+                            <div class="ruang-ttd mx-4"></div>
+                            <div class="font-bold mt-1">
                                 ( {{ $entry->nama_kepala_tpa ?? '.................................' }} )
                             </div>
                         </div>
 
-                        <div class="ttd-col">
-                            @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
-                                <div class="ttd-date">
+                        {{-- Guru Kelas — kota & tanggal di atas nama --}}
+                        <div>
+                            <div class="ttd-date-zone">
+                                @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
                                     {{ $entry->tempat_tanda_tangan }},
                                     {{ $entry->tanggal_tanda_tangan?->translatedFormat('d F Y') ?? '.............' }}
-                                </div>
-                            @endif
-                            <div class="ttd-label">Guru Kelas</div>
-                            <div class="ttd-space"></div>
-                            <div class="ttd-name">
+                                @endif
+                            </div>
+                            <div class="font-bold mb-1">Guru Kelas</div>
+                            <div class="ruang-ttd mx-4"></div>
+                            <div class="font-bold mt-1">
                                 ( {{ $entry->nama_guru_kelas ?? '.................................' }} )
                             </div>
                         </div>
 
-                    </div>{{-- /blok-ttd --}}
+                    </div>{{-- /grid-ttd --}}
 
                 </div>{{-- /body-inner --}}
                 </td>
@@ -564,6 +564,15 @@
         </tbody>
 
     </table>{{-- /page-wrap --}}
+
+    {{-- ── FIXED FOOTER VISUAL ── --}}
+    <div class="footer-fixed">
+        <div class="footer-inner">
+            <div class="line"></div>
+            <span class="footer-text">PPG Kediri Barat</span>
+            <div class="line"></div>
+        </div>
+    </div>
 
 </body>
 </html>
