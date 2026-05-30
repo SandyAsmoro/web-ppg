@@ -260,8 +260,7 @@
                 {{-- Ketua TPA (diberi width sama persis w-[220px] agar center-nya sama dengan kiri) --}}
                 <div class="flex flex-col items-start w-[220px]">
                     <div class="text-[10pt] mb-1">
-                        {{ 'Kediri' }},
-                        {{ $tglCetak }}
+                        Kediri, {{ $tglCetak }}
                     </div>
                     <div class="font-bold mb-1">Ketua TPA</div>
                     <div class="mx-4" style="height:60px;"></div>

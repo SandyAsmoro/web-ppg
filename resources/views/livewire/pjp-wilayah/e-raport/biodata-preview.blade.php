@@ -280,7 +280,7 @@
                 {{-- TTD Ketua TPA --}}
                 <div class="flex flex-col items-start text-left" style="width: 38%;">
                     <div class="mb-1">
-                        {{ $generus->location->name ?? 'Kediri' }}, {{ $tglCetak }}
+                        {{ 'Kediri' }}, {{ $tglCetak }}
                     </div>
                     <div class="font-bold mb-1">Ketua TPA</div>
                     <div style="height: 52px;"></div>
