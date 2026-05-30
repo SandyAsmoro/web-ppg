@@ -3,9 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\RaportEntry;
-use Illuminate\Http\Request;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
-use Spatie\Browsershot\Browsershot;
 
 class RaportPreviewController extends Controller
 {
@@ -14,6 +13,7 @@ class RaportPreviewController extends Controller
     | PREVIEW — tampilan layar (tetap seperti sebelumnya)
     |--------------------------------------------------------------------------
     | Route: GET preview/{entryId}
+    | Nama : *.e-raport.*.preview  (admin, bidang, pjp-wilayah)
     */
     public function show(int $entryId)
     {
@@ -37,20 +37,17 @@ class RaportPreviewController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | DOWNLOAD PDF — generate via Browsershot (Puppeteer)
+    | DOWNLOAD PDF — generate via DomPDF (barryvdh/laravel-dompdf)
     |--------------------------------------------------------------------------
     | Route: GET preview/{entryId}/pdf
+    | Nama : *.e-raport.*.preview.pdf  (admin, bidang, pjp-wilayah)
     |
-    | Strategi kop/footer repeat:
-    |   Menggunakan <thead> / <tfoot> dalam tabel pembungkus halaman.
-    |   Chromium menghormati display:table-header-group &
-    |   display:table-footer-group sehingga kop & footer otomatis muncul
-    |   di setiap halaman — tanpa CSS Paged Media (yang tidak didukung
-    |   Chromium/Puppeteer).
-    |
-    |   Logo dikirim sebagai path absolut ke blade; konversi ke base64
-    |   dilakukan di dalam blade agar Puppeteer tidak perlu akses file://
-    |   langsung (menghindari masalah sandbox di Windows/Linux).
+    | Catatan DomPDF position:fixed:
+    |   - Koordinat dihitung dari content area, bukan tepi kertas.
+    |   - Agar elemen naik ke margin: gunakan nilai negatif (top: -48mm).
+    |   - isPhpEnabled diperlukan agar <span class="pagenum"> bekerja.
+    |   - dpi 150 sudah cukup untuk cetak A4; naikkan ke 192 jika butuh
+    |     resolusi lebih tinggi (tapi generate lebih lambat).
     */
     public function downloadPdf(int $entryId)
     {
@@ -64,17 +61,6 @@ class RaportPreviewController extends Controller
 
         $sections = $entry->template->sections()->with('items')->orderBy('sort_order')->get();
 
-        // Render HTML dari view khusus PDF
-        $html = view('pjp-wilayah.e-raport.raport-pdf', [
-            'entry'    => $entry,
-            'generus'  => $entry->generus,
-            'template' => $entry->template,
-            'sections' => $sections,
-            // Path absolut — blade akan encode ke base64 sebelum masuk img src
-            'logoPath' => public_path('images/logo.svg'),
-        ])->render();
-
-        // Nama file PDF
         $filename = sprintf(
             'Raport_%s_%s_Sem%s.pdf',
             str_replace(' ', '_', $entry->generus->name),
@@ -82,44 +68,24 @@ class RaportPreviewController extends Controller
             $entry->template->semester,
         );
 
-        // ── Browsershot ──────────────────────────────────────────────────────
-        //
-        // PENTING — tidak memakai ->margins() di sini karena margin halaman
-        // sudah diatur via padding sel tabel pembungkus di dalam blade.
-        // Menggabungkan ->margins() dengan padding tabel akan menyebabkan
-        // margin ganda (konten tergeser & terpotong).
-        //
-        // @page { margin: 0 } ditetapkan di CSS blade agar Chromium tidak
-        // menambahkan margin browser default.
-        // ────────────────────────────────────────────────────────────────────
-        $browsershot = Browsershot::html($html)
-            ->format('A4')
-            ->showBackground()       // render background-color & background-image
-            ->waitUntilNetworkIdle() // tunggu semua resource (font, dsb) selesai
-            ->timeout(60);
-
-        // Path node/npm dari .env (wajib di Windows, opsional di Linux)
-        if ($nodeBinary = env('NODE_BINARY')) {
-            $browsershot->setNodeBinary($nodeBinary);
-        }
-        if ($npmBinary = env('NPM_BINARY')) {
-            $browsershot->setNpmBinary($npmBinary);
-        }
-
-        // Chromium args
-        $browsershot->addChromiumArguments([
-            '--no-sandbox',
-            '--disable-setuid-sandbox',
-            '--disable-dev-shm-usage',
-            '--run-all-compositor-stages-before-draw', // pastikan render selesai
+        $pdf = Pdf::loadView('pjp-wilayah.e-raport.raport-pdf', [
+            'entry'    => $entry,
+            'generus'  => $entry->generus,
+            'template' => $entry->template,
+            'sections' => $sections,
+            'logoPath' => public_path('images/logo.svg'),
+        ])
+        ->setPaper('a4', 'portrait')
+        ->setOptions([
+            'defaultFont'             => 'serif',
+            'isRemoteEnabled'         => false,
+            'isHtml5ParserEnabled'    => true,
+            'isFontSubsettingEnabled' => true,
+            'isPhpEnabled'            => true,   // diperlukan untuk <span class="pagenum">
+            'dpi'                     => 150,
         ]);
 
-        $pdfContent = $browsershot->pdf();
-
-        return response($pdfContent, 200, [
-            'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
-        ]);
+        return $pdf->download($filename);
     }
 
     /*
@@ -131,11 +97,8 @@ class RaportPreviewController extends Controller
     {
         $user = Auth::user();
 
-        // PJP hanya bisa akses raport miliknya sendiri
         if ($user->hasRole('pjp-wilayah') && $entry->pjp_id !== $user->id) {
             abort(403, 'Anda tidak memiliki akses ke raport ini.');
         }
-
-        // super-admin dan admin-bidang boleh akses semua
     }
 }

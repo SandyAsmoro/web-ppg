@@ -60,7 +60,7 @@
             display: grid;
             grid-template-columns: 180px 1fr;
             gap: 12px;
-            align-items: stretch !important; /* Menggunakan !important agar tidak ditimpa class lain */
+            align-items: stretch !important;
         }
 
         /* TTD 3 kolom → stack di layar sangat sempit */
@@ -94,7 +94,7 @@
 
         /* ════════════════════════════════════════════════════════
            TOOLBAR STYLE (PURE CSS)
-           ════════════════════════════════════════════════════════ */
+        ════════════════════════════════════════════════════════ */
         .toolbar-container {
             position: sticky;
             top: 0;
@@ -104,9 +104,9 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 12px 16px; /* py-3 px-4 */
-            gap: 12px; /* gap-3 */
-            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* shadow-lg */
+            padding: 12px 16px;
+            gap: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
             box-sizing: border-box;
         }
 
@@ -117,7 +117,7 @@
         .toolbar-title {
             font-family: "Helvetica Neue", Arial, sans-serif;
             font-weight: 600;
-            font-size: 14px; /* text-sm */
+            font-size: 14px;
             line-height: 1.25;
             margin: 0;
             overflow: hidden;
@@ -127,10 +127,10 @@
 
         .toolbar-subtitle {
             font-family: "Helvetica Neue", Arial, sans-serif;
-            font-size: 12px; /* text-xs */
+            font-size: 12px;
             color: #a1a1aa; /* zinc-400 */
             line-height: 1.25;
-            margin: 2px 0 0 0; /* mt-0.5 */
+            margin: 2px 0 0 0;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -139,8 +139,8 @@
         .toolbar-right {
             display: flex;
             align-items: center;
-            gap: 8px; /* gap-2 */
-            flex-shrink: 0; /* shrink-0 */
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         /* Base Button Style */
@@ -149,14 +149,14 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 4px; /* gap-1 */
-            padding: 8px 12px; /* py-2 px-3 */
-            border-radius: 8px; /* rounded-lg */
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: 8px;
             vertical-align: middle;
-            font-size: 12px; /* text-xs */
-            font-weight: 600; /* font-semibold */
+            font-size: 12px;
+            font-weight: 600;
             text-decoration: none;
-            min-height: 40px; /* min-h-10 */
+            min-height: 40px;
             box-sizing: border-box;
             transition: background-color 0.2s ease;
             cursor: pointer;
@@ -166,42 +166,38 @@
         /* Button Kembali */
         .btn-toolbar-back {
             background-color: #3f3f46; /* zinc-700 */
-            color: #f4f4f5; /* zinc-100 */
+            color: #f4f4f5;
         }
 
         .btn-toolbar-back:hover {
             background-color: #52525b; /* zinc-600 */
         }
 
-        /* Button Cetak / PDF */
+        /* Button Cetak */
         .btn-toolbar-print {
             background-color: #2563eb; /* blue-600 */
             color: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px; /* memberi jarak antara SVG dan Teks */
         }
 
         .btn-toolbar-print:hover {
-            background-color: #3b82f6; /* blue-500 */
+            background-color: #1d4ed8; /* blue-700 */
         }
 
-        /* Responsive Text Cetak / */
-        .sm-inline-text {
+        /* Responsive: sembunyikan label teks di layar sempit */
+        .btn-label {
             display: none;
         }
 
-        /* Media Queries untuk layar ukuran sm (>= 640px) */
         @media (min-width: 640px) {
             .toolbar-container {
                 padding-left: 24px;
                 padding-right: 24px;
             }
             .toolbar-title {
-                font-size: 16px; /* sm:text-base */
+                font-size: 16px;
             }
-            .sm-inline-text {
-                display: inline; /* sm:inline */
+            .btn-label {
+                display: inline;
             }
         }
 
@@ -209,6 +205,7 @@
            PRINT — layout A4 eksplisit, font dalam pt
         ════════════════════════════════════════════════════════ */
         @media print {
+            /* Sembunyikan toolbar saat cetak */
             .no-print { display: none !important; }
 
             html, body {
@@ -234,21 +231,36 @@
 
             /* Override clamp dengan nilai pt eksplisit */
             .raport-body { font-size: 10.5pt !important; }
-            .tabel-nilai  { font-size: 10pt !important; }
-            .tabel-ket    { font-size: 9.5pt !important; }
-            .teks-ttd     { font-size: 10pt !important; }
-            .teks-footer  { font-size: 8.5pt !important; }
+            .tabel-nilai  { font-size: 10pt   !important; }
+            .tabel-ket    { font-size: 9.5pt  !important; }
+            .teks-ttd     { font-size: 10pt   !important; }
+            .teks-footer  { font-size: 8.5pt  !important; }
 
             .grid-ket {
                 grid-template-columns: 180px 1fr !important;
-                align-items: stretch !important; /* Wajib di sini agar saat dicetak/PDF tingginya tetap simetris */
+                align-items: stretch !important;
             }
-            .grid-ttd { grid-template-columns: repeat(3, 1fr) !important; align-items: end !important; }
-            .grid-ttd > div { border-top: none !important; padding-top: 0 !important; }
+
+            .grid-ttd {
+                grid-template-columns: repeat(3, 1fr) !important;
+                align-items: end !important;
+            }
+
+            .grid-ttd > div {
+                border-top: none !important;
+                padding-top: 0 !important;
+            }
+
             .ruang-ttd { height: 52px !important; }
-            .blank-row { height: 22px !important; }
+            .blank-row  { height: 22px !important; }
 
             table { page-break-inside: avoid; break-inside: avoid; }
+
+            /* Paksa browser cetak warna background (abu tabel header, dll) */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
 
             @page { size: A4 portrait; margin: 0; }
         }
@@ -256,34 +268,31 @@
 </head>
 
 <body class="font-serif text-gray-900">
+
     @php
-    $jenjangLabel = match($template->jenjang) {
-        'CB-PAUD' => 'Caberawit PAUD',
-        'CB-A'    => 'Caberawit A',
-        'CB-B'    => 'Caberawit B',
-        'CB-C'    => 'Caberawit C',
-        'PRA-RMJ' => 'Pra Remaja',
-        'RMJ'     => 'Remaja',
-        default   => $template->jenjang,
-    };
+        $jenjangLabel = match($template->jenjang) {
+            'CB-PAUD' => 'Caberawit PAUD',
+            'CB-A'    => 'Caberawit A',
+            'CB-B'    => 'Caberawit B',
+            'CB-C'    => 'Caberawit C',
+            'PRA-RMJ' => 'Pra Remaja',
+            'RMJ'     => 'Remaja',
+            default   => $template->jenjang,
+        };
     @endphp
 
     {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- TOOLBAR — hanya di layar (PURE CSS dengan Download Route) ──────── --}}
+    {{-- TOOLBAR — hanya tampil di layar, tersembunyi saat cetak           --}}
     {{-- ══════════════════════════════════════════════════════════════════ --}}
     @php
-        $downloadRoute = '#';
         $backRoute = '#';
 
         if (request()->routeIs('admin.*')) {
-            $downloadRoute = route('admin.e-raport.entry.preview.pdf', $entry->id);
-            $backRoute     = route('admin.e-raport.entry.detail', $entry->id);
+            $backRoute = route('admin.e-raport.entry.detail', $entry->id);
         } elseif (request()->routeIs('bidang.*')) {
-            $downloadRoute = route('bidang.e-raport.entry.preview.pdf', $entry->id);
-            $backRoute     = route('bidang.e-raport.entry.detail', $entry->id);
+            $backRoute = route('bidang.e-raport.entry.detail', $entry->id);
         } elseif (request()->routeIs('pjp-wilayah.*')) {
-            $downloadRoute = route('pjp-wilayah.e-raport.preview.pdf', $entry->id);
-            $backRoute     = route('pjp-wilayah.e-raport.detail', $entry->id);
+            $backRoute = route('pjp-wilayah.e-raport.detail', $entry->id);
         }
     @endphp
 
@@ -296,14 +305,19 @@
         </div>
         <div class="toolbar-right">
             <a href="{{ $backRoute }}" class="btn-toolbar btn-toolbar-back">
-                ← Kembali
-            </a>
-            <a href="{{ $downloadRoute }}" class="btn-toolbar btn-toolbar-print">
-                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width: 16px; height: 16px;">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                {{-- Icon arrow-left --}}
+                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
                 </svg>
-                <span>Download PDF / Cetak</span>
+                <span class="btn-label">Kembali</span>
             </a>
+            <button onclick="window.print()" class="btn-toolbar btn-toolbar-print">
+                {{-- Icon printer --}}
+                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+                </svg>
+                <span class="btn-label">Cetak Raport</span>
+            </button>
         </div>
     </div>
 
@@ -314,16 +328,16 @@
          style="overflow-x: hidden; overflow-y: visible;">
         <div class="a4-page raport-body bg-white my-6 flex flex-col">
 
-            {{-- ── KOP SURAT / JUDUL ─────────────────────────────────────────────── --}}
+            {{-- ── KOP SURAT / JUDUL ──────────────────────────────────── --}}
             <div class="flex flex-col items-center border-b-[3px] border-double border-gray-900 pb-3 mb-3">
 
-                {{-- Logo (Di Atas) --}}
+                {{-- Logo --}}
                 <img src="{{ asset('images/logo.svg') }}"
                      class="object-contain shrink-0 mb-2"
                      style="width: clamp(32px, 8vw, 50px); height: clamp(32px, 8vw, 50px);"
                      alt="Logo TPA">
 
-                {{-- Teks (Di Bawah Logo) --}}
+                {{-- Teks --}}
                 <div class="text-center">
                     <div class="font-bold tracking-[0.5px]" style="font-size: clamp(8pt, 2.5vw, 10pt);">
                         TAMAN PENDIDIKAN AL-QUR'AN
@@ -335,7 +349,7 @@
 
             </div>
 
-            {{-- ── INFO SISWA ────────────────────────────────────────── --}}
+            {{-- ── INFO SISWA ─────────────────────────────────────────── --}}
             <div class="mb-3" style="font-size: clamp(8pt, 2.8vw, 10.5pt);">
                 <div class="grid gap-x-3 gap-y-0.5" style="grid-template-columns: 1fr 1fr;">
                     {{-- Kolom kiri --}}
@@ -374,7 +388,7 @@
                 </div>
             </div>
 
-            {{-- ── TABEL NILAI ───────────────────────────────────────── --}}
+            {{-- ── TABEL NILAI ─────────────────────────────────────────── --}}
             @php $no = 1; @endphp
             <table class="tabel-nilai w-full border-collapse mb-3" style="table-layout: fixed;">
                 <colgroup>
@@ -394,15 +408,14 @@
                 <tbody>
                     @foreach ($sections as $section)
                         <tr class="bg-gray-100">
-                            <td colspan="4"
-                                class="border border-gray-600 px-2 py-1 font-bold">
+                            <td colspan="4" class="border border-gray-600 px-2 py-1 font-bold">
                                 {{ $section->getSectionName() }}
                             </td>
                         </tr>
                         @foreach ($section->items as $item)
                             @php
-                                $ev = $entry->values->firstWhere('template_item_id', $item->id);
-                                $nilai = $ev?->nilai;
+                                $ev      = $entry->values->firstWhere('template_item_id', $item->id);
+                                $nilai   = $ev?->nilai;
                                 $capaian = $ev?->capaian_target;
                             @endphp
                             <tr>
@@ -420,10 +433,10 @@
                 </tbody>
             </table>
 
-            {{-- ── KETERANGAN NILAI | CATATAN GURU ── --}}
+            {{-- ── KETERANGAN NILAI | CATATAN GURU ───────────────────── --}}
             <div class="tabel-ket grid-ket mt-3">
                 {{-- KIRI: Keterangan Nilai --}}
-                <div class="border border-gray-600 p-2"> {{-- ← Class 'self-start' telah DIHAPUS --}}
+                <div class="border border-gray-600 p-2">
                     <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Keterangan Nilai</h4>
                     <p class="font-bold mb-1">Nilai:</p>
                     <table class="w-full mb-2">
@@ -466,7 +479,7 @@
 
                 {{-- KANAN: Catatan Guru + Tanggapan Orang Tua --}}
                 <div class="flex flex-col gap-2">
-                    {{-- Kotak Catatan Guru (Tinggi dinamis sesuai teks) --}}
+                    {{-- Catatan Guru --}}
                     <div class="border border-gray-600 p-2">
                         <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Catatan Guru</h4>
                         <p style="min-height: clamp(28px, 6vw, 44px);">
@@ -474,10 +487,10 @@
                         </p>
                     </div>
 
-                    {{-- Kotak Tanggapan Orang Tua (Diberi flex-1 agar otomatis melar ke bawah mengisi sisa ruang) --}}
-                    <div class="border border-gray-600 p-2 flex-1 flex flex-col"> {{-- ← PERUBAHAN DI SINI --}}
+                    {{-- Tanggapan Orang Tua --}}
+                    <div class="border border-gray-600 p-2 flex-1 flex flex-col">
                         <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Tanggapan Orang Tua / Wali</h4>
-                        <div class="flex flex-col gap-0 flex-1 justify-start"> {{-- ← flex-1 di sini menjaga kerapatan baris --}}
+                        <div class="flex flex-col gap-0 flex-1 justify-start">
                             @for ($i = 0; $i < 3; $i++)
                                 <div class="blank-row"></div>
                             @endfor
@@ -486,7 +499,7 @@
                 </div>
             </div>
 
-            {{-- ── TANDA TANGAN ── --}}
+            {{-- ── TANDA TANGAN ───────────────────────────────────────── --}}
             <div class="teks-ttd grid-ttd mt-4 text-center">
                 <div>
                     <div class="font-bold mb-1">Orang Tua / Wali</div>
@@ -519,7 +532,7 @@
                 </div>
             </div>
 
-            {{-- ── FOOTER ── --}}
+            {{-- ── FOOTER ─────────────────────────────────────────────── --}}
             <div class="mt-auto pt-6 w-full">
                 <div class="flex items-center justify-center w-full text-gray-400">
                     <div class="flex-grow border-t border-gray-400"></div>
