@@ -24,9 +24,11 @@
         .tabel-data { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11pt; margin-bottom: 30pt;}
         .tabel-data td { padding: 4pt 0; vertical-align: top; }
         .col-no { width: 5%; } .col-lbl { width: 38%; font-weight: bold; } .col-sep { width: 4%; }
-
+        
         .blok-bawah { width: 100%; border-collapse: collapse; margin-top: 40pt; page-break-inside: avoid; }
-        .foto-box { width: 3cm; height: 4cm; object-fit: cover; object-position: top; border: 1pt solid #9ca3af;}
+        
+        /* CLASS FOTO DIPERBARUI: object-fit dihapus, diganti render display block */
+        .foto-box { width: 3cm; height: 4cm; border: 1pt solid #9ca3af; display: block; }
     </style>
 </head>
 <body>
@@ -46,9 +48,7 @@
 @endphp
 
 <header>
-    @if ($logoBase64)
-        <img class="kop-logo" src="{{ $logoBase64 }}" alt="Logo TPA" />
-    @endif
+    @if ($logoBase64) <img class="kop-logo" src="{{ $logoBase64 }}" alt="Logo TPA" /> @endif
     <div class="kop-instansi">Taman Pendidikan Al-Qur'an</div>
     <div class="kop-judul">IDENTITAS SANTRI</div>
     <div class="kop-line-wrap"></div>
@@ -134,16 +134,13 @@
         </tr>
     </table>
 
-    <table class="blok-bawah" style="padding-left: 4%; padding-right: 4%;">
+    <table class="blok-bawah">
         <tr>
-            {{-- Padding kiri 4% --}}
-            <td style="width: 4%;"></td>
-
-            {{-- Kolom Foto — 38% seperti di preview --}}
-            <td style="width: 38%; vertical-align: bottom;">
+            <td style="width: 50%; vertical-align: bottom;">
                 @if ($generus->photo)
                     @php
-                        $photoPath   = storage_path('app/public/' . $generus->photo);
+                        // Opsional: render foto secara absolut/base64 untuk DOMPDF
+                        $photoPath = storage_path('app/public/' . $generus->photo);
                         $photoBase64 = '';
                         if (file_exists($photoPath)) {
                             $mime        = mime_content_type($photoPath);
@@ -151,7 +148,8 @@
                         }
                     @endphp
                     @if($photoBase64)
-                        <img src="{{ $photoBase64 }}" class="foto-box" alt="Foto Santri" />
+                        {{-- 💡 TRIK DOMPDF: Gunakan background-image dengan size:cover agar foto selalu proporsional --}}
+                        <div class="foto-box" style="background-image: url('{{ $photoBase64 }}'); background-size: cover; background-position: top center; background-repeat: no-repeat;"></div>
                     @endif
                 @else
                     <div style="width: 3cm; height: 4cm; border: 1pt dashed #9ca3af; text-align: center; line-height: 4cm; color: #9ca3af; font-size: 8pt;">Foto 3x4</div>
@@ -161,16 +159,13 @@
             {{-- Gap tengah — sisa 16% dibagi dua: 8% kiri + 8% kanan --}}
             <td style="width: 16%;"></td>
 
-            {{-- Kolom TTD Ketua TPA — 38% seperti di preview --}}
+            {{-- Kolom TTD Ketua TPA --}}
             <td style="width: 38%; text-align: left; vertical-align: bottom;">
                 <div style="margin-bottom: 4pt;">Kediri, {{ $tglCetak }}</div>
                 <div style="font-weight: bold;">Ketua TPA</div>
                 <div style="height: 52pt;"></div>
                 <div style="font-weight: bold; font-size:11pt;">( {{ $tpaHead?->name ?? '.................................' }} )</div>
             </td>
-
-            {{-- Padding kanan 4% --}}
-            <td style="width: 4%;"></td>
         </tr>
     </table>
 </main>
