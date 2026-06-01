@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="id">
-
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,409 +7,248 @@
 
     {{-- Tailwind CDN --}}
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        serif: ['"Times New Roman"', 'Times', 'serif'],
-                        sans: ['"Helvetica Neue"', 'Arial', 'sans-serif'],
-                    }
-                }
-            }
-        }
-    </script>
 
     <style>
         /* ════════════════════════════════════════════════════════
-           SCREEN — tampilan preview di layar (desktop & mobile)
+           SCREEN — Tampilan preview di layar (desktop & mobile)
         ════════════════════════════════════════════════════════ */
-
         html, body {
-            background-color: #e4e4e7; /* zinc-200 */
-            overflow-y: scroll; /* pastikan scroll vertikal selalu aktif */
+            background-color: #f4f4f5; /* zinc-100 */
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden; /* Mencegah scrollbar bawaan body */
         }
 
-        /* Kontainer kertas A4 — scalable di semua lebar layar */
+        /* Container Pembungkus Utama (Area Scroll) */
+        .preview-scroll-container {
+            height: calc(100vh - 64px); /* Mengurangi tinggi navbar */
+            overflow-y: auto;
+            overflow-x: hidden; /* Mencegah HP bisa digeser ke samping */
+            padding: 24px 0; /* Ruang bernafas di atas dan bawah kertas */
+            display: block; /* Kembalikan ke block biasa agar margin auto bekerja maksimal */
+        }
+
+        /* Wrapper Penahan Tinggi & Lebar (Penting untuk centering) */
+        #a4-wrapper {
+            margin: 0 auto; /* Menarik elemen ke tengah layar (desktop & mobile) */
+            width: 794px; /* Default lebar sebelum di-scale */
+            position: relative;
+        }
+
+        /* ── Container Kertas A4 ── */
         .a4-page {
             background: #fff;
-            width: min(210mm, 100vw - 1.5rem);
-            min-height: 297mm;
-            padding: clamp(6mm, 3vw, 14mm) clamp(5mm, 3vw, 12mm);
-            box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+            width: 794px !important;  /* Harga mati lebar A4 */
+            min-height: 1123px; /* Menggunakan min-height agar kertas putih memanjang otomatis */
+            max-width: none !important;
+            flex-shrink: 0 !important;
+            margin: 0; /* Margin dinolkan, biarkan wrapper yang melakukan centering */
+            padding: 20mm 14mm 20mm 18mm;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08), 0 1px 3px rgba(0,0,0,0.02);
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+
+            /* Font standard e-raport */
+            font-family: "Times New Roman", Times, serif;
+            font-size: 10.5pt;
+            color: #111;
+
+            /* KUNCI CENTERING: Scale ditarik tepat dari pojok kiri atas */
+            transform-origin: top left;
+            will-change: transform;
         }
 
-        /* Font utama — scale antara 8pt (mobile kecil) s/d 10.5pt (A4) */
-        .raport-body { font-size: clamp(7pt, 2.8vw, 10.5pt); }
+        /* ── KOP (HEADER) ── */
+        .kop-header { text-align: center; margin-bottom: 6mm; }
+        .kop-logo { width: 42pt; height: 42pt; margin-bottom: 4pt; object-fit: contain; }
+        .kop-instansi { font-size: 10pt; font-weight: bold; letter-spacing: 0.5px; text-transform: uppercase; }
+        .kop-judul { font-size: 13.5pt; font-weight: bold; margin-top: 2pt; text-transform: uppercase; }
+        .kop-line-wrap { margin-top: 6pt; border-bottom: 2.5pt double #111; }
 
-        /* Tabel nilai — ukuran font independen */
-        .tabel-nilai  { font-size: clamp(6.5pt, 2.5vw, 10pt); }
+        /* ── INFO SISWA ── */
+        .info-wrap { width: 100%; border-collapse: collapse; margin-bottom: 10pt; font-size: 10.5pt; }
+        .info-wrap > tbody > tr > td { vertical-align: top; }
 
-        /* Keterangan & catatan */
-        .tabel-ket    { font-size: clamp(6pt, 2.2vw, 9.5pt); }
+        .info-kiri { width: 100%; border-collapse: collapse; }
+        .info-kiri td { padding: 1.5pt 0; vertical-align: top; }
+        .info-kiri .lbl { font-weight: bold; white-space: nowrap; width: 1%; }
+        .info-kiri .sep { width: 1%; text-align: center; padding: 0 6pt; }
 
-        /* Tanda tangan */
-        .teks-ttd     { font-size: clamp(6.5pt, 2.5vw, 10pt); }
+        .info-kanan { width: 100%; border-collapse: collapse; }
+        .info-kanan td { padding: 1.5pt 0; vertical-align: top; }
+        .info-kanan .lbl { font-weight: bold; white-space: nowrap; width: 1%; }
+        .info-kanan .sep { width: 1%; text-align: center; padding: 0 6pt; }
 
-        /* Footer */
-        .teks-footer  { font-size: clamp(6pt, 1.8vw, 8.5pt); }
+        /* ── TABEL NILAI ── */
+        .tabel-nilai { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 12pt; table-layout: fixed; }
+        .tabel-nilai th, .tabel-nilai td { border: 1pt solid #4b5563; padding: 3pt 4pt; vertical-align: top; }
+        .tabel-nilai thead th { background-color: #e5e7eb; font-weight: bold; text-align: center; }
+        .tabel-nilai .col-no  { width: 6%;  text-align: center; }
+        .tabel-nilai .col-mat { width: 40%; }
+        .tabel-nilai .col-val { width: 10%; text-align: center; font-weight: bold; }
+        .tabel-nilai .col-cap { width: 44%; font-style: italic; }
+        .tabel-nilai .section-row td { background-color: #f3f4f6; font-weight: bold; font-style: normal; font-size: 10.5pt; }
 
-        /* Grid keterangan — Mengunci lebar kolom & memaksa tinggi sama rata */
-        .grid-ket {
-            display: grid;
-            grid-template-columns: 180px 1fr;
-            gap: 12px;
-            align-items: stretch !important;
-        }
+        /* ── BLOK KETERANGAN BAWAH ── */
+        .blok-ket-wrap { width: 100%; border-collapse: collapse; margin-top: 5pt; }
+        .td-kiri-dinamis { border: 1pt solid #4b5563; padding: 6pt 8pt; vertical-align: top; background-color: #fff; }
+        .box-kanan { border: 1pt solid #4b5563; padding: 6pt 8pt; background-color: #fff; }
+        .box-title { font-size: 10pt; font-weight: bold; border-bottom: 1pt solid #9ca3af; padding-bottom: 2.5pt; margin-bottom: 4pt; }
+        .ket-section-label { font-size: 9.5pt; font-weight: bold; margin-top: 4pt; margin-bottom: 2pt; }
+        .ket-table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin-bottom: 4pt; }
+        .ket-table td { padding: 1pt 0; vertical-align: top; }
+        .ket-label { width: 50%; text-align: center; font-weight: bold; }
+        .ket-sep   { width: 8%; text-align: center; }
+        p.catatan-text { margin: 0; font-size: 10pt; line-height: 1.4; min-height: 22pt; }
+        .blank-line { height: 16pt; border-bottom: 1pt solid #cbd5e1; }
 
-        /* TTD 3 kolom → stack di layar sangat sempit */
-        .grid-ttd {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: clamp(4px, 1vw, 8px);
-            align-items: end;
-        }
+        /* ── TANDA TANGAN ── */
+        .blok-ttd { width: 100%; border-collapse: collapse; margin-top: 12pt; }
+        .blok-ttd td { text-align: center; vertical-align: top; font-size: 10pt; width: 33.33%; padding: 0 5pt; }
+        .ttd-label { font-weight: bold; margin-bottom: 2pt; }
+        .ttd-space { display: block; height: 46pt; }
+        .ttd-name  { font-weight: bold; font-size: 10pt; }
+        .ttd-date  { font-size: 10pt; }
 
-        @media (max-width: 480px) {
-            .grid-ttd {
-                grid-template-columns: 1fr;
-                align-items: start;
-                gap: 12px;
-            }
-            .grid-ttd > div {
-                border-top: 1px solid #e5e7eb;
-                padding-top: 8px;
-            }
-        }
-
-        /* Tinggi ruang TTD — scale bersamaan font */
-        .ruang-ttd { height: clamp(28px, 8vw, 52px); }
-
-        /* Blank row catatan ortu */
-        .blank-row {
-            height: clamp(14px, 4vw, 22px);
-            border-bottom: 1px solid #cbd5e1;
-        }
+        /* ── FOOTER ── */
+        .footer-table { width: 100%; border-collapse: collapse; margin-top: 4pt; }
+        .footer-table td { vertical-align: middle; }
+        .footer-line-td { width: 38%; }
+        .footer-line { border-top: 1pt solid #9ca3af; margin-top: 1pt; }
+        .footer-text-td { width: 24%; text-align: center; padding: 0 5pt; white-space: nowrap; }
+        .footer-text { font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; }
+        .page-number { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #9ca3af; text-align: right; margin-top: 4pt; }
 
         /* ════════════════════════════════════════════════════════
-           TOOLBAR STYLE (PURE CSS)
-        ════════════════════════════════════════════════════════ */
-        .toolbar-container {
-            position: sticky;
-            top: 0;
-            z-index: 50;
-            background-color: #18181b; /* zinc-900 */
-            color: #f4f4f5; /* zinc-100 */
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 12px 16px;
-            gap: 12px;
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
-            box-sizing: border-box;
-        }
-
-        .toolbar-left {
-            min-width: 0;
-        }
-
-        .toolbar-title {
-            font-family: "Helvetica Neue", Arial, sans-serif;
-            font-weight: 600;
-            font-size: 14px;
-            line-height: 1.25;
-            margin: 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .toolbar-subtitle {
-            font-family: "Helvetica Neue", Arial, sans-serif;
-            font-size: 12px;
-            color: #a1a1aa; /* zinc-400 */
-            line-height: 1.25;
-            margin: 2px 0 0 0;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .toolbar-right {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-
-        /* Base Button Style */
-        .btn-toolbar {
-            font-family: "Helvetica Neue", Arial, sans-serif;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            padding: 8px 12px;
-            border-radius: 8px;
-            vertical-align: middle;
-            font-size: 12px;
-            font-weight: 600;
-            text-decoration: none;
-            min-height: 40px;
-            box-sizing: border-box;
-            transition: background-color 0.2s ease;
-            cursor: pointer;
-            border: none;
-        }
-
-        /* Button Kembali */
-        .btn-toolbar-back {
-            background-color: #3f3f46; /* zinc-700 */
-            color: #f4f4f5;
-        }
-
-        .btn-toolbar-back:hover {
-            background-color: #52525b; /* zinc-600 */
-        }
-
-        /* Button Cetak */
-        .btn-toolbar-print {
-            background-color: #2563eb; /* blue-600 */
-            color: #ffffff;
-        }
-
-        .btn-toolbar-print:hover {
-            background-color: #1d4ed8; /* blue-700 */
-        }
-
-        /* Responsive: sembunyikan label teks di layar sempit */
-        .btn-label {
-            display: none;
-        }
-
-        @media (min-width: 640px) {
-            .toolbar-container {
-                padding-left: 24px;
-                padding-right: 24px;
-            }
-            .toolbar-title {
-                font-size: 16px;
-            }
-            .btn-label {
-                display: inline;
-            }
-        }
-
-        /* ════════════════════════════════════════════════════════
-           PRINT — layout A4 eksplisit, font dalam pt
+           PRINT — Mengembalikan ke ukuran fisik asli saat dicetak
         ════════════════════════════════════════════════════════ */
         @media print {
-            /* Sembunyikan toolbar saat cetak */
-            .no-print { display: none !important; }
-
-            html, body {
-                background: #fff !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-
-            .print-wrapper {
-                padding: 0 !important;
-                background: transparent !important;
-            }
-
+            html, body { background-color: #fff !important; overflow: visible !important; height: auto !important; }
+            .preview-scroll-container { overflow: visible !important; padding: 0 !important; display: block !important; height: auto !important; }
+            #a4-wrapper { margin: 0 !important; transform: none !important; width: 100% !important; }
             .a4-page {
                 width: 210mm !important;
                 min-height: 297mm !important;
-                padding: 12mm 14mm 12mm 18mm !important;
                 margin: 0 auto !important;
                 box-shadow: none !important;
-                page-break-inside: avoid;
-                break-inside: avoid;
+                padding: 20mm 14mm 20mm 18mm !important;
+                transform: none !important;
             }
-
-            /* Override clamp dengan nilai pt eksplisit */
-            .raport-body { font-size: 10.5pt !important; }
-            .tabel-nilai  { font-size: 10pt   !important; }
-            .tabel-ket    { font-size: 9.5pt  !important; }
-            .teks-ttd     { font-size: 10pt   !important; }
-            .teks-footer  { font-size: 8.5pt  !important; }
-
-            .grid-ket {
-                grid-template-columns: 180px 1fr !important;
-                align-items: stretch !important;
-            }
-
-            .grid-ttd {
-                grid-template-columns: repeat(3, 1fr) !important;
-                align-items: end !important;
-            }
-
-            .grid-ttd > div {
-                border-top: none !important;
-                padding-top: 0 !important;
-            }
-
-            .ruang-ttd { height: 52px !important; }
-            .blank-row  { height: 22px !important; }
-
-            table { page-break-inside: avoid; break-inside: avoid; }
-
-            /* Paksa browser cetak warna background (abu tabel header, dll) */
-            * {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-            }
-
-            @page { size: A4 portrait; margin: 0; }
         }
     </style>
 </head>
+<body class="antialiased text-gray-900 bg-zinc-100 flex flex-col h-screen overflow-hidden">
 
-<body class="font-serif text-gray-900">
+@php
+    $jenjangLabel = match($template->jenjang) {
+        'CB-PAUD' => 'Caberawit PAUD',
+        'CB-A'    => 'Caberawit A',
+        'CB-B'    => 'Caberawit B',
+        'CB-C'    => 'Caberawit C',
+        'PRA-RMJ' => 'Pra Remaja',
+        'RMJ'     => 'Remaja',
+        default   => $template->jenjang,
+    };
+    $semesterLabel = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
+@endphp
 
-    @php
-        $jenjangLabel = match($template->jenjang) {
-            'CB-PAUD' => 'Caberawit PAUD',
-            'CB-A'    => 'Caberawit A',
-            'CB-B'    => 'Caberawit B',
-            'CB-C'    => 'Caberawit C',
-            'PRA-RMJ' => 'Pra Remaja',
-            'RMJ'     => 'Remaja',
-            default   => $template->jenjang,
-        };
-    @endphp
-
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- TOOLBAR — hanya tampil di layar, tersembunyi saat cetak           --}}
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    @php
-        $backRoute = '#';
-
-        if (request()->routeIs('admin.*')) {
-            $backRoute = route('admin.e-raport.entry.detail', $entry->id);
-        } elseif (request()->routeIs('bidang.*')) {
-            $backRoute = route('bidang.e-raport.entry.detail', $entry->id);
-        } elseif (request()->routeIs('pjp-wilayah.*')) {
-            $backRoute = route('pjp-wilayah.e-raport.detail', $entry->id);
-        }
-    @endphp
-
-    <div class="no-print toolbar-container">
-        <div class="toolbar-left">
-            <p class="toolbar-title">Preview Raport</p>
-            <p class="toolbar-subtitle">
-                {{ $generus->name }} — {{ $jenjangLabel }} Sem. {{ $template->semester }}
-            </p>
-        </div>
-        <div class="toolbar-right">
-            <a href="{{ $backRoute }}" class="btn-toolbar btn-toolbar-back">
-                {{-- Icon arrow-left --}}
-                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18"/>
-                </svg>
-                <span class="btn-label">Kembali</span>
-            </a>
-            <button onclick="window.print()" class="btn-toolbar btn-toolbar-print">
-                {{-- Icon printer --}}
-                <svg fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" style="width:16px;height:16px;flex-shrink:0;">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
-                </svg>
-                <span class="btn-label">Cetak Raport</span>
-            </button>
+{{-- ── ACTION BAR MODERN ── --}}
+<div class="print:hidden w-full bg-white border-b border-gray-200 px-4 sm:px-6 flex items-center justify-between shadow-sm z-50 shrink-0" style="height: 64px;">
+    <div class="flex items-center gap-3 sm:gap-4">
+        <a href="{{ url()->previous() }}" class="inline-flex items-center gap-2 px-3 py-2 bg-gray-50 hover:bg-gray-200 border border-gray-300 rounded-lg text-xs sm:text-sm font-semibold text-gray-700 transition-colors duration-150 shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+            </svg>
+            <span class="hidden xs:inline">Kembali</span>
+        </a>
+        <div class="h-6 w-px bg-gray-300"></div>
+        <div>
+            <h1 class="text-xs sm:text-base font-bold text-gray-800 leading-tight">Preview E-Raport</h1>
+            <p class="text-[10px] sm:text-xs text-gray-500 font-medium truncate max-w-[160px] sm:max-w-none">{{ $generus->name }}</p>
         </div>
     </div>
+    <div class="flex items-center gap-3">
+        <a href="{{ route('pjp-wilayah.e-raport.preview.pdf', $entry->id) }}" class="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-lg transition-all duration-150 shadow-md tracking-wide transform active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            Download
+        </a>
+    </div>
+</div>
 
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    {{-- HALAMAN RAPORT — kertas A4                                        --}}
-    {{-- ══════════════════════════════════════════════════════════════════ --}}
-    <div class="print-wrapper flex justify-center pt-16 pb-10 min-h-screen bg-zinc-200"
-         style="overflow-x: hidden; overflow-y: visible;">
-        <div class="a4-page raport-body bg-white my-6 flex flex-col">
+{{-- ── SCROLLABLE CONTAINER WORKSPACE ── --}}
+<div class="preview-scroll-container">
+    <div id="a4-wrapper">
+        <div id="a4-page" class="a4-page">
 
-            {{-- ── KOP SURAT / JUDUL ──────────────────────────────────── --}}
-            <div class="flex flex-col items-center border-b-[3px] border-double border-gray-900 pb-3 mb-3">
-
-                {{-- Logo --}}
-                <img src="{{ asset('images/logo.svg') }}"
-                     class="object-contain shrink-0 mb-2"
-                     style="width: clamp(32px, 8vw, 50px); height: clamp(32px, 8vw, 50px);"
-                     alt="Logo TPA">
-
-                {{-- Teks --}}
-                <div class="text-center">
-                    <div class="font-bold tracking-[0.5px]" style="font-size: clamp(8pt, 2.5vw, 10pt);">
-                        TAMAN PENDIDIKAN AL-QUR'AN
-                    </div>
-                    <div class="font-bold mt-0.5" style="font-size: clamp(11pt, 3.5vw, 14pt);">
-                        LAPORAN HASIL BELAJAR (RAPOR)
-                    </div>
-                </div>
-
+            {{-- HEADER (KOP) --}}
+            <div class="kop-header">
+                <img class="kop-logo mx-auto" src="{{ asset('images/logo.png') }}" alt="Logo TPA" onerror="this.src='{{ asset('images/logo.svg') }}'" />
+                <div class="kop-instansi">Taman Pendidikan Al-Qur'an</div>
+                <div class="kop-judul">Laporan Hasil Belajar (Rapor)</div>
+                <div class="kop-line-wrap"></div>
             </div>
 
-            {{-- ── INFO SISWA ─────────────────────────────────────────── --}}
-            <div class="mb-3" style="font-size: clamp(8pt, 2.8vw, 10.5pt);">
-                <div class="grid gap-x-3 gap-y-0.5" style="grid-template-columns: 1fr 1fr;">
-                    {{-- Kolom kiri --}}
-                    <div>
-                        <table class="w-full">
-                            <tr>
-                                <td class="font-semibold whitespace-nowrap py-0.5" style="width: 35%">Nama</td>
-                                <td class="py-0.5" style="width: 5%">:</td>
-                                <td class="font-bold py-0.5">{{ $generus->name }}</td>
-                            </tr>
-                            <tr>
-                                <td class="font-semibold whitespace-nowrap py-0.5">Kelas</td>
-                                <td class="py-0.5">:</td>
-                                <td class="py-0.5">{{ $jenjangLabel }}</td>
-                            </tr>
-                        </table>
-                    </div>
-                    {{-- Kolom kanan --}}
-                    <div>
-                        <table class="w-full">
-                            <tr>
-                                <td class="font-semibold whitespace-nowrap py-0.5" style="width: 40%">Semester</td>
-                                <td class="py-0.5" style="width: 5%">:</td>
-                                <td class="font-bold py-0.5">
-                                    {{ $template->semester }}
-                                    ({{ ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester }})
-                                </td>
-                            </tr>
-                            <tr>
-                                <td class="font-semibold whitespace-nowrap py-0.5">Tahun Ajaran</td>
-                                <td class="py-0.5">:</td>
-                                <td class="py-0.5">{{ $template->tahun_ajaran }}</td>
-                            </tr>
-                        </table>
-                    </div>
-                </div>
-            </div>
+            {{-- INFO SISWA --}}
+            <table class="info-wrap">
+                <tbody>
+                    <tr>
+                        <td style="width: 56%; padding-right: 8pt;">
+                            <table class="info-kiri">
+                                <tr>
+                                    <td class="lbl">Nama</td>
+                                    <td class="sep">:</td>
+                                    <td><strong>{{ $generus->name }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="lbl">Kelas</td>
+                                    <td class="sep">:</td>
+                                    <td>{{ $jenjangLabel }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                        <td style="width: 44%; padding-left: 4pt;">
+                            <table class="info-kanan">
+                                <tr>
+                                    <td class="lbl">Semester</td>
+                                    <td class="sep">:</td>
+                                    <td><strong>{{ $template->semester }} ({{ $semesterLabel }})</strong></td>
+                                </tr>
+                                <tr>
+                                    <td class="lbl">Tahun Ajaran</td>
+                                    <td class="sep">:</td>
+                                    <td>{{ $template->tahun_ajaran }}</td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-            {{-- ── TABEL NILAI ─────────────────────────────────────────── --}}
+            {{-- TABEL NILAI --}}
             @php $no = 1; @endphp
-            <table class="tabel-nilai w-full border-collapse mb-3" style="table-layout: fixed;">
+            <table class="tabel-nilai">
                 <colgroup>
                     <col style="width: 6%;" />
                     <col style="width: 40%;" />
                     <col style="width: 10%;" />
-                    <col />
+                    <col style="width: 44%;" />
                 </colgroup>
                 <thead>
-                    <tr class="bg-gray-200">
-                        <th class="border border-gray-600 px-1 py-1 text-center">No</th>
-                        <th class="border border-gray-600 px-1.5 py-1 text-left">Materi</th>
-                        <th class="border border-gray-600 px-1 py-1 text-center">Nilai</th>
-                        <th class="border border-gray-600 px-1.5 py-1 text-left">Capaian Target</th>
+                    <tr>
+                        <th class="col-no">No</th>
+                        <th style="text-align:left;">Materi</th>
+                        <th class="col-val">Nilai</th>
+                        <th style="text-align:left;">Capaian Target</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach ($sections as $section)
-                        <tr class="bg-gray-100">
-                            <td colspan="4" class="border border-gray-600 px-2 py-1 font-bold">
-                                {{ $section->getSectionName() }}
-                            </td>
+                        <tr class="section-row">
+                            <td colspan="4">{{ $section->getSectionName() }}</td>
                         </tr>
                         @foreach ($section->items as $item)
                             @php
@@ -419,135 +257,146 @@
                                 $capaian = $ev?->capaian_target;
                             @endphp
                             <tr>
-                                <td class="border border-gray-600 px-1 py-1 text-center">{{ $no++ }}</td>
-                                <td class="border border-gray-600 px-1.5 py-1">{{ $item->nama_materi }}</td>
-                                <td class="border border-gray-600 px-1 py-1 text-center font-bold">
-                                    {{ $nilai ?? '-' }}
-                                </td>
-                                <td class="border border-gray-600 px-1.5 py-1 italic">
-                                    {{ $capaian ?? '-' }}
-                                </td>
+                                <td class="col-no">{{ $no++ }}</td>
+                                <td class="col-mat">{{ $item->nama_materi }}</td>
+                                <td class="col-val">{{ $nilai ?? '-' }}</td>
+                                <td class="col-cap">{{ $capaian ?? '-' }}</td>
                             </tr>
                         @endforeach
                     @endforeach
                 </tbody>
             </table>
 
-            {{-- ── KETERANGAN NILAI | CATATAN GURU ───────────────────── --}}
-            <div class="tabel-ket grid-ket mt-3">
-                {{-- KIRI: Keterangan Nilai --}}
-                <div class="border border-gray-600 p-2">
-                    <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Keterangan Nilai</h4>
-                    <p class="font-bold mb-1">Nilai:</p>
-                    <table class="w-full mb-2">
-                        <tr>
-                            <td class="font-bold text-center" style="width: 50%">91 – 100</td>
-                            <td style="width: 8%">:</td>
-                            <td>Sangat Baik</td>
-                        </tr>
-                        <tr>
-                            <td class="font-bold text-center">81 – 90</td>
-                            <td>:</td>
-                            <td>Baik</td>
-                        </tr>
-                        <tr>
-                            <td class="font-bold text-center">71 – 80</td>
-                            <td>:</td>
-                            <td>Cukup</td>
-                        </tr>
-                    </table>
+            {{-- BLOK BAWAH --}}
+            <table class="blok-ket-wrap">
+                <tbody>
+                    <tr>
+                        <td class="td-kiri-dinamis" style="width: 38%;">
+                            <div class="box-title">Keterangan Nilai</div>
+                            <div class="ket-section-label">Nilai:</div>
+                            <table class="ket-table">
+                                <tr><td class="ket-label">91 – 100</td><td class="ket-sep">:</td><td>Sangat Baik</td></tr>
+                                <tr><td class="ket-label">81 – 90</td><td class="ket-sep">:</td><td>Baik</td></tr>
+                                <tr><td class="ket-label">71 – 80</td><td class="ket-sep">:</td><td>Cukup</td></tr>
+                            </table>
+                            <div class="ket-section-label">Predikat:</div>
+                            <table class="ket-table">
+                                <tr><td class="ket-label">A</td><td class="ket-sep">:</td><td>Sangat Baik</td></tr>
+                                <tr><td class="ket-label">B</td><td class="ket-sep">:</td><td>Baik</td></tr>
+                                <tr><td class="ket-label">C</td><td class="ket-sep">:</td><td>Cukup</td></tr>
+                            </table>
+                        </td>
+                        <td style="width: 2%; border: none; padding: 0;"></td>
+                        <td style="width: 60%; padding: 0; border: none; vertical-align: top;">
+                            <div class="box-kanan">
+                                <div class="box-title">Catatan Guru</div>
+                                <p class="catatan-text">{{ $entry->catatan_guru ?? '—' }}</p>
+                            </div>
+                            <div style="height: 6pt;"></div>
+                            <div class="box-kanan">
+                                <div class="box-title">Tanggapan Orang Tua / Wali</div>
+                                <div class="blank-line"></div>
+                                <div class="blank-line"></div>
+                                <div class="blank-line"></div>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-                    <p class="font-bold mb-1">Predikat:</p>
-                    <table class="w-full">
-                        <tr>
-                            <td class="font-bold text-center" style="width: 50%">A</td>
-                            <td style="width: 8%">:</td>
-                            <td>Sangat Baik</td>
-                        </tr>
-                        <tr>
-                            <td class="font-bold text-center">B</td>
-                            <td>:</td>
-                            <td>Baik</td>
-                        </tr>
-                        <tr>
-                            <td class="font-bold text-center">C</td>
-                            <td>:</td>
-                            <td>Cukup</td>
-                        </tr>
-                    </table>
-                </div>
+            {{-- TANDA TANGAN --}}
+            <table class="blok-ttd">
+                <tbody>
+                    <tr>
+                        <td></td>
+                        <td></td>
+                        <td style="text-align: center; padding-bottom: 6pt;">
+                            @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
+                                <div class="ttd-date">
+                                    {{ $entry->tempat_tanda_tangan ?? 'Kediri' }},
+                                    {{ $entry->tanggal_tanda_tangan?->translatedFormat('d F Y') ?? '.............' }}
+                                </div>
+                            @else
+                                <div class="ttd-date" style="visibility: hidden;">&nbsp;</div>
+                            @endif
+                        </td>
+                    </tr>
+                    <tr>
+                        <td>
+                            <div class="ttd-label">Orang Tua / Wali</div>
+                            <span class="ttd-space"></span>
+                            <div class="ttd-name">( {{ $entry->nama_orang_tua_wali ?? '.................................' }} )</div>
+                        </td>
+                        <td>
+                            <div class="ttd-label">Kepala TPA</div>
+                            <span class="ttd-space"></span>
+                            <div class="ttd-name">( {{ $entry->nama_kepala_tpa ?? '.................................' }} )</div>
+                        </td>
+                        <td>
+                            <div class="ttd-label">Guru Kelas</div>
+                            <span class="ttd-space"></span>
+                            <div class="ttd-name">( {{ $entry->nama_guru_kelas ?? '.................................' }} )</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
 
-                {{-- KANAN: Catatan Guru + Tanggapan Orang Tua --}}
-                <div class="flex flex-col gap-2">
-                    {{-- Catatan Guru --}}
-                    <div class="border border-gray-600 p-2">
-                        <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Catatan Guru</h4>
-                        <p style="min-height: clamp(28px, 6vw, 44px);">
-                            {{ $entry->catatan_guru ?? '—' }}
-                        </p>
-                    </div>
-
-                    {{-- Tanggapan Orang Tua --}}
-                    <div class="border border-gray-600 p-2 flex-1 flex flex-col">
-                        <h4 class="font-bold border-b border-gray-400 pb-1 mb-2">Tanggapan Orang Tua / Wali</h4>
-                        <div class="flex flex-col gap-0 flex-1 justify-start">
-                            @for ($i = 0; $i < 3; $i++)
-                                <div class="blank-row"></div>
-                            @endfor
-                        </div>
-                    </div>
-                </div>
+            {{-- FOOTER (Berkat mt-auto, footer akan selalu ditarik ke paling bawah kertas) --}}
+            <div class="mt-auto pt-6">
+                <table class="footer-table">
+                    <tr>
+                        <td class="footer-line-td"><div class="footer-line"></div></td>
+                        <td class="footer-text-td">
+                            <span class="footer-text">PPG Kediri Barat</span>
+                        </td>
+                        <td class="footer-line-td"><div class="footer-line"></div></td>
+                    </tr>
+                </table>
+                <div class="page-number">Hal. 1</div>
             </div>
 
-            {{-- ── TANDA TANGAN ───────────────────────────────────────── --}}
-            <div class="teks-ttd grid-ttd mt-4 text-center">
-                <div>
-                    <div class="font-bold mb-1">Orang Tua / Wali</div>
-                    <div class="ruang-ttd mx-4"></div>
-                    <div class="font-bold mt-1">
-                        ( {{ $entry->nama_orang_tua_wali ?? '.................................' }} )
-                    </div>
-                </div>
+        </div>{{-- #a4-page --}}
+    </div>{{-- #a4-wrapper --}}
+</div>{{-- .preview-scroll-container --}}
 
-                <div>
-                    <div class="font-bold mb-1">Kepala TPA</div>
-                    <div class="ruang-ttd mx-4"></div>
-                    <div class="font-bold mt-1">
-                        ( {{ $entry->nama_kepala_tpa ?? '.................................' }} )
-                    </div>
-                </div>
+{{-- ── JAVASCRIPT OTOMATISASI RESPONSIVE SCALE (ZOOM OUT) ── --}}
+<script>
+    function performA4ResponsiveScaling() {
+        if (window.matchMedia('print').matches) return;
 
-                <div>
-                    @if ($entry->tempat_tanda_tangan || $entry->tanggal_tanda_tangan)
-                        <div class="mb-1">
-                            {{ $entry->tempat_tanda_tangan }},
-                            {{ $entry->tanggal_tanda_tangan?->translatedFormat('d F Y') ?? '.............' }}
-                        </div>
-                    @endif
-                    <div class="font-bold mb-1">Guru Kelas</div>
-                    <div class="ruang-ttd mx-4"></div>
-                    <div class="font-bold mt-1">
-                        ( {{ $entry->nama_guru_kelas ?? '.................................' }} )
-                    </div>
-                </div>
-            </div>
+        const page = document.getElementById('a4-page');
+        const wrapper = document.getElementById('a4-wrapper');
+        const container = document.querySelector('.preview-scroll-container');
 
-            {{-- ── FOOTER ─────────────────────────────────────────────── --}}
-            <div class="mt-auto pt-6 w-full">
-                <div class="flex items-center justify-center w-full text-gray-400">
-                    <div class="flex-grow border-t border-gray-400"></div>
-                    <div class="px-4">
-                        <span class="teks-footer font-sans font-bold tracking-widest uppercase text-gray-500">
-                            PPG Kediri Barat
-                        </span>
-                    </div>
-                    <div class="flex-grow border-t border-gray-400"></div>
-                </div>
-            </div>
+        if (!page || !wrapper || !container) return;
 
-        </div>{{-- .a4-page --}}
-    </div>
+        // Reset style saat kalkulasi
+        page.style.transform = 'none';
+        wrapper.style.width = '794px';
+        wrapper.style.height = 'auto';
+
+        const baseA4Width = 794;
+        const paddingAman = 32;
+        const availableWidth = container.clientWidth - paddingAman;
+
+        if (availableWidth < baseA4Width) {
+            const scaleFactor = availableWidth / baseA4Width;
+
+            // 1. Zoom out ditarik persis dari KIRI ATAS (.a4-page transform-origin: top left)
+            page.style.transform = `scale(${scaleFactor})`;
+
+            // 2. KUNCI CENTERING: Kecilkan kotak wrapper selebar hasil scaling.
+            // Karena ukuran wrapper menjadi lebih kecil dari layar HP, properti margin: 0 auto
+            // pada #a4-wrapper akan sukses meratakannya tepat di tengah layar!
+            wrapper.style.width = `${baseA4Width * scaleFactor}px`;
+            wrapper.style.height = `${page.offsetHeight * scaleFactor}px`;
+        }
+    }
+
+    window.addEventListener('DOMContentLoaded', performA4ResponsiveScaling);
+    window.addEventListener('load', performA4ResponsiveScaling);
+    window.addEventListener('resize', performA4ResponsiveScaling);
+</script>
 
 </body>
-
 </html>
