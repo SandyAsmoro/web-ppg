@@ -145,6 +145,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
             Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
             Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
             Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
+            Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
         });
     });
 
@@ -224,6 +225,7 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
             Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
             Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
+            Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
         });
     });
 
@@ -256,6 +258,7 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Route::patch('e-raport/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('e-raport.biodata.detail.update');
         Route::get('e-raport/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('e-raport.biodata.preview');
         Route::patch('e-raport/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('e-raport.biodata.preview.update');
+        Route::get('e-raport/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('e-raport.biodata.preview.pdf');
     });
 
 /*

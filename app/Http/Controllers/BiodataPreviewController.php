@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Generus;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +16,7 @@ class BiodataPreviewController extends Controller
 
     public function detail(Request $request, int $generusId)
     {
-        $user    = Auth::user();
+        $user = Auth::user();
         $generus = Generus::with(['location.tpaHead'])
             ->whereNull('deleted_at')
             ->findOrFail($generusId);
@@ -38,7 +39,7 @@ class BiodataPreviewController extends Controller
      */
     public function detailUpdate(Request $request, int $generusId)
     {
-        $user    = Auth::user();
+        $user = Auth::user();
         $generus = Generus::whereNull('deleted_at')->findOrFail($generusId);
 
         $this->authorizeAccess($user, $generus);
@@ -47,7 +48,7 @@ class BiodataPreviewController extends Controller
             ['joined_tpa_at' => 'required|date'],
             [
                 'joined_tpa_at.required' => 'Tanggal masuk TPA wajib diisi.',
-                'joined_tpa_at.date'     => 'Format tanggal tidak valid.',
+                'joined_tpa_at.date' => 'Format tanggal tidak valid.',
             ]
         );
 
@@ -62,7 +63,7 @@ class BiodataPreviewController extends Controller
 
     public function show(Request $request, int $generusId)
     {
-        $user    = Auth::user();
+        $user = Auth::user();
         $generus = Generus::with(['location.tpaHead'])
             ->whereNull('deleted_at')
             ->findOrFail($generusId);
@@ -74,6 +75,9 @@ class BiodataPreviewController extends Controller
         // Tombol Kembali di preview → kembali ke halaman detail
         $data['backRoute'] = $this->resolveDetailRoute($user, $generus->id);
 
+        // Tombol Download PDF → named route yang aman
+        $data['pdfRoute'] = $this->resolvePdfRoute($user, $generus->id);
+
         return view('pjp-wilayah.e-raport.biodata-preview', $data);
     }
 
@@ -82,7 +86,7 @@ class BiodataPreviewController extends Controller
      */
     public function update(Request $request, int $generusId)
     {
-        $user    = Auth::user();
+        $user = Auth::user();
         $generus = Generus::whereNull('deleted_at')->findOrFail($generusId);
 
         $this->authorizeAccess($user, $generus);
@@ -91,7 +95,7 @@ class BiodataPreviewController extends Controller
             ['joined_tpa_at' => 'required|date'],
             [
                 'joined_tpa_at.required' => 'Tanggal masuk TPA wajib diisi.',
-                'joined_tpa_at.date'     => 'Format tanggal tidak valid.',
+                'joined_tpa_at.date' => 'Format tanggal tidak valid.',
             ]
         );
 
@@ -144,22 +148,22 @@ class BiodataPreviewController extends Controller
         $tglCetak = Carbon::now()->isoFormat('DD MMMM YYYY');
 
         $kelas = ($generus->level === 'Caberawit' && $generus->caberawit_level)
-            ? 'Caberawit ' . $generus->caberawit_level
+            ? 'Caberawit '.$generus->caberawit_level
             : ($generus->level ?? '-');
 
         $namaAyah = '-';
-        $namaIbu  = '-';
+        $namaIbu = '-';
         if ($generus->parent_name) {
-            $parts    = preg_split('/[&\/]|[Dd]an/', $generus->parent_name, 2);
+            $parts = preg_split('/[&\/]|[Dd]an/', $generus->parent_name, 2);
             $namaAyah = trim($parts[0] ?? '-') ?: '-';
-            $namaIbu  = trim($parts[1] ?? '-') ?: '-';
+            $namaIbu = trim($parts[1] ?? '-') ?: '-';
         }
 
         // Back route dari daftar biodata (dipakai di detail; di preview di-override ke detail)
         $backRoute = match (true) {
-            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.index'),
+            $user->hasRole('super-admin') => route('admin.e-raport.biodata.index'),
             $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.index'),
-            default                        => route('pjp-wilayah.e-raport.biodata.index'),
+            default => route('pjp-wilayah.e-raport.biodata.index'),
         };
 
         return compact(
@@ -181,9 +185,9 @@ class BiodataPreviewController extends Controller
     private function resolveDetailRoute($user, int $generusId): string
     {
         return match (true) {
-            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.detail', $generusId),
+            $user->hasRole('super-admin') => route('admin.e-raport.biodata.detail', $generusId),
             $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.detail', $generusId),
-            default                        => route('pjp-wilayah.e-raport.biodata.detail', $generusId),
+            default => route('pjp-wilayah.e-raport.biodata.detail', $generusId),
         };
     }
 
@@ -193,9 +197,9 @@ class BiodataPreviewController extends Controller
     private function resolvePreviewRoute($user, int $generusId): string
     {
         return match (true) {
-            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.preview', $generusId),
+            $user->hasRole('super-admin') => route('admin.e-raport.biodata.preview', $generusId),
             $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.preview', $generusId),
-            default                        => route('pjp-wilayah.e-raport.biodata.preview', $generusId),
+            default => route('pjp-wilayah.e-raport.biodata.preview', $generusId),
         };
     }
 
@@ -206,17 +210,74 @@ class BiodataPreviewController extends Controller
     {
         if ($context === 'detail') {
             return match (true) {
-                $user->hasRole('super-admin')  => route('admin.e-raport.biodata.detail.update', $generusId),
+                $user->hasRole('super-admin') => route('admin.e-raport.biodata.detail.update', $generusId),
                 $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.detail.update', $generusId),
-                default                        => route('pjp-wilayah.e-raport.biodata.detail.update', $generusId),
+                default => route('pjp-wilayah.e-raport.biodata.detail.update', $generusId),
             };
         }
 
         // context === 'preview' (legacy)
         return match (true) {
-            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.preview.update', $generusId),
+            $user->hasRole('super-admin') => route('admin.e-raport.biodata.preview.update', $generusId),
             $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.preview.update', $generusId),
-            default                        => route('pjp-wilayah.e-raport.biodata.preview.update', $generusId),
+            default => route('pjp-wilayah.e-raport.biodata.preview.update', $generusId),
         };
+    }
+
+    /**
+     * Resolve route download PDF sesuai role.
+     */
+    private function resolvePdfRoute($user, int $generusId): string
+    {
+        return match (true) {
+            $user->hasRole('super-admin')  => route('admin.e-raport.biodata.preview.pdf', $generusId),
+            $user->hasRole('admin-bidang') => route('bidang.e-raport.biodata.preview.pdf', $generusId),
+            default                        => route('pjp-wilayah.e-raport.biodata.preview.pdf', $generusId),
+        };
+    }
+
+    public function downloadPdf(Request $request, int $generusId)
+    {
+        $user = Auth::user();
+        $generus = Generus::with(['location.tpaHead'])
+            ->whereNull('deleted_at')
+            ->findOrFail($generusId);
+
+        $this->authorizeAccess($user, $generus);
+
+        $data = $this->baseViewData($generus, $user);
+
+        // Cari file logo secara dinamis — coba semua kandidat path & ekstensi
+        // Pola ini sama dengan RaportPreviewController yang sudah terbukti bekerja
+        $logoCandidates = [
+            public_path('images/logo.svg'),
+            public_path('images/logo.jpg'),
+            public_path('images/logo.jpeg'),
+            public_path('img/logo.png'),
+            public_path('img/logo.jpg'),
+            public_path('logo.png'),
+            public_path('logo.jpg'),
+        ];
+        $data['logoPath'] = collect($logoCandidates)->first(fn ($p) => file_exists($p)) ?? '';
+
+        $filename = sprintf(
+            'Biodata_%s_%s.pdf',
+            str_replace(' ', '_', $generus->name),
+            str_replace('/', '-', $data['kelas'])
+        );
+
+        $pdf = Pdf::loadView('pjp-wilayah.e-raport.biodata-pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'defaultFont'             => 'serif',
+                'isRemoteEnabled'         => true,
+                'isHtml5ParserEnabled'    => true,
+                'isFontSubsettingEnabled' => true,
+                'isPhpEnabled'            => true,
+                'dpi'                     => 150,
+                'chroot'                  => public_path(),
+            ]);
+
+        return $pdf->download($filename);
     }
 }

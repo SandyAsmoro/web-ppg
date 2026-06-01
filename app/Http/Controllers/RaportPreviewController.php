@@ -27,11 +27,19 @@ class RaportPreviewController extends Controller
 
         $sections = $entry->template->sections()->with('items')->orderBy('sort_order')->get();
 
+        $user = Auth::user();
+        $pdfRoute = match (true) {
+            $user->hasRole('super-admin')  => route('admin.e-raport.entry.preview.pdf', $entryId),
+            $user->hasRole('admin-bidang') => route('bidang.e-raport.entry.preview.pdf', $entryId),
+            default                        => route('pjp-wilayah.e-raport.preview.pdf', $entryId),
+        };
+
         return view('pjp-wilayah.e-raport.preview', [
             'entry'    => $entry,
             'generus'  => $entry->generus,
             'template' => $entry->template,
             'sections' => $sections,
+            'pdfRoute' => $pdfRoute,
         ]);
     }
 

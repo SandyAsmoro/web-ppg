@@ -7,6 +7,25 @@
 
     {{-- Tailwind CDN --}}
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    // Mendaftarkan custom color HEX agar sama dengan Biodata
+                    colors: {
+                        primary: {
+                            DEFAULT: '#1E56A0',
+                            dark: '#15407a',
+                        }
+                    },
+                    fontFamily: {
+                        serif: ['"Times New Roman"', 'Times', 'serif'],
+                        sans:  ['"Helvetica Neue"', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
 
     <style>
         /* ════════════════════════════════════════════════════════
@@ -134,7 +153,10 @@
                 margin: 0 auto !important;
                 box-shadow: none !important;
                 padding: 20mm 14mm 20mm 18mm !important;
-                transform: none !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 0;
             }
         }
     </style>
@@ -170,7 +192,8 @@
         </div>
     </div>
     <div class="flex items-center gap-3">
-        <a href="{{ route('pjp-wilayah.e-raport.preview.pdf', $entry->id) }}" class="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs sm:text-sm rounded-lg transition-all duration-150 shadow-md tracking-wide transform active:scale-95">
+        {{-- Diperbarui menggunakan warna bg-primary --}}
+        <a href="{{ $pdfRoute }}" class="inline-flex items-center gap-2 px-4 py-2 sm:px-5 sm:py-2.5 bg-primary hover:bg-primary-dark text-white font-bold text-xs sm:text-sm rounded-lg transition-all duration-150 shadow-md tracking-wide transform active:scale-95">
             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
             </svg>
@@ -341,7 +364,7 @@
                 </tbody>
             </table>
 
-            {{-- FOOTER (Berkat mt-auto, footer akan selalu ditarik ke paling bawah kertas) --}}
+            {{-- FOOTER --}}
             <div class="mt-auto pt-6">
                 <table class="footer-table">
                     <tr>
@@ -386,8 +409,6 @@
             page.style.transform = `scale(${scaleFactor})`;
 
             // 2. KUNCI CENTERING: Kecilkan kotak wrapper selebar hasil scaling.
-            // Karena ukuran wrapper menjadi lebih kecil dari layar HP, properti margin: 0 auto
-            // pada #a4-wrapper akan sukses meratakannya tepat di tengah layar!
             wrapper.style.width = `${baseA4Width * scaleFactor}px`;
             wrapper.style.height = `${page.offsetHeight * scaleFactor}px`;
         }

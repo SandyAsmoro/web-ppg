@@ -14,7 +14,7 @@
                     {{ $generus->name }} — {{ $kelas }}
                 </p>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
+            {{-- <div class="flex items-center gap-2 shrink-0">
                 <a href="{{ $backRoute }}"
                    class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg
                           bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700
@@ -28,7 +28,7 @@
                           transition-colors no-underline">
                     🖨️ Preview Biodata
                 </a>
-            </div>
+            </div> --}}
         </div>
 
         {{-- Flash success --}}
@@ -316,11 +316,13 @@
                       transition-colors no-underline">
                 ← Kembali ke Daftar
             </a>
-            <a href="{{ $previewRoute }}" target="_blank"
+            
+            {{-- Hapus target="_blank" pada baris di bawah ini --}}
+            <a href="{{ $previewRoute }}"
                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl
                       bg-primary hover:bg-primary-dark text-white text-sm font-semibold
                       transition-colors no-underline">
-                🖨️ Preview &amp; Cetak Biodata
+                🖨️ Preview Biodata
             </a>
         </div>
 
