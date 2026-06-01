@@ -26,9 +26,10 @@
         .col-no { width: 5%; } .col-lbl { width: 38%; font-weight: bold; } .col-sep { width: 4%; }
         
         .blok-bawah { width: 100%; border-collapse: collapse; margin-top: 40pt; page-break-inside: avoid; }
-        
-        /* CLASS FOTO DIPERBARUI: object-fit dihapus, diganti render display block */
-        .foto-box { width: 3cm; height: 4cm; border: 1pt solid #9ca3af; display: block; }
+
+        /* FOTO: wrapper div membatasi area, img mengisi penuh tanpa distorsi */
+        .foto-wrapper { width: 3cm; height: 4cm; border: 1pt solid #9ca3af; overflow: hidden; }
+        .foto-img     { width: 3cm; height: 4cm; }
     </style>
 </head>
 <body>
@@ -136,36 +137,50 @@
 
     <table class="blok-bawah">
         <tr>
-            <td style="width: 50%; vertical-align: bottom;">
+            {{-- Padding kiri 4% --}}
+            <td style="width: 4%;"></td>
+
+            {{-- Kolom Foto 38% --}}
+            <td style="width: 38%; vertical-align: bottom;">
                 @if ($generus->photo)
                     @php
-                        // Opsional: render foto secara absolut/base64 untuk DOMPDF
-                        $photoPath = storage_path('app/public/' . $generus->photo);
+                        $photoPath   = storage_path('app/public/' . $generus->photo);
                         $photoBase64 = '';
                         if (file_exists($photoPath)) {
                             $mime        = mime_content_type($photoPath);
                             $photoBase64 = 'data:' . $mime . ';base64,' . base64_encode(file_get_contents($photoPath));
                         }
                     @endphp
-                    @if($photoBase64)
-                        {{-- 💡 TRIK DOMPDF: Gunakan background-image dengan size:cover agar foto selalu proporsional --}}
-                        <div class="foto-box" style="background-image: url('{{ $photoBase64 }}'); background-size: cover; background-position: top center; background-repeat: no-repeat;"></div>
+                    @if ($photoBase64)
+                        {{--
+                            DomPDF tidak support object-fit maupun background-size:cover.
+                            Solusi: wrapper div overflow:hidden ukuran 3x4cm, img di dalamnya
+                            juga 3x4cm — gambar akan mengisi kotak penuh tanpa distorsi lebar.
+                        --}}
+                        <div class="foto-wrapper">
+                            <img class="foto-img" src="{{ $photoBase64 }}" alt="Foto Santri" />
+                        </div>
+                    @else
+                        <div style="width:3cm;height:4cm;border:1pt dashed #9ca3af;text-align:center;line-height:4cm;color:#9ca3af;font-size:8pt;">Foto 3x4</div>
                     @endif
                 @else
-                    <div style="width: 3cm; height: 4cm; border: 1pt dashed #9ca3af; text-align: center; line-height: 4cm; color: #9ca3af; font-size: 8pt;">Foto 3x4</div>
+                    <div style="width:3cm;height:4cm;border:1pt dashed #9ca3af;text-align:center;line-height:4cm;color:#9ca3af;font-size:8pt;">Foto 3x4</div>
                 @endif
             </td>
 
-            {{-- Gap tengah — sisa 16% dibagi dua: 8% kiri + 8% kanan --}}
+            {{-- Gap tengah 16% --}}
             <td style="width: 16%;"></td>
 
-            {{-- Kolom TTD Ketua TPA --}}
+            {{-- Kolom TTD Ketua TPA 38% --}}
             <td style="width: 38%; text-align: left; vertical-align: bottom;">
                 <div style="margin-bottom: 4pt;">Kediri, {{ $tglCetak }}</div>
                 <div style="font-weight: bold;">Ketua TPA</div>
                 <div style="height: 52pt;"></div>
                 <div style="font-weight: bold; font-size:11pt;">( {{ $tpaHead?->name ?? '.................................' }} )</div>
             </td>
+
+            {{-- Padding kanan 4% --}}
+            <td style="width: 4%;"></td>
         </tr>
     </table>
 </main>
