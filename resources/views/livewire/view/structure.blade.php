@@ -8,9 +8,39 @@ new #[Layout('components.layouts.landing')] #[Title('Struktur Pengurus - PPG Ked
 class extends Component {
     public function structures()
     {
-        // Ambil data dari database, group by category, urut berdasarkan waktu input
         return \App\Models\Structure::query()
-            ->orderBy('created_at', 'asc')
+            // Urutkan kategori sesuai urutan paten baku
+            ->orderByRaw("
+                CASE category
+                    WHEN 'Pembina' THEN 1
+                    WHEN 'Pengurus Harian' THEN 2
+                    WHEN 'Bidang Kurikulum' THEN 3
+                    WHEN 'Tenaga Pendidik' THEN 4
+                    WHEN 'Penggalang Dana' THEN 5
+                    WHEN 'Sarana Prasarana' THEN 6
+                    WHEN 'Muda Mudi' THEN 7
+                    WHEN 'Olahraga & Seni' THEN 8
+                    WHEN 'Kemandirian' THEN 9
+                    WHEN 'Keputrian' THEN 10
+                    WHEN 'Bimbingan & Konseling' THEN 11
+                    WHEN 'Tahfidz' THEN 12
+                    ELSE 13
+                END
+            ")
+            // Urutkan jabatan (role) sesuai urutan paten baku di dalam masing-masing kategori
+            ->orderByRaw("
+                CASE role
+                    WHEN 'Pembina' THEN 1
+                    WHEN 'Ketua' THEN 2
+                    WHEN 'Wakil Ketua' THEN 3
+                    WHEN 'Sekretaris' THEN 4
+                    WHEN 'Bendahara' THEN 5
+                    WHEN 'Koor. Bidang' THEN 6
+                    WHEN 'Anggota' THEN 7
+                    ELSE 8
+                END
+            ")
+            ->orderBy('id', 'asc')
             ->get()
             ->groupBy('category');
     }
