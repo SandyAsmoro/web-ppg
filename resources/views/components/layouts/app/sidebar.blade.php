@@ -200,6 +200,14 @@
                             :current="request()->routeIs('admin.e-raport.biodata.*')" wire:navigate>
                             Biodata Generus
                         </flux:navlist.item>
+                        <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
+                            Cover Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="cog-6-tooth" :href="route('pjp-wilayah.e-raport.cover.setup')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.setup')" wire:navigate>
+                            Atur Cover
+                        </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
 
@@ -416,6 +424,14 @@
                         <flux:navlist.item icon="identification" :href="route('pjp-wilayah.e-raport.biodata.index')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.biodata.*')" wire:navigate>
                             Biodata Generus
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
+                            Cover Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="cog-6-tooth" :href="route('pjp-wilayah.e-raport.cover.setup')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.setup')" wire:navigate>
+                            Atur Cover
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole

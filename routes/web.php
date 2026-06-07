@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BiodataPreviewController;
+use App\Http\Controllers\CoverSettingController;
 use App\Http\Controllers\RaportPreviewController;
 use App\Http\Middleware\BlockGuestUser;
 use App\Livewire\AdminBidang\FundManagement;
@@ -141,11 +142,15 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
 
             // Biodata Generus — alur baru: index → detail → preview
             Volt::route('biodata', 'super-admin.e-raport.biodata')->name('biodata.index');
-            Route::get('/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
+            Route::get('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
             Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
-            Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
+            Route::get('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'show'])->name('biodata.preview');
             Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
             Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
+
+            // Cover Raport
+            Volt::route('cover', 'super-admin.e-raport.cover-list')->name('cover.index');
+            Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
         });
     });
 
@@ -221,11 +226,15 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
 
             // Biodata Generus — alur baru: index → detail → preview
             Volt::route('biodata', 'super-admin.e-raport.biodata')->name('biodata.index');
-            Route::get('/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
+            Route::get('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
             Route::patch('/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
-            Route::get('/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('biodata.preview');
+            Route::get('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'show'])->name('biodata.preview');
             Route::patch('/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
             Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
+
+            // Cover Raport
+            Volt::route('cover', 'bidang.e-raport.cover-list')->name('cover.index');
+            Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
         });
     });
 
@@ -244,21 +253,29 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
 
-        // --- E-Raport ---
-        Volt::route('e-raport/raport-list', 'pjp-wilayah.e-raport.raport-list')->name('e-raport.list');
-        Volt::route('e-raport/entry/{generusId}', 'pjp-wilayah.e-raport.entry')->name('e-raport.entry');
-        Volt::route('e-raport/detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('e-raport.detail');
-        Route::get('e-raport/preview/{entryId}', [RaportPreviewController::class, 'show'])->name('e-raport.preview');
-        Route::get('e-raport/preview/{entryId}/pdf', [RaportPreviewController::class, 'downloadPdf'])->name('e-raport.preview.pdf');
-        Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
+        Route::prefix('e-raport')->name('e-raport.')->group(function () {
+            // --- E-Raport ---
+            Volt::route('raport-list', 'pjp-wilayah.e-raport.raport-list')->name('list');
+            Volt::route('entry/{generusId}', 'pjp-wilayah.e-raport.entry')->name('entry');
+            Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('detail');
+            Route::get('preview/{entryId}', [RaportPreviewController::class, 'show'])->name('preview');
+            Route::get('preview/{entryId}/pdf', [RaportPreviewController::class, 'downloadPdf'])->name('preview.pdf');
+            Volt::route('kepala-tpa', 'super-admin.e-raport.tpa-management')->name('tpa.index');
 
-        // Biodata Generus — alur baru: index → detail → preview
-        Volt::route('e-raport/biodata', 'pjp-wilayah.e-raport.biodata')->name('e-raport.biodata.index');
-        Route::get('e-raport/biodata/{generusId}/detail',  [BiodataPreviewController::class, 'detail'])->name('e-raport.biodata.detail');
-        Route::patch('e-raport/biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('e-raport.biodata.detail.update');
-        Route::get('e-raport/biodata/{generusId}/preview',  [BiodataPreviewController::class, 'show'])->name('e-raport.biodata.preview');
-        Route::patch('e-raport/biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('e-raport.biodata.preview.update');
-        Route::get('e-raport/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('e-raport.biodata.preview.pdf');
+            // Biodata Generus — alur baru: index → detail → preview
+            Volt::route('biodata', 'pjp-wilayah.e-raport.biodata')->name('biodata.index');
+            Route::get('biodata/{generusId}/detail', [BiodataPreviewController::class, 'detail'])->name('biodata.detail');
+            Route::patch('biodata/{generusId}/detail', [BiodataPreviewController::class, 'detailUpdate'])->name('biodata.detail.update');
+            Route::get('biodata/{generusId}/preview', [BiodataPreviewController::class, 'show'])->name('biodata.preview');
+            Route::patch('biodata/{generusId}/preview', [BiodataPreviewController::class, 'update'])->name('biodata.preview.update');
+            Route::get('biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
+
+            // Cover Raport
+            Volt::route('cover', 'pjp-wilayah.e-raport.cover-list')->name('cover.index');
+            Route::get('cover/setup', [CoverSettingController::class, 'setup'])->name('cover.setup');
+            Route::post('cover/save', [CoverSettingController::class, 'save'])->name('cover.save');
+            Route::get('cover/{generusId}/pdf', [CoverSettingController::class, 'downloadPdf'])->name('cover.pdf');
+        });
     });
 
 /*
