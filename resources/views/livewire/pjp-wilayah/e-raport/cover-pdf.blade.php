@@ -122,7 +122,7 @@
             border-collapse: collapse;
             border: 2pt solid #1a5c4a;
             background-color: #f0faf5;
-            width: 90%;
+            width: 70%;
         }
         .kotak-nama-table td { padding: 3.5mm 8mm; text-align: center; }
         .kotak-nama-text {

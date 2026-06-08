@@ -31,7 +31,7 @@ class extends Component {
         $query = Generus::with(['location'])->whereNull('deleted_at');
 
         // Batasi ke jenjang yang didukung cover
-        $query->whereIn('level', ['Caberawit', 'Pra Remaja', 'Remaja']);
+        $query->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
 
         // Scope data PJP Wilayah
         if ($user->hasRole('pjp-wilayah')) {
@@ -100,39 +100,35 @@ class extends Component {
                 Unduh cover raport per santri (Caberawit, Pra Remaja, Remaja).
             </p>
         </div>
-
-        {{-- Tombol Atur Cover — hanya tampil untuk pjp-wilayah kelompok --}}
-        @role('pjp-wilayah')
-            <flux:button
-                href="{{ $this->coverSetupRoute() }}"
-                variant="{{ $this->hasCoverSetting ? 'ghost' : 'primary' }}"
-                icon="{{ $this->hasCoverSetting ? 'cog-6-tooth' : 'sparkles' }}"
-                class="w-full sm:w-auto justify-center shrink-0">
-                {{ $this->hasCoverSetting ? 'Perbarui Pengaturan Cover' : 'Atur Cover Sekarang' }}
-            </flux:button>
-        @endrole
     </div>
 
-    {{-- ── BANNER PERINGATAN: belum setup cover ──────────────────────────── --}}
+    {{-- ── BANNER PENGATURAN COVER (hanya pjp-wilayah) ───────────────────── --}}
     @role('pjp-wilayah')
         @if (! $this->hasCoverSetting)
-            <div class="bg-amber-50 dark:bg-amber-900/20
+            {{-- Belum diatur: banner amber + tombol primer --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
+                bg-amber-50 dark:bg-amber-900/20
                 border border-amber-200 dark:border-amber-800 rounded-xl p-4">
                 <p class="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-2">
                     <flux:icon.exclamation-triangle class="size-4 shrink-0 mt-0.5" />
                     <span>
                         Cover raport Anda <strong>belum diatur</strong>. PDF yang diunduh akan menggunakan
-                        logo dan identitas default sistem. Klik
-                        <a href="{{ $this->coverSetupRoute() }}"
-                            class="underline font-semibold hover:text-amber-900 dark:hover:text-amber-200">
-                            Atur Cover Sekarang
-                        </a>
-                        untuk mengkustomisasi tampilan cover.
+                        logo dan identitas default sistem. Atur cover terlebih dahulu agar tampilan
+                        cover sesuai dengan identitas kelompok Anda.
                     </span>
                 </p>
+                <flux:button
+                    href="{{ $this->coverSetupRoute() }}"
+                    variant="primary"
+                    icon="sparkles"
+                    class="w-full sm:w-auto justify-center shrink-0">
+                    Atur Cover Sekarang
+                </flux:button>
             </div>
         @else
-            <div class="bg-emerald-50 dark:bg-emerald-900/20
+            {{-- Sudah diatur: banner emerald + tombol perbarui --}}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
+                bg-emerald-50 dark:bg-emerald-900/20
                 border border-emerald-200 dark:border-emerald-800 rounded-xl p-4">
                 <p class="text-sm text-emerald-700 dark:text-emerald-400 flex items-start gap-2">
                     <flux:icon.check-circle class="size-4 shrink-0 mt-0.5" />
@@ -141,6 +137,13 @@ class extends Component {
                         logo dan identitas instansi Anda.
                     </span>
                 </p>
+                <flux:button
+                    href="{{ $this->coverSetupRoute() }}"
+                    variant="ghost"
+                    icon="cog-6-tooth"
+                    class="w-full sm:w-auto justify-center shrink-0">
+                    Perbarui Pengaturan Cover
+                </flux:button>
             </div>
         @endif
     @endrole
@@ -177,7 +180,7 @@ class extends Component {
                 placeholder="Semua Jenjang">
                 <flux:select.option value="">Semua Jenjang</flux:select.option>
                 <flux:select.option value="Caberawit">Caberawit</flux:select.option>
-                <flux:select.option value="Pra Remaja">Pra Remaja</flux:select.option>
+                <flux:select.option value="Pra-Remaja">Pra Remaja</flux:select.option>
                 <flux:select.option value="Remaja">Remaja</flux:select.option>
             </flux:select>
 
@@ -186,8 +189,8 @@ class extends Component {
                 class="flex-1 sm:w-40 sm:flex-none"
                 placeholder="Semua Gender">
                 <flux:select.option value="">Semua Gender</flux:select.option>
-                <flux:select.option value="L">Laki-laki</flux:select.option>
-                <flux:select.option value="P">Perempuan</flux:select.option>
+                <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
+                <flux:select.option value="Perempuan">Perempuan</flux:select.option>
             </flux:select>
         </div>
     </div>
@@ -251,21 +254,23 @@ class extends Component {
                                 <flux:badge
                                     color="{{ match($item->level) {
                                         'Caberawit'  => 'green',
-                                        'Pra Remaja' => 'blue',
+                                        'Pra-Remaja' => 'blue',
                                         'Remaja'     => 'purple',
                                         default      => 'zinc'
                                     } }}"
                                     size="sm">
-                                    {{ $item->level ?? '-' }}
+                                    {{ $item->level === 'Caberawit' && $item->caberawit_level
+                                        ? $item->level . ' - ' . $item->caberawit_level
+                                        : ($item->level ?? '-') }}
                                 </flux:badge>
                             </td>
 
                             <td class="px-4 py-3">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold
-                                    {{ $item->gender === 'L'
+                                    {{ $item->gender === 'Laki-laki'
                                         ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
                                         : 'bg-pink-50 text-pink-700 dark:bg-pink-900/30 dark:text-pink-400' }}">
-                                    {{ $item->gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
+                                    {{ $item->gender }}
                                 </span>
                             </td>
 
@@ -328,12 +333,14 @@ class extends Component {
                     <flux:badge
                         color="{{ match($item->level) {
                             'Caberawit'  => 'green',
-                            'Pra Remaja' => 'blue',
+                            'Pra-Remaja' => 'blue',
                             'Remaja'     => 'purple',
                             default      => 'zinc'
                         } }}"
                         size="sm">
-                        {{ $item->level ?? '-' }}
+                        {{ $item->level === 'Caberawit' && $item->caberawit_level
+                            ? $item->level . ' - ' . $item->caberawit_level
+                            : ($item->level ?? '-') }}
                     </flux:badge>
                 </div>
 
@@ -359,7 +366,7 @@ class extends Component {
                     <div class="flex justify-between items-baseline gap-2">
                         <span class="text-xs text-zinc-400 dark:text-zinc-500 shrink-0">Gender</span>
                         <span class="font-medium text-xs text-zinc-700 dark:text-zinc-300 text-right">
-                            {{ $item->gender === 'L' ? 'Laki-laki' : 'Perempuan' }}
+                            {{ $item->gender }}
                         </span>
                     </div>
                     <div class="flex justify-between items-baseline gap-2">

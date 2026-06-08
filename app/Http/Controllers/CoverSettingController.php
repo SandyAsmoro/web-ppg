@@ -113,7 +113,7 @@ class CoverSettingController extends Controller
         $generus = $this->scopedGenerus($user)->findOrFail($generusId);
 
         // ── 2. Filter jenjang — hanya Caberawit, Pra Remaja, Remaja ────────
-        $allowedLevels = ['Caberawit', 'Pra Remaja', 'Remaja'];
+        $allowedLevels = ['Caberawit', 'Pra-Remaja', 'Remaja'];
         if (! in_array($generus->level, $allowedLevels)) {
             abort(403, 'Cover hanya tersedia untuk jenjang Caberawit, Pra Remaja, dan Remaja.');
         }
