@@ -31,7 +31,7 @@ class CoverSettingController extends Controller
             : null;
 
         // Nama & alamat default yang akan ditampilkan di form sebagai hint
-        $defaultNamaInstansi   = $location ? 'TPA ' . $location->name : "Taman Pendidikan Al-Qur'an";
+        $defaultNamaInstansi   = $location ? 'KELOMPOK ' . $location->name : "Taman Pendidikan Al-Qur'an";
         $defaultAlamatInstansi = $location?->address ?? '';
 
         return view('pjp-wilayah.e-raport.cover-setup', [
@@ -118,24 +118,33 @@ class CoverSettingController extends Controller
             abort(403, 'Cover hanya tersedia untuk jenjang Caberawit, Pra Remaja, dan Remaja.');
         }
 
-        // ── 3. Logo Pancasila (selalu dari sistem) ─────────────────────────
-        $pancasilaPath   = public_path('images/pancasila.png');
-        $pancasilaBase64 = file_exists($pancasilaPath)
-            ? 'data:image/png;base64,' . base64_encode(file_get_contents($pancasilaPath))
+        // ── 3. Aset frame (background ornamen pojok + border halaman) ──────
+        $framePath   = public_path('images/frame.png');
+        $frameBase64 = file_exists($framePath)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($framePath))
             : '';
 
-        // ── 4. Resolusi logo, nama, alamat instansi ────────────────────────
+        // ── 4. Cover elements — satu gambar penuh, ditampilkan sekali ──────
+        // Tinggi dikontrol via CSS height:145mm di blade.
+        // DomPDF akan scale gambar secara proporsional (width:auto).
+        $coverElementsPath   = public_path('images/cover-elements.png');
+        $coverElementsBase64 = file_exists($coverElementsPath)
+            ? 'data:image/png;base64,' . base64_encode(file_get_contents($coverElementsPath))
+            : '';
+
+        // ── 5. Resolusi logo, nama, alamat instansi custom ─────────────────
         [$logoBase64, $namaInstansi, $alamatInstansi] = $this->resolveCoverData($user, $generus);
 
-        // ── 5. Generate PDF ────────────────────────────────────────────────
+        // ── 6. Generate PDF ────────────────────────────────────────────────
         $pdf = Pdf::loadView('pjp-wilayah.e-raport.cover-pdf', [
-            'pancasilaBase64' => $pancasilaBase64,
-            'logoBase64'      => $logoBase64,
-            'namaInstansi'    => $namaInstansi,
-            'alamatInstansi'  => $alamatInstansi,
-            'generuses'       => collect([$generus]),
-            'judul'           => 'Buku Laporan Perkembangan Santri',
-            'subJudul'        => 'Pendidikan Generasi Qurani',
+            'frameBase64'         => $frameBase64,
+            'coverElementsBase64' => $coverElementsBase64,
+            'logoBase64'          => $logoBase64,
+            'namaInstansi'        => $namaInstansi,
+            'alamatInstansi'      => $alamatInstansi,
+            'generuses'           => collect([$generus]),
+            'tagline'             => 'Mewujudkan Generasi Penerus yang Profesional Religius, '
+                                   . 'memiliki 29 Karakter Luhur dan meraih Tri Sukses Generus',
         ])->setPaper('a4', 'portrait');
 
         $filename = 'Cover_Raport_' . Str::slug($generus->name) . '.pdf';
@@ -191,10 +200,10 @@ class CoverSettingController extends Controller
         if ($setting && $setting->nama_instansi) {
             $namaInstansi = $setting->nama_instansi;
         } elseif ($generus->location) {
-            $namaInstansi = 'Kelompok ' . $generus->location->name;
+            $namaInstansi = 'KELOMPOK ' . $generus->location->name;
         } elseif ($user->pjp_level === 'kelompok' && $user->location_id) {
             $loc = Location::find($user->location_id);
-            $namaInstansi = $loc ? 'TPA ' . $loc->name : "Taman Pendidikan Al-Qur'an";
+            $namaInstansi = $loc ? 'KELOMPOK ' . $loc->name : "Taman Pendidikan Al-Qur'an";
         } else {
             $namaInstansi = "Taman Pendidikan Al-Qur'an";
         }

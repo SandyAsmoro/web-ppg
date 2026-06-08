@@ -4,387 +4,278 @@
     <meta charset="UTF-8" />
     <title>Cover Raport</title>
     <style>
-        /* ── Reset ──────────────────────────────────────────────────────── */
-        body, p, h1, h2, h3, h4, h5, h6, table, th, td, div { box-sizing: border-box; margin: 0; padding: 0; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
 
-        @page {
-            size: A4 portrait;
-            margin: 14mm;
-        }
+        @page { size: A4 portrait; margin: 0; }
 
         body {
             font-family: "Times New Roman", Times, serif;
-            font-size: 11pt;
             color: #1a1a1a;
             background: #fff;
+            width: 210mm;
+            height: 297mm;
+            overflow: hidden;
+        }
+
+        .page-break { page-break-after: always; }
+
+        .cover {
+            width: 210mm;
+            height: 297mm;
+            position: relative;
+            overflow: hidden;
+            background: #fff;
+        }
+
+        /* frame.png — background layer penuh */
+        .cover-frame {
+            position: absolute;
+            top: 0; left: 0;
+            width: 210mm;
+            height: 297mm;
+            z-index: 1;
+        }
+
+        /* Konten di atas frame */
+        .cover-content {
+            position: absolute;
+            top: 0; left: 0;
+            width: 210mm;
+            height: 297mm;
+            z-index: 2;
             text-align: center;
         }
 
-        /* ── Page break ─────────────────────────────────────────────────── */
-        .cover-page { page-break-after: always; }
-        .cover-page:last-child { page-break-after: auto; }
-
-        /* ════════════════════════════════════════════════════════════════
-         * ELEMEN DEKORATIF — semua position:fixed agar muncul tiap halaman
-         * dan tidak mempengaruhi flow konten.
-         * ════════════════════════════════════════════════════════════════ */
-
-        /* ── Border ganda luar ───────────────────────────────────────────── */
-        /* margin @page = 14mm, border outer 8mm dari tepi → offset -6mm     */
-        .border-outer {
-            position: fixed;
-            top: -6mm; left: -6mm; right: -6mm; bottom: -6mm;
-            border: 2.5pt solid #1a3a5c;
+        /* Layout tabel utama */
+        .layout-table {
+            width: 210mm;
+            height: 297mm;
+            border-collapse: collapse;
         }
-        .border-inner {
-            position: fixed;
-            top: -3.5mm; left: -3.5mm; right: -3.5mm; bottom: -3.5mm;
-            border: 0.8pt solid #1a3a5c;
-        }
+        .layout-table > tr > td { padding: 0; vertical-align: top; }
+
+        /* Margin sisi: hindari ornamen pojok frame.png */
+        .col-side { width: 22mm; }
+
+        /* Spacer atas: hindari garis hias atas frame.png */
+        .spacer-top { height: 26mm; }
+
+        /* Spacer bawah: hindari garis hias bawah frame.png */
+        .spacer-bottom { height: 22mm; }
 
         /*
-         * ── Band warna atas & bawah ──────────────────────────────────────
-         * Dua strip solid di tepi atas dan bawah halaman fisik.
-         * Lebar sama dengan lebar kertas A4 = 210mm.
-         * Ditempatkan tepat di dalam border outer (8mm dari tepi).
-         * offset = -(14mm - 8mm) = -6mm sama dengan border outer.
+         * cover-elements.png — SATU gambar, tampil SEKALI.
+         *
+         * height:110mm mengunci tinggi render. DomPDF akan scale
+         * width secara proporsional (width:auto).
+         * Gambar ditampilkan center via text-align:center pada wrapper.
+         *
+         * TUNING jika masih ada ruang kosong berlebih di bawah gambar:
+         *   → Naikkan height (misal 150mm atau 155mm)
+         * TUNING jika gambar terpotong bawah / overflow:
+         *   → Turunkan height (misal 140mm atau 135mm)
          */
-        .band-top {
-            position: fixed;
-            top: -6mm; left: -6mm; right: -6mm;
-            height: 10mm;
-            background-color: #1a3a5c;
-        }
-        .band-bottom {
-            position: fixed;
-            bottom: -6mm; left: -6mm; right: -6mm;
-            height: 10mm;
-            background-color: #1a3a5c;
-        }
-
-        /*
-         * ── Ornamen sudut — motif "buku terbuka" di 4 pojok ─────────────
-         * Setiap sudut dibentuk dari 2 div tipis (horizontal + vertikal)
-         * yang membentuk tanda siku, diletakkan tepat di dalam border inner.
-         * Ukuran setiap kaki siku = 12mm panjang, 2pt tebal.
-         * Offset dari tepi kertas: border inner ada di -3.5mm dari margin,
-         * margin 14mm → dari tepi kertas = 14 - 3.5 = 10.5mm.
-         * Kita mau siku mulai di 10.5mm dari tepi kertas,
-         * → offset dari area konten = -(14mm - 10.5mm) = -3.5mm ✓ (sudah pas).
-         */
-
-        /* Sudut kiri atas */
-        .corner-tl-h {
-            position: fixed;
-            top: 1.5mm; left: 1.5mm;
-            width: 14mm; height: 2.5pt;
-            background-color: #c8a84b;
-        }
-        .corner-tl-v {
-            position: fixed;
-            top: 1.5mm; left: 1.5mm;
-            width: 2.5pt; height: 14mm;
-            background-color: #c8a84b;
-        }
-
-        /* Sudut kanan atas */
-        .corner-tr-h {
-            position: fixed;
-            top: 1.5mm; right: 1.5mm;
-            width: 14mm; height: 2.5pt;
-            background-color: #c8a84b;
-        }
-        .corner-tr-v {
-            position: fixed;
-            top: 1.5mm; right: 1.5mm;
-            width: 2.5pt; height: 14mm;
-            background-color: #c8a84b;
-        }
-
-        /* Sudut kiri bawah */
-        .corner-bl-h {
-            position: fixed;
-            bottom: 1.5mm; left: 1.5mm;
-            width: 14mm; height: 2.5pt;
-            background-color: #c8a84b;
-        }
-        .corner-bl-v {
-            position: fixed;
-            bottom: 1.5mm; left: 1.5mm;
-            width: 2.5pt; height: 14mm;
-            background-color: #c8a84b;
-        }
-
-        /* Sudut kanan bawah */
-        .corner-br-h {
-            position: fixed;
-            bottom: 1.5mm; right: 1.5mm;
-            width: 14mm; height: 2.5pt;
-            background-color: #c8a84b;
-        }
-        .corner-br-v {
-            position: fixed;
-            bottom: 1.5mm; right: 1.5mm;
-            width: 2.5pt; height: 14mm;
-            background-color: #c8a84b;
-        }
-
-        /*
-         * ── Garis aksen samping kiri & kanan ────────────────────────────
-         * Dua garis vertikal tipis di sisi kiri dan kanan,
-         * berjarak 5mm dari border inner, memberi kedalaman visual.
-         */
-        .accent-left {
-            position: fixed;
-            top: 8mm; bottom: 8mm;
-            left: 2.5mm;
-            width: 1pt;
-            background-color: #c8a84b;
-        }
-        .accent-right {
-            position: fixed;
-            top: 8mm; bottom: 8mm;
-            right: 2.5mm;
-            width: 1pt;
-            background-color: #c8a84b;
-        }
-
-        /* ════════════════════════════════════════════════════════════════
-         * CENTERING VERTIKAL — table/table-cell (satu-satunya yang
-         * didukung DomPDF; flexbox/grid tidak bekerja).
-         * ════════════════════════════════════════════════════════════════ */
-        .v-center-wrapper {
-            position: fixed;
-            top: -14mm; left: -14mm; right: -14mm; bottom: -14mm;
-            width: 210mm; height: 297mm;
-            display: table;
-        }
-        .v-center-cell {
-            display: table-cell;
-            vertical-align: middle;
-            text-align: center;
-            padding: 20mm 18mm;
-        }
-
-        /* ── Main content ────────────────────────────────────────────────── */
-        main { width: 100%; }
-
-        /* ── Logo Pancasila ──────────────────────────────────────────────── */
-        .logo-row { text-align: center; margin-bottom: 6pt; }
-        .logo-pancasila { width: 54pt; height: 54pt; }
-
-        /* ── Blok judul — berlatar warna navy ────────────────────────────── */
-        /*
-         * Latar warna pada blok judul memberi identitas visual yang kuat
-         * dan konsisten dengan warna band atas/bawah.
-         * Padding horizontal lebih besar supaya teks tidak terlalu mepet border.
-         */
-        .judul-block {
-            background-color: #1a3a5c;
-            padding: 8pt 16pt 8pt 16pt;
-            margin: 6pt 0 0 0;
-        }
-        .judul {
-            font-size: 14pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            line-height: 1.3;
-            color: #ffffff;
-            margin: 0;
-        }
-        .sub-judul {
-            font-size: 10.5pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.8px;
-            color: #c8a84b;
-            margin-top: 2pt;
-        }
-
-        /* ── Garis pemisah ───────────────────────────────────────────────── */
-        .divider {
-            border: none;
-            border-top: 1.5pt solid #1a3a5c;
-            margin: 6pt 0;
-        }
-        .divider-gold {
-            border: none;
-            border-top: 0.8pt solid #c8a84b;
-            margin: 2pt 0;
-        }
-
-        /* ── Logo instansi ───────────────────────────────────────────────── */
-        .logo-instansi-wrap { text-align: center; margin: 14pt auto; }
-        .logo-instansi-img  { width: 96pt; height: 96pt; }
-        .logo-instansi-placeholder {
-            width: 96pt; height: 96pt;
-            border: 1.5pt dashed #9ca3af;
+        .cover-elements-img {
+            height: 110mm;
+            width: auto;
+            display: block;
             margin: 0 auto;
         }
 
-        /* ── Nama instansi ───────────────────────────────────────────────── */
+        /* Garis SVG pemisah */
+        .mid-line-wrap { text-align: center; padding: 2mm 0; }
+
+        /* Logo instansi custom */
+        .logo-instansi-wrap { text-align: center; padding: 2mm 0; }
+        .logo-instansi-img  { width: 45mm; height: 45mm; }
+        .logo-instansi-placeholder {
+            width: 45mm; height: 45mm;
+            border: 2pt dashed #9ca3af;
+            margin: 0 auto; display: block;
+        }
+
+        /* Nama instansi */
         .nama-instansi {
             font-size: 13pt;
             font-weight: bold;
             text-transform: uppercase;
-            letter-spacing: 1px;
+            letter-spacing: 1.5px;
+            color: #1a5c4a;
             line-height: 1.3;
-            color: #1a3a5c;
-            margin-bottom: 2pt;
-        }
-        .alamat-instansi {
-            font-size: 9.5pt;
-            color: #444;
-            line-height: 1.4;
-            margin-bottom: 10pt;
-        }
-
-        /* ── Box nama santri ─────────────────────────────────────────────── */
-        /*
-         * Aksen garis kiri & kanan pada box memberi kesan "cap" / stempel
-         * resmi tanpa harus menambah elemen baru.
-         * border-left & border-right berwarna emas; border atas/bawah navy.
-         */
-        .nama-generus-section { margin-top: 10pt; }
-        .nama-generus-label {
-            font-size: 9pt;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #1a3a5c;
-            margin-bottom: 4pt;
-            font-weight: bold;
-        }
-        .nama-generus-box {
-            width: 70%;
-            margin: 0 auto;
-            border-top: 2pt solid #1a3a5c;
-            border-bottom: 2pt solid #1a3a5c;
-            border-left: 5pt solid #c8a84b;
-            border-right: 5pt solid #c8a84b;
-            padding: 7pt 12pt;
-            font-size: 13.5pt;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #1a1a1a;
-            background-color: #f8f6f0;
-        }
-
-        /* ── Ornamen bawah ───────────────────────────────────────────────── */
-        .bottom-ornament {
-            margin-top: 14pt;
             text-align: center;
-            font-size: 8.5pt;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: #1a3a5c;
-            font-weight: bold;
+            padding-bottom: 1.5mm;
         }
-        /* titik pemisah kiri-kanan teks ornamen bawah */
-        .ornament-line {
-            display: inline-block;
-            width: 20pt;
-            height: 0.8pt;
-            background-color: #c8a84b;
-            vertical-align: middle;
-            margin: 0 5pt;
+
+        /* Alamat instansi */
+        .alamat-instansi {
+            font-size: 11pt;
+            color: #444;
+            line-height: 1.5;
+            text-align: center;
+            padding-bottom: 2mm;
+        }
+
+        /* Kotak nama santri */
+        .kotak-nama-wrap { text-align: center; padding: 3mm 0 1.5mm 0; }
+        .kotak-nama-table {
+            margin: 0 auto;
+            border-collapse: collapse;
+            border: 2pt solid #1a5c4a;
+            background-color: #f0faf5;
+            width: 90%;
+        }
+        .kotak-nama-table td { padding: 3.5mm 8mm; text-align: center; }
+        .kotak-nama-text {
+            font-size: 15pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #1a1a1a;
+            line-height: 1.3;
+        }
+
+        /* Tagline */
+        .tagline-wrap { padding: 1.5mm 6mm 0 6mm; text-align: center; }
+        .tagline-text {
+            font-size: 12pt;
+            font-weight: bold;
+            font-style: italic;
+            color: #1a5c4a;
+            line-height: 1.5;
+            text-align: center;
         }
     </style>
 </head>
 <body>
 
-{{-- ═══════════════════════════════════════════════════════════════════════
-     DEKORATIF — semua position:fixed, dideklarasikan sekali di luar loop.
-     ═══════════════════════════════════════════════════════════════════════ --}}
-
-{{-- Border ganda --}}
-<div class="border-outer"></div>
-<div class="border-inner"></div>
-
-{{-- Band warna solid atas & bawah --}}
-<div class="band-top"></div>
-<div class="band-bottom"></div>
-
-{{-- Ornamen sudut emas (8 div = 4 pojok × 2 kaki siku) --}}
-<div class="corner-tl-h"></div><div class="corner-tl-v"></div>
-<div class="corner-tr-h"></div><div class="corner-tr-v"></div>
-<div class="corner-bl-h"></div><div class="corner-bl-v"></div>
-<div class="corner-br-h"></div><div class="corner-br-v"></div>
-
-{{-- Garis aksen vertikal samping --}}
-<div class="accent-left"></div>
-<div class="accent-right"></div>
-
-{{-- ═══════════════════════════════════════════════════════════════════════
-     CENTERING VERTIKAL — table/table-cell wrapper
-     ═══════════════════════════════════════════════════════════════════════ --}}
-<div class="v-center-wrapper">
-    <div class="v-center-cell">
+@php
+$midLineSvg = static function(): string {
+    $w = 500; $h = 20; $mid = $w / 2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="6mm"'
+         . ' viewBox="0 0 ' . $w . ' ' . $h . '">'
+         . '<circle cx="12"         cy="10" r="3"  fill="#1a5c4a"/>'
+         . '<circle cx="26"         cy="10" r="2"  fill="#1a5c4a"/>'
+         . '<circle cx="' . ($w-12) . '" cy="10" r="3"  fill="#1a5c4a"/>'
+         . '<circle cx="' . ($w-26) . '" cy="10" r="2"  fill="#1a5c4a"/>'
+         . '<line x1="36" y1="10" x2="' . ($mid-28) . '" y2="10"'
+         .     ' stroke="#1a5c4a" stroke-width="1.2"/>'
+         . '<line x1="' . ($mid+28) . '" y1="10" x2="' . ($w-36) . '" y2="10"'
+         .     ' stroke="#1a5c4a" stroke-width="1.2"/>'
+         . '<polygon points="' . $mid . ',2 ' . ($mid+10) . ',10 '
+         .     $mid . ',18 ' . ($mid-10) . ',10" fill="#1a5c4a"/>'
+         . '<circle cx="' . ($mid-20) . '" cy="10" r="3"'
+         .     ' fill="none" stroke="#1a5c4a" stroke-width="1"/>'
+         . '<circle cx="' . ($mid+20) . '" cy="10" r="3"'
+         .     ' fill="none" stroke="#1a5c4a" stroke-width="1"/>'
+         . '</svg>';
+};
+@endphp
 
 @foreach ($generuses as $generus)
 
-<div class="cover-page">
-    <main>
+<div class="cover">
 
-        {{-- Logo Pancasila --}}
-        <div class="logo-row">
-            @if ($pancasilaBase64)
-                <img class="logo-pancasila" src="{{ $pancasilaBase64 }}" alt="Logo Pancasila" />
-            @else
-                <div style="width:54pt;height:54pt;border:1pt dashed #aaa;margin:0 auto;"></div>
-            @endif
-        </div>
+    {{-- Layer 1: frame.png — ornamen pojok + border + garis hias ─────── --}}
+    @if ($frameBase64)
+        <img class="cover-frame" src="{{ $frameBase64 }}" alt="" />
+    @endif
 
-        {{-- Blok judul berlatar navy --}}
-        <div class="judul-block">
-            <div class="judul">Laporan Hasil Belajar Santri</div>
-            <div class="sub-judul">Taman Pendidikan Al Qur'an</div>
-        </div>
+    {{-- Layer 2: Konten ──────────────────────────────────────────────── --}}
+    <div class="cover-content">
+        <table class="layout-table">
+            <tr>
+                <td class="col-side"></td>
+                <td style="vertical-align:top;">
+                    <table style="width:100%; border-collapse:collapse;">
 
-        {{-- Garis pemisah setelah judul --}}
-        <hr class="divider-gold" />
-        <hr class="divider" />
+                        {{-- Spacer atas --}}
+                        <tr><td class="spacer-top"></td></tr>
 
-        {{-- Logo Instansi --}}
-        <div class="logo-instansi-wrap">
-            @if ($logoBase64)
-                <img class="logo-instansi-img" src="{{ $logoBase64 }}" alt="Logo Instansi" />
-            @else
-                <div class="logo-instansi-placeholder"></div>
-            @endif
-        </div>
+                        {{-- ══ cover-elements.png — SATU gambar, SEKALI tampil ══ --}}
+                        @if ($coverElementsBase64)
+                            <tr><td style="text-align:center;">
+                                <img class="cover-elements-img"
+                                     src="{{ $coverElementsBase64 }}" alt="" />
+                            </td></tr>
+                        @endif
 
-        {{-- Garis pemisah sebelum nama instansi --}}
-        <hr class="divider" />
-        <hr class="divider-gold" />
+                        {{-- ══ BLOK DINAMIS ════════════════════════════════════ --}}
 
-        {{-- Nama & Alamat Instansi --}}
-        <div class="nama-instansi" style="margin-top:6pt;">{{ $namaInstansi }}</div>
-        @if ($alamatInstansi)
-            <div class="alamat-instansi">{{ $alamatInstansi }}</div>
-        @endif
+                        {{-- Garis SVG pemisah --}}
+                        <tr><td>
+                            <div class="mid-line-wrap">{!! $midLineSvg() !!}</div>
+                        </td></tr>
 
-        {{-- Box Nama Santri --}}
-        <div class="nama-generus-section">
-            <div class="nama-generus-label">Nama Santri</div>
-            <div class="nama-generus-box">{{ $generus->name }}</div>
-        </div>
+                        {{-- Logo instansi custom --}}
+                        <tr><td>
+                            <div class="logo-instansi-wrap">
+                                @if ($logoBase64)
+                                    <img class="logo-instansi-img"
+                                         src="{{ $logoBase64 }}" alt="" />
+                                @else
+                                    <div class="logo-instansi-placeholder"></div>
+                                @endif
+                            </div>
+                        </td></tr>
 
-        {{-- Ornamen bawah dengan garis emas kiri-kanan --}}
-        <div class="bottom-ornament">
-            <span class="ornament-line"></span>
-            Penggerak Pembina Generus Kediri Barat
-            <span class="ornament-line"></span>
-        </div>
+                        {{-- Nama instansi --}}
+                        <tr><td>
+                            <div class="nama-instansi">{{ $namaInstansi }}</div>
+                        </td></tr>
 
-    </main>
+                        {{-- Alamat --}}
+                        @if ($alamatInstansi)
+                            <tr><td>
+                                <div class="alamat-instansi">{{ $alamatInstansi }}</div>
+                            </td></tr>
+                        @endif
+
+                        {{-- Kotak nama santri --}}
+                        <tr><td>
+                            <div class="kotak-nama-wrap">
+                                <table class="kotak-nama-table">
+                                    <tr>
+                                        <td>
+                                            <div style="font-size:8pt; text-transform:uppercase;
+                                                letter-spacing:2px; color:#1a5c4a;
+                                                text-align:center; margin-bottom:1.5mm;">
+                                                Nama Santri
+                                            </div>
+                                            <span class="kotak-nama-text">
+                                                {{ $generus->name }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </td></tr>
+
+                        {{-- Tagline --}}
+                        @if (!empty($tagline))
+                            <tr><td>
+                                <div class="tagline-wrap">
+                                    <div class="tagline-text">{{ $tagline }}</div>
+                                </div>
+                            </td></tr>
+                        @endif
+
+                        {{-- Spacer bawah --}}
+                        <tr><td class="spacer-bottom"></td></tr>
+
+                    </table>
+                </td>
+                <td class="col-side"></td>
+            </tr>
+        </table>
+    </div>
+
 </div>
 
-@endforeach
+@if (! $loop->last)
+    <div class="page-break"></div>
+@endif
 
-    </div>{{-- .v-center-cell --}}
-</div>{{-- .v-center-wrapper --}}
+@endforeach
 
 </body>
 </html>
