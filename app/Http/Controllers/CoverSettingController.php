@@ -61,7 +61,7 @@ class CoverSettingController extends Controller
             'logo_custom'          => ['nullable', 'image', 'max:2048'],
             'nama_instansi_option' => ['required', 'in:default,custom'],
             'nama_instansi_custom' => ['nullable', 'string', 'max:255'],
-            'alamat_instansi'      => ['nullable', 'string', 'max:1000'],
+            'alamat_instansi'      => ['required', 'string', 'max:1000'],
         ]);
 
         // ── Ambil atau buat setting baru ───────────────────────────────────
@@ -91,9 +91,7 @@ class CoverSettingController extends Controller
             : null;  // null = sistem pakai nama default dari lokasi
 
         // ── Proses alamat instansi ─────────────────────────────────────────
-        $setting->alamat_instansi = $request->filled('alamat_instansi')
-            ? trim($request->alamat_instansi)
-            : null;
+        $setting->alamat_instansi = trim($request->alamat_instansi);
 
         $setting->save();
 
@@ -209,26 +207,18 @@ class CoverSettingController extends Controller
         }
 
         // ── Alamat instansi ────────────────────────────────────────────────
-        if ($setting && $setting->alamat_instansi) {
-            $alamatInstansi = $setting->alamat_instansi;
-        } elseif ($generus->location?->address) {
-            $alamatInstansi = $generus->location->address;
-        } elseif ($user->pjp_level === 'kelompok' && $user->location_id) {
-            $loc = Location::find($user->location_id);
-            $alamatInstansi = $loc?->address ?? '';
-        } else {
-            $alamatInstansi = '';
-        }
+        // Alamat wajib diisi saat setup, jadi selalu ambil dari setting.
+        $alamatInstansi = $setting?->alamat_instansi ?? '';
 
         return [$logoBase64, $namaInstansi, $alamatInstansi];
     }
 
-    /** Logo default sistem dalam base64. */
+    /** Logo default sistem dalam base64 (SVG). */
     private function defaultLogoBase64(): string
     {
         $path = public_path('images/logo.png');
         return file_exists($path)
-            ? 'data:image/png;base64,' . base64_encode(file_get_contents($path))
+            ? 'data:image/svg+xml;base64,' . base64_encode(file_get_contents($path))
             : '';
     }
 

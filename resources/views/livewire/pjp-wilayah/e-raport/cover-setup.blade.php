@@ -86,7 +86,7 @@
                             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                                 Logo dari
                                 <code class="bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300
-                                    px-1 py-0.5 rounded text-[11px]">public/images/logo.png</code>
+                                    px-1 py-0.5 rounded text-[11px]">public/images/logo.svg</code>
                             </p>
                         </div>
                     </label>
@@ -224,13 +224,17 @@
                     <flux:field>
                         <flux:label>
                             Alamat Instansi
-                            <span class="text-zinc-400 dark:text-zinc-500 font-normal">(Opsional)</span>
+                            <span class="text-red-500 font-semibold ml-0.5">*</span>
                         </flux:label>
                         <flux:textarea
                             name="alamat_instansi"
                             rows="2"
-                            placeholder="Contoh: Jl. Melati No. 1, Kediri"
-                            value="{{ old('alamat_instansi', $setting?->alamat_instansi ?? $defaultAlamatInstansi) }}" />
+                            required
+                            placeholder="Contoh: Kelurahan Mrican, Kec. Mojoroto, Kota Kediri"
+                            value="{{ old('alamat_instansi', $setting?->alamat_instansi ?? '') }}" />
+                        <flux:description>
+                            Format: Desa/Kelurahan, Kecamatan, Kota/Kab.
+                        </flux:description>
                         @error('alamat_instansi')
                             <span class="text-danger-600 dark:text-danger-400 text-xs mt-1 block">
                                 {{ $message }}

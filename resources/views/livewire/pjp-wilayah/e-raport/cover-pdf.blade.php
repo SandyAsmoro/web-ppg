@@ -134,8 +134,8 @@
             line-height: 1.3;
         }
 
-        /* Tagline */
-        .tagline-wrap { padding: 1.5mm 6mm 0 6mm; text-align: center; }
+        /* Tagline — lebar sejajar dengan kotak-nama-table (70%) */
+        .tagline-wrap { width: 70%; margin: 0 auto; padding: 1.5mm 0 0 0; text-align: center; }
         .tagline-text {
             font-size: 12pt;
             font-weight: bold;
