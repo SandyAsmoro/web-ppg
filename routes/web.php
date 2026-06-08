@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BiodataPreviewController;
 use App\Http\Controllers\CoverSettingController;
+use App\Http\Controllers\FullRaportController;
 use App\Http\Controllers\RaportPreviewController;
 use App\Http\Middleware\BlockGuestUser;
 use App\Livewire\AdminBidang\FundManagement;
@@ -151,6 +152,10 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
             // Cover Raport
             Volt::route('cover', 'super-admin.e-raport.cover-list')->name('cover.index');
             Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
+
+            // Full Raport
+            Volt::route('full-raport', 'pjp-wilayah.e-raport.full-raport-list')->name('full.index');
+            Route::get('full-raport/{generusId}/pdf', [FullRaportController::class, 'downloadPdf'])->name('full.pdf');
         });
     });
 
@@ -235,6 +240,10 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             // Cover Raport
             Volt::route('cover', 'bidang.e-raport.cover-list')->name('cover.index');
             Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
+
+            // Full Raport
+            Volt::route('full-raport', 'pjp-wilayah.e-raport.full-raport-list')->name('full.index');
+            Route::get('full-raport/{generusId}/pdf', [FullRaportController::class, 'downloadPdf'])->name('full.pdf');
         });
     });
 
@@ -275,6 +284,10 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
             Route::get('cover/setup', [CoverSettingController::class, 'setup'])->name('cover.setup');
             Route::post('cover/save', [CoverSettingController::class, 'save'])->name('cover.save');
             Route::get('cover/{generusId}/pdf', [CoverSettingController::class, 'downloadPdf'])->name('cover.pdf');
+
+            // Full Raport
+            Volt::route('full-raport', 'pjp-wilayah.e-raport.full-raport-list')->name('full.index');
+            Route::get('full-raport/{generusId}/pdf', [FullRaportController::class, 'downloadPdf'])->name('full.pdf');
         });
     });
 

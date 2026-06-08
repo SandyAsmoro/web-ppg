@@ -425,6 +425,10 @@
                             :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
                             Cover Raport
                         </flux:navlist.item>
+                        <flux:navlist.item icon="document-text" :href="route('pjp-wilayah.e-raport.full.index')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.full.index')" wire:navigate>
+                            Full Raport
+                        </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
 
