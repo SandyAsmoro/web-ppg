@@ -14,11 +14,11 @@
         .kop-judul { font-size: 13.5pt; font-weight: bold; margin-top: 2pt; text-transform: uppercase; }
         .kop-line-wrap { margin-top: 6pt; border-bottom: 2.5pt double #111; }
 
-        footer { position: fixed; bottom: -20mm; left: 0; right: 0; height: 15mm; }
+        /* footer { position: fixed; bottom: -20mm; left: 0; right: 0; height: 15mm; }
         .footer-table { width: 100%; border-collapse: collapse; margin-top: 4pt; }
         .footer-table td { vertical-align: middle; }
         .footer-line-td { width: 38%; border-top: 1pt solid #9ca3af; margin-top: 1pt; }
-        .footer-text-td { width: 24%; text-align: center; padding: 0 5pt; white-space: nowrap; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; }
+        .footer-text-td { width: 24%; text-align: center; padding: 0 5pt; white-space: nowrap; font-family: Arial, Helvetica, sans-serif; font-size: 8.5pt; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; color: #6b7280; } */
 
         main { width: 100%; padding-top: 10pt; }
         .tabel-data { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 11pt; margin-bottom: 30pt;}
@@ -30,6 +30,51 @@
         /* FOTO: wrapper div membatasi area, img mengisi penuh tanpa distorsi */
         .foto-wrapper { width: 3cm; height: 4cm; border: 1pt solid #9ca3af; overflow: hidden; }
         .foto-img     { width: 3cm; height: 4cm; }
+
+        /* ── FOOTER & PAGE NUMBER ────────────────────────── */
+        footer {
+            position: fixed;
+            bottom: -20mm;
+            left: 0;
+            right: 0;
+            height: 15mm;
+        }
+
+        .footer-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4pt;
+        }
+        
+        /* Tambahan: Tarik semua isi kolom footer ke tengah vertikal */
+        .footer-table td {
+            vertical-align: middle; 
+        }
+        
+        .footer-line-td {
+            width: 38%;
+        }
+        
+        /* Tambahan: Garis dipindah ke div, diberi sedikit margin agar pas di tengah font Arial */
+        .footer-line {
+            border-top: 1pt solid #9ca3af;
+            margin-top: 1pt; 
+        }
+
+        .footer-text-td {
+            width: 24%;
+            text-align: center;
+            padding: 0 5pt;
+            white-space: nowrap;
+        }
+        .footer-text {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 8.5pt;
+            font-weight: bold;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #6b7280;
+        }
     </style>
 </head>
 <body>
@@ -58,9 +103,11 @@
 <footer>
     <table class="footer-table">
         <tr>
-            <td class="footer-line-td"></td>
-            <td class="footer-text-td">PPG Kediri Barat</td>
-            <td class="footer-line-td"></td>
+            <td class="footer-line-td"><div class="footer-line"></div></td>
+            <td class="footer-text-td">
+                <span class="footer-text">PPG Kediri Barat</span>
+            </td>
+            <td class="footer-line-td"><div class="footer-line"></div></td>
         </tr>
     </table>
 </footer>

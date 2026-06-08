@@ -196,13 +196,13 @@
                             :current="request()->routeIs('admin.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
                         </flux:navlist.item>
-                        <flux:navlist.item icon="identification" :href="route('admin.e-raport.biodata.index')"
-                            :current="request()->routeIs('admin.e-raport.biodata.*')" wire:navigate>
-                            Biodata Generus
-                        </flux:navlist.item>
                         <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
                             Cover Raport
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="identification" :href="route('admin.e-raport.biodata.index')"
+                            :current="request()->routeIs('admin.e-raport.biodata.*')" wire:navigate>
+                            Biodata Generus
                         </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
@@ -409,21 +409,21 @@
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="E-Raport" expandable class="mt-4">
-                        <flux:navlist.item icon="clipboard-document-check" :href="route('pjp-wilayah.e-raport.list')"
-                            :current="request()->routeIs('pjp-wilayah.e-raport.list*')" wire:navigate>
-                            Data Raport
-                        </flux:navlist.item>
                         <flux:navlist.item icon="building-office-2" :href="route('pjp-wilayah.e-raport.tpa.index')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
+                            Cover Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="identification" :href="route('pjp-wilayah.e-raport.biodata.index')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.biodata.*')" wire:navigate>
                             Biodata Generus
                         </flux:navlist.item>
-                        <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
-                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
-                            Cover Raport
+                        <flux:navlist.item icon="clipboard-document-check" :href="route('pjp-wilayah.e-raport.list')"
+                            :current="request()->routeIs('pjp-wilayah.e-raport.list*')" wire:navigate>
+                            Data Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="document-text" :href="route('pjp-wilayah.e-raport.full.index')"
                             :current="request()->routeIs('pjp-wilayah.e-raport.full.index')" wire:navigate>

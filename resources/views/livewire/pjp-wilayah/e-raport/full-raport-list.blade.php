@@ -31,7 +31,7 @@ class extends Component {
         $query = Generus::with(['location'])->whereNull('deleted_at');
 
         // Hanya jenjang yang didukung
-        $query->whereIn('level', ['Caberawit', 'Pra Remaja', 'Remaja']);
+        $query->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
 
         // Scope per role
         if ($user->hasRole('pjp-wilayah')) {
@@ -128,7 +128,7 @@ class extends Component {
                 placeholder="Semua Jenjang">
                 <flux:select.option value="">Semua Jenjang</flux:select.option>
                 <flux:select.option value="Caberawit">Caberawit</flux:select.option>
-                <flux:select.option value="Pra Remaja">Pra Remaja</flux:select.option>
+                <flux:select.option value="Pra-Remaja">Pra-Remaja</flux:select.option>
                 <flux:select.option value="Remaja">Remaja</flux:select.option>
             </flux:select>
 
@@ -203,7 +203,7 @@ class extends Component {
                                 <flux:badge
                                     color="{{ match($item->level) {
                                         'Caberawit'  => 'green',
-                                        'Pra Remaja' => 'blue',
+                                        'Pra-Remaja' => 'blue',
                                         'Remaja'     => 'purple',
                                         default      => 'zinc'
                                     } }}"
@@ -279,7 +279,7 @@ class extends Component {
                     <flux:badge
                         color="{{ match($item->level) {
                             'Caberawit'  => 'green',
-                            'Pra Remaja' => 'blue',
+                            'Pra-Remaja' => 'blue',
                             'Remaja'     => 'purple',
                             default      => 'zinc'
                         } }}"

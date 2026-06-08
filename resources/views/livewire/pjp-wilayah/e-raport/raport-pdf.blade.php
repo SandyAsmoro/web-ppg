@@ -316,9 +316,9 @@
         <thead>
             <tr>
                 <th class="col-no">No</th>
-                <th style="text-align:left;">Materi</th>
+                <th style="text-align:center;">Materi</th>
                 <th class="col-val">Nilai</th>
-                <th style="text-align:left;">Capaian Target</th>
+                <th style="text-align:center;">Capaian Target</th>
             </tr>
         </thead>
         <tbody>
