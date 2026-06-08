@@ -207,7 +207,7 @@
                         <div x-show="namaOption === 'custom'" x-transition x-cloak>
                             <flux:input
                                 name="nama_instansi_custom"
-                                placeholder="Contoh: TPA Bina Generus"
+                                placeholder="Contoh: Bina Generus"
                                 value="{{ old('nama_instansi_custom', $setting?->nama_instansi ?? '') }}"
                                 class="w-full" />
                             @error('nama_instansi_custom')

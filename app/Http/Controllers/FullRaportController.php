@@ -309,10 +309,10 @@ class FullRaportController extends Controller
         if ($setting && $setting->nama_instansi) {
             $namaInstansi = $setting->nama_instansi;
         } elseif ($generus->location) {
-            $namaInstansi = 'TPA ' . $generus->location->name;
+            $namaInstansi = 'KELOMPOK ' . $generus->location->name;
         } elseif ($user->pjp_level === 'kelompok' && $user->location_id) {
             $loc = Location::find($user->location_id);
-            $namaInstansi = $loc ? 'TPA ' . $loc->name : "Taman Pendidikan Al-Qur'an";
+            $namaInstansi = $loc ? 'KELOMPOK ' . $loc->name : "Taman Pendidikan Al-Qur'an";
         } else {
             $namaInstansi = "Taman Pendidikan Al-Qur'an";
         }
