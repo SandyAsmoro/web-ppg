@@ -137,8 +137,8 @@ class extends Component {
                 class="flex-1 sm:w-40 sm:flex-none"
                 placeholder="Semua Gender">
                 <flux:select.option value="">Semua Gender</flux:select.option>
-                <flux:select.option value="L">Laki-laki</flux:select.option>
-                <flux:select.option value="P">Perempuan</flux:select.option>
+                <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
+                <flux:select.option value="Perempuan">Perempuan</flux:select.option>
             </flux:select>
         </div>
     </div>

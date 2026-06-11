@@ -204,6 +204,10 @@
                             :current="request()->routeIs('admin.e-raport.biodata.*')" wire:navigate>
                             Biodata Generus
                         </flux:navlist.item>
+                        <flux:navlist.item icon="document-text" :href="route('admin.e-raport.full.index')"
+                            :current="request()->routeIs('admin.e-raport.full.*')" wire:navigate>
+                            Full Raport
+                        </flux:navlist.item>
                     </flux:navlist.group>
                 @endrole
 
@@ -385,6 +389,10 @@
                             :current="request()->routeIs('bidang.e-raport.biodata.*')" wire:navigate>
                             Biodata Generus
                         </flux:navlist.item>
+                        <flux:navlist.item icon="document-text" :href="route('bidang.e-raport.full.index')"
+                            :current="request()->routeIs('bidang.e-raport.full.*')" wire:navigate>
+                            Full Raport
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                 @endrole
@@ -430,7 +438,7 @@
                             Data Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="document-text" :href="route('pjp-wilayah.e-raport.full.index')"
-                            :current="request()->routeIs('pjp-wilayah.e-raport.full.index')" wire:navigate>
+                            :current="request()->routeIs('pjp-wilayah.e-raport.full.*')" wire:navigate>
                             Full Raport
                         </flux:navlist.item>
                     </flux:navlist.group>
