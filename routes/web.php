@@ -150,8 +150,10 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
             Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
 
             // Cover Raport
-            Volt::route('cover', 'super-admin.e-raport.cover-list')->name('cover.index');
-            Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
+            Volt::route('cover', 'pjp-wilayah.e-raport.cover-list')->name('cover.index');
+            Route::get('cover/setup', [CoverSettingController::class, 'setup'])->name('cover.setup');
+            Route::post('cover/save', [CoverSettingController::class, 'save'])->name('cover.save');
+            Route::get('cover/{generusId}/pdf', [CoverSettingController::class, 'downloadPdf'])->name('cover.pdf');
 
             // Full Raport
             Volt::route('full-raport', 'pjp-wilayah.e-raport.full-raport-list')->name('full.index');
@@ -238,8 +240,10 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
             Route::get('/biodata/{generusId}/preview/pdf', [BiodataPreviewController::class, 'downloadPdf'])->name('biodata.preview.pdf');
 
             // Cover Raport
-            Volt::route('cover', 'bidang.e-raport.cover-list')->name('cover.index');
-            Route::get('cover/{generusId}/pdf', [CoverController::class, 'downloadPdf'])->name('cover.pdf');
+            Volt::route('cover', 'pjp-wilayah.e-raport.cover-list')->name('cover.index');
+            Route::get('cover/setup', [CoverSettingController::class, 'setup'])->name('cover.setup');
+            Route::post('cover/save', [CoverSettingController::class, 'save'])->name('cover.save');
+            Route::get('cover/{generusId}/pdf', [CoverSettingController::class, 'downloadPdf'])->name('cover.pdf');
 
             // Full Raport
             Volt::route('full-raport', 'pjp-wilayah.e-raport.full-raport-list')->name('full.index');

@@ -196,8 +196,8 @@
                             :current="request()->routeIs('admin.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
                         </flux:navlist.item>
-                        <flux:navlist.item icon="book-open" :href="route('pjp-wilayah.e-raport.cover.index')"
-                            :current="request()->routeIs('pjp-wilayah.e-raport.cover.index')" wire:navigate>
+                        <flux:navlist.item icon="book-open" :href="route('admin.e-raport.cover.index')"
+                            :current="request()->routeIs('admin.e-raport.cover.*')" wire:navigate>
                             Cover Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="identification" :href="route('admin.e-raport.biodata.index')"
@@ -376,6 +376,10 @@
                         <flux:navlist.item icon="building-office-2" :href="route('bidang.e-raport.tpa.index')"
                             :current="request()->routeIs('bidang.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="book-open" :href="route('bidang.e-raport.cover.index')"
+                            :current="request()->routeIs('bidang.e-raport.cover.*')" wire:navigate>
+                            Cover Raport
                         </flux:navlist.item>
                         <flux:navlist.item icon="identification" :href="route('bidang.e-raport.biodata.index')"
                             :current="request()->routeIs('bidang.e-raport.biodata.*')" wire:navigate>
