@@ -184,7 +184,6 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         // }
 
         // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
-        // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
         $savedName = $this->entry->nama_orang_tua_wali ?? '';
         $parents = $this->parsedParentNames;
 
@@ -199,17 +198,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 $this->parent_name_source = 'manual';
             }
         } else {
-            // Jika e-raport baru dibuat (belum ada save data)
-            if (!empty($parents['ayah'])) {
-                $this->nama_orang_tua_wali = $parents['ayah'];
-                $this->parent_name_source = 'ayah';
-            } elseif (!empty($parents['ibu'])) {
-                $this->nama_orang_tua_wali = $parents['ibu'];
-                $this->parent_name_source = 'ibu';
-            } else {
-                $this->nama_orang_tua_wali = '';
-                $this->parent_name_source = 'manual';
-            }
+            // JIKA DATA BARU: Kosongkan agar dropdown mengarah ke "-- Pilih --"
+            $this->nama_orang_tua_wali = '';
+            $this->parent_name_source = '';
         }
 
         // ✅ Autofill nama_guru_kelas dari entry jika sudah pernah dipilih,
@@ -302,27 +293,40 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     {
         return [
             'ayah' => $this->generus->father_name ?? '',
-            'ibu'  => $this->generus->mother_name ?? '',
+            'ibu' => $this->generus->mother_name ?? '',
         ];
     }
 
     /**
      * Reaktif: saat dropdown source berubah, update nama_orang_tua_wali secara otomatis.
      */
-    public function updatedParentNameSource(string $value): void
-    {
-        if ($this->isLocked) {
-            return;
-        }
+    // public function updatedParentNameSource(string $value): void
+    // {
+    //     if ($this->isLocked) {
+    //         return;
+    //     }
 
+    //     $parents = $this->parsedParentNames;
+
+    //     $this->nama_orang_tua_wali = match ($value) {
+    //         'ayah' => $parents['ayah'] ?? '',
+    //         'ibu' => $parents['ibu'] ?? '',
+    //         'manual' => '',
+    //         default => '',
+    //     };
+    // }
+
+    public function updatedParentNameSource($value)
+    {
         $parents = $this->parsedParentNames;
 
-        $this->nama_orang_tua_wali = match ($value) {
-            'ayah' => $parents['ayah'] ?? '',
-            'ibu' => $parents['ibu'] ?? '',
-            'manual' => '',
-            default => '',
-        };
+        if ($value === 'ayah') {
+            $this->nama_orang_tua_wali = $parents['ayah'];
+        } elseif ($value === 'ibu') {
+            $this->nama_orang_tua_wali = $parents['ibu'];
+        } else {
+            $this->nama_orang_tua_wali = ''; // Kosongkan agar bisa diisi manual jika milih 'manual' atau kembali ke 'pilih'
+        }
     }
 
     #[Computed]
@@ -938,9 +942,28 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 sebelum raport diselesaikan.
             </p>
 
+            {{-- BARIS 1: Tempat dan Tanggal Tanda Tangan (Didahulukan) --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
+                <div>
+                    <flux:input wire:model="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
+                        :disabled="$this->isLocked" />
+                    @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
+                        <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
+                    @endif
+                </div>
 
-                {{-- ✅ Nama Guru Kelas — dropdown dari tabel teachers --}}
+                <div>
+                    <flux:input wire:model="tanggal_tanda_tangan" type="date" label="Tanggal"
+                        :disabled="$this->isLocked" />
+                    @if ($this->showCompletionErrors && empty($this->tanggal_tanda_tangan))
+                        <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tanggal wajib diisi</p>
+                    @endif
+                </div>
+            </div>
+
+            {{-- BARIS 2: Nama Guru Kelas & Nama Kepala TPA --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
+                {{-- ✅ Nama Guru Kelas --}}
                 <div>
                     <flux:select wire:model="nama_guru_kelas" label="Nama Guru Kelas"
                         placeholder="-- Pilih Guru Kelas --" :disabled="$this->isLocked" required>
@@ -967,7 +990,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     @endif
                 </div>
 
-                {{-- ✅ Nama Kepala TPA — dropdown dari tabel tpa_heads --}}
+                {{-- ✅ Nama Kepala TPA --}}
                 <div>
                     <flux:select wire:model="nama_kepala_tpa" label="Nama Kepala TPA"
                         placeholder="-- Pilih Kepala TPA --" :disabled="$this->isLocked" required>
@@ -990,9 +1013,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
-
-                {{-- ✅ Nama Orang Tua / Wali Murid — dropdown Ayah / Ibu / Manual --}}
+            {{-- BARIS 3: Nama Orang Tua / Wali Murid --}}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                {{-- ✅ Nama Orang Tua / Wali Murid --}}
                 <div>
                     <flux:select wire:model.live="parent_name_source" label="Nama Orang Tua / Wali Murid"
                         :disabled="$this->isLocked">
@@ -1032,24 +1055,6 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     @endif
                     @if ($this->showCompletionErrors && empty($this->nama_orang_tua_wali))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Nama Orang Tua / Wali wajib diisi</p>
-                    @endif
-                </div>
-
-                <div>
-                    <flux:input wire:model="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
-                        :disabled="$this->isLocked" />
-                    @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
-                        <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
-                    @endif
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                <div>
-                    <flux:input wire:model="tanggal_tanda_tangan" type="date" label="Tanggal"
-                        :disabled="$this->isLocked" />
-                    @if ($this->showCompletionErrors && empty($this->tanggal_tanda_tangan))
-                        <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tanggal wajib diisi</p>
                     @endif
                 </div>
             </div>
