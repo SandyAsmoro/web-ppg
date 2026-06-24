@@ -38,7 +38,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
     // Kontak
     public $whatsapp = '';
-    public $parent_name = '';
+    public $father_name = ''; // Menggantikan parent_name
+    public $mother_name = '';
     public $parent_phone = '';
 
     // Data Mahasiswa
@@ -174,7 +175,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             // 1. Filter Search
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('name', 'like', '%' . $this->search . '%')->orWhere('parent_name', 'like', '%' . $this->search . '%');
+                    $q->where('name', 'like', '%' . $this->search . '%')
+                      ->orWhere('father_name', 'like', '%' . $this->search . '%')
+                      ->orWhere('mother_name', 'like', '%' . $this->search . '%');
                 });
             })
             // 2. Filter Level
@@ -210,7 +213,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'gender' => 'required',
             'level' => 'required',
             'location_id' => 'required',
-            'parent_name' => 'required',
+            'father_name' => 'required', // Ganti parent_name jadi father_name (Wajib isi minimal Ayah)
+            'mother_name' => 'required', // Wajib isi minimal Ibu
             'parent_phone' => 'required',
             'current_address' => 'required', // Wajib untuk semua level
         ];
@@ -239,7 +243,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'level' => $this->level,
             'caberawit_level' => $this->level === 'Caberawit' ? $this->caberawit_level : null,
             'whatsapp' => $this->whatsapp,
-            'parent_name' => Str::title($this->parent_name),
+            'father_name' => Str::title($this->father_name), // Simpan nama ayah
+            'mother_name' => Str::title($this->mother_name),
             'parent_phone' => $this->parent_phone,
             'location_id' => $this->location_id,
             'is_gun' => $this->is_gun, // Added
@@ -306,7 +311,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->level = $generus->level;
         $this->caberawit_level = $generus->caberawit_level;
         $this->whatsapp = $generus->whatsapp;
-        $this->parent_name = $generus->parent_name;
+        $this->father_name = $generus->father_name;
+        $this->mother_name = $generus->mother_name;
         $this->parent_phone = $generus->parent_phone;
 
         $this->is_gun = (bool) $generus->is_gun; // Added
@@ -360,7 +366,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->level = '';
         $this->caberawit_level = '';
         $this->whatsapp = '';
-        $this->parent_name = '';
+        $this->father_name = '';
+        $this->mother_name = '';
         $this->parent_phone = '';
         $this->location_id = '';
         $this->selectedVillage = '';
@@ -528,7 +535,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                    {{ $item->parent_name }}</div>
+    {{ collect([$item->father_name, $item->mother_name])->filter()->join(' & ') ?: '-' }}
+</div>
                                 <div class="text-xs text-zinc-500">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
                                 @if ($item->whatsapp)
                                     <div class="text-xs text-primary">WA Anak: {{ $item->whatsapp }}</div>
@@ -644,7 +652,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         <div class="flex items-start justify-between">
                             <div>
                                 <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs">
-                                    {{ $item->parent_name }}</div>
+                                    {{ collect([$item->father_name, $item->mother_name])->filter()->join(' & ') ?: '-' }}</div>
                                 <div class="text-[10px] text-zinc-500 flex items-center gap-1">
                                     <flux:icon.phone class="size-3" /> {{ $item->parent_phone ?? '-' }}
                                 </div>
@@ -784,7 +792,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                     Nama Orang Tua / Wali
                                 </span>
                                 <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                    {{ $viewData->parent_name }}
+                                    {{ collect([$viewData->father_name, $viewData->mother_name])->filter()->join(' & ') ?: '-' }}
                                 </p>
                             </div>
 
@@ -906,7 +914,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
     {{-- MODAL CREATE / EDIT --}}
     <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
-        <form wire:submit="save" class="space-y-6">
+        <form wire:submit="save" novalidate class="space-y-6">
             <div>
                 <h3 class="font-bold text-lg text-zinc-900 dark:text-zinc-100">
                     {{ $editId ? 'Edit Data Generus' : 'Tambah Data Generus' }}
@@ -993,14 +1001,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <div class="md:col-span-2 space-y-4 pt-2 border-t border-zinc-100 dark:border-zinc-800">
                     <h4 class="text-sm font-bold text-zinc-700 dark:text-zinc-300">Kontak & Orang Tua</h4>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <flux:input wire:model="whatsapp" label="No. WA Generus (Jika ada)" placeholder="08..."
-                            type="tel" />
-                        <div class="hidden md:block"></div>
 
-                        <flux:input wire:model="parent_name" label="Nama Orang Tua/Wali"
-                            placeholder="Nama Ayah & Ibu/Wali" required />
-                        <flux:input wire:model="parent_phone" label="No. WA Orang Tua" placeholder="08..."
-                            type="tel" required />
+                        <flux:input wire:model="father_name" label="Nama Ayah" placeholder="Nama Ayah" required />
+                        <flux:input wire:model="mother_name" label="Nama Ibu" placeholder="Nama Ibu" required />
+                        <flux:input wire:model="parent_phone" label="No. WA Orang Tua" placeholder="Contoh: 0812XXXXXXXX" required />
+                        <flux:input wire:model="whatsapp" label="No. WA Generus (Jika ada)" placeholder="Contoh: 0857XXXXXXXX" />
                     </div>
                 </div>
 

@@ -24,6 +24,8 @@ class Generus extends Model
         'is_tahfidz',
         'parent_name',
         'parent_phone',
+        'father_name',
+        'mother_name',
         'location_id',
         'whatsapp',
         'university',

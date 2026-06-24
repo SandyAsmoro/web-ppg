@@ -133,11 +133,11 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         // ═════════════════════════════════════════════════════════════════
         // DANditambahkan DI SINI: INISIALISASI DATA FORM & DEFAULT KEDIRI
         // ═════════════════════════════════════════════════════════════════
-        $this->nama_guru_kelas = $this->entry->nama_guru_kelas;
-        $this->nama_kepala_tpa = $this->entry->nama_kepala_tpa;
-        $this->nama_orang_tua_wali = $this->entry->nama_orang_tua_wali;
-        $this->parent_name_source = $this->entry->parent_name_source ?? 'manual';
-        $this->catatan_guru = $this->entry->catatan_guru;
+        // $this->nama_guru_kelas = $this->entry->nama_guru_kelas;
+        // $this->nama_kepala_tpa = $this->entry->nama_kepala_tpa;
+        // $this->nama_orang_tua_wali = $this->entry->nama_orang_tua_wali;
+        // $this->parent_name_source = $this->entry->parent_name_source ?? 'manual';
+        // $this->catatan_guru = $this->entry->catatan_guru;
 
         // Format tanggal ke string Y-m-d agar didukung penuh oleh komponen html date picker
         $this->tanggal_tanda_tangan = $this->entry->tanggal_tanda_tangan ? ($this->entry->tanggal_tanda_tangan instanceof \Carbon\Carbon ? $this->entry->tanggal_tanda_tangan->format('Y-m-d') : date('Y-m-d', strtotime($this->entry->tanggal_tanda_tangan))) : '';
@@ -162,25 +162,54 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $this->tanggal_tanda_tangan = $this->entry->tanggal_tanda_tangan?->format('Y-m-d');
         $this->catatan_guru = $this->entry->catatan_guru;
 
+        // // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
+        // $savedName = $this->entry->nama_orang_tua_wali ?? '';
+        // $parents = $this->parsedParentNames;
+
+        // if (!empty($savedName)) {
+        //     $this->nama_orang_tua_wali = $savedName;
+        //     // Cocokkan dengan nama ayah/ibu untuk menentukan source-nya
+        //     if ($parents['ayah'] && $savedName === $parents['ayah']) {
+        //         $this->parent_name_source = 'ayah';
+        //     } elseif ($parents['ibu'] && $savedName === $parents['ibu']) {
+        //         $this->parent_name_source = 'ibu';
+        //     } else {
+        //         $this->parent_name_source = 'manual';
+        //     }
+        // } else {
+        //     // Default: autofill nama ayah jika tersedia (bagian pertama dari parent_name)
+        //     $resolved = $this->resolveParentName();
+        //     $this->nama_orang_tua_wali = $resolved;
+        //     $this->parent_name_source = $resolved ? 'ayah' : 'manual';
+        // }
+
+        // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
         // ✅ Nama Orang Tua / Wali — deteksi sumber (ayah / ibu / manual)
         $savedName = $this->entry->nama_orang_tua_wali ?? '';
         $parents = $this->parsedParentNames;
 
         if (!empty($savedName)) {
             $this->nama_orang_tua_wali = $savedName;
-            // Cocokkan dengan nama ayah/ibu untuk menentukan source-nya
-            if ($parents['ayah'] && $savedName === $parents['ayah']) {
+
+            if (!empty($parents['ayah']) && $savedName === $parents['ayah']) {
                 $this->parent_name_source = 'ayah';
-            } elseif ($parents['ibu'] && $savedName === $parents['ibu']) {
+            } elseif (!empty($parents['ibu']) && $savedName === $parents['ibu']) {
                 $this->parent_name_source = 'ibu';
             } else {
                 $this->parent_name_source = 'manual';
             }
         } else {
-            // Default: autofill nama ayah jika tersedia (bagian pertama dari parent_name)
-            $resolved = $this->resolveParentName();
-            $this->nama_orang_tua_wali = $resolved;
-            $this->parent_name_source = $resolved ? 'ayah' : 'manual';
+            // Jika e-raport baru dibuat (belum ada save data)
+            if (!empty($parents['ayah'])) {
+                $this->nama_orang_tua_wali = $parents['ayah'];
+                $this->parent_name_source = 'ayah';
+            } elseif (!empty($parents['ibu'])) {
+                $this->nama_orang_tua_wali = $parents['ibu'];
+                $this->parent_name_source = 'ibu';
+            } else {
+                $this->nama_orang_tua_wali = '';
+                $this->parent_name_source = 'manual';
+            }
         }
 
         // ✅ Autofill nama_guru_kelas dari entry jika sudah pernah dipilih,
@@ -204,67 +233,76 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $this->isLocked = $this->entry->status === 'selesai';
     }
 
-    private function resolveParentName(): string
-    {
-        $raw = $this->generus->parent_name ?? '';
+    // private function resolveParentName(): string
+    // {
+    //     $raw = $this->generus->parent_name ?? '';
 
-        if (empty(trim($raw))) {
-            return '';
-        }
+    //     if (empty(trim($raw))) {
+    //         return '';
+    //     }
 
-        // Ambil bagian sebelum pemisah & , / -
-        $name = preg_split('/[&,\/\-]/', $raw)[0];
-        $name = trim($name);
+    //     // Ambil bagian sebelum pemisah & , / -
+    //     $name = preg_split('/[&,\/\-]/', $raw)[0];
+    //     $name = trim($name);
 
-        if (empty($name)) {
-            return '';
-        }
+    //     if (empty($name)) {
+    //         return '';
+    //     }
 
-        // Pecah menjadi kata-kata, buang yang kosong
-        $words = array_values(array_filter(explode(' ', $name), fn($w) => $w !== ''));
+    //     // Pecah menjadi kata-kata, buang yang kosong
+    //     $words = array_values(array_filter(explode(' ', $name), fn($w) => $w !== ''));
 
-        // Jika 3 kata atau kurang, langsung kembalikan
-        if (count($words) <= 3) {
-            return implode(' ', $words);
-        }
+    //     // Jika 3 kata atau kurang, langsung kembalikan
+    //     if (count($words) <= 3) {
+    //         return implode(' ', $words);
+    //     }
 
-        // Lebih dari 3 kata: 2 kata pertama penuh, sisanya disingkat
-        // Kata yang sudah singkatan (1 huruf + titik, misal "M.") tidak diubah
-        $result = [$words[0], $words[1]];
+    //     // Lebih dari 3 kata: 2 kata pertama penuh, sisanya disingkat
+    //     // Kata yang sudah singkatan (1 huruf + titik, misal "M.") tidak diubah
+    //     $result = [$words[0], $words[1]];
 
-        for ($i = 2; $i < count($words); $i++) {
-            $word = $words[$i];
-            // Sudah singkatan jika panjang <= 2 dan diakhiri titik
-            $alreadyAbbr = strlen($word) <= 2 && str_ends_with($word, '.');
-            $result[] = $alreadyAbbr ? $word : strtoupper($word[0]) . '.';
-        }
+    //     for ($i = 2; $i < count($words); $i++) {
+    //         $word = $words[$i];
+    //         // Sudah singkatan jika panjang <= 2 dan diakhiri titik
+    //         $alreadyAbbr = strlen($word) <= 2 && str_ends_with($word, '.');
+    //         $result[] = $alreadyAbbr ? $word : strtoupper($word[0]) . '.';
+    //     }
 
-        return implode(' ', $result);
-    }
+    //     return implode(' ', $result);
+    // }
 
     /**
      * Parse parent_name generus menjadi nama Ayah dan Ibu secara terpisah.
      * Mendukung separator: & / dan
      * Contoh: "Ahmad Sugianto & Ervin" → ['ayah' => 'Ahmad Sugianto', 'ibu' => 'Ervin']
      */
+    // #[Computed]
+    // public function parsedParentNames(): array
+    // {
+    //     $raw = trim($this->generus->parent_name ?? '');
+
+    //     if (empty($raw)) {
+    //         return ['ayah' => null, 'ibu' => null];
+    //     }
+
+    //     // Pisahkan berdasarkan separator umum: & / dan
+    //     $parts = preg_split('/\s*[&\/]\s*|\s+dan\s+/i', $raw, 2);
+
+    //     $ayah = trim($parts[0] ?? '');
+    //     $ibu = trim($parts[1] ?? '');
+
+    //     return [
+    //         'ayah' => $ayah ?: null,
+    //         'ibu' => $ibu ?: null,
+    //     ];
+    // }
+
     #[Computed]
-    public function parsedParentNames(): array
+    public function parsedParentNames()
     {
-        $raw = trim($this->generus->parent_name ?? '');
-
-        if (empty($raw)) {
-            return ['ayah' => null, 'ibu' => null];
-        }
-
-        // Pisahkan berdasarkan separator umum: & / dan
-        $parts = preg_split('/\s*[&\/]\s*|\s+dan\s+/i', $raw, 2);
-
-        $ayah = trim($parts[0] ?? '');
-        $ibu = trim($parts[1] ?? '');
-
         return [
-            'ayah' => $ayah ?: null,
-            'ibu' => $ibu ?: null,
+            'ayah' => $this->generus->father_name ?? '',
+            'ibu'  => $this->generus->mother_name ?? '',
         ];
     }
 
