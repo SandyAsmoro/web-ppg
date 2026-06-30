@@ -70,10 +70,29 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->resetPage();
     }
 
+    public function mount(): void
+    {
+        $user = Auth::user();
+
+        // Validasi Akses:
+        // 1. Jika bukan super-admin
+        // 2. ATAU jika role-nya admin-bidang TAPI scope_bidang-nya bukan 'kurikulum'
+        if (!$user->hasRole('super-admin')) {
+            if (!$user->hasRole('admin-bidang') || $user->scope_bidang !== 'kurikulum') {
+                abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+            }
+        }
+    }
+
     #[Computed]
     public function templates()
     {
-        return RaportTemplate::with(['sections.items', 'assignedLocations'])->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))->orderBy('created_at', 'desc')->paginate(10);
+        return RaportTemplate::with(['sections.items', 'assignedLocations'])
+            ->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))
+            ->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))
+            ->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))
+            ->orderBy('created_at', 'desc')
+            ->paginate(10);
     }
 
     public function createTemplate()
@@ -382,10 +401,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     {
         $this->assignTemplateId = $templateId;
         $template = RaportTemplate::with('assignedLocations')->findOrFail($templateId);
-        $this->selectedLocationIds = $template->assignedLocations
-            ->pluck('id')
-            ->map(fn($id) => (string) $id)
-            ->toArray();
+        $this->selectedLocationIds = $template->assignedLocations->pluck('id')->map(fn($id) => (string) $id)->toArray();
         $this->assignModalOpen = true;
     }
 
@@ -395,9 +411,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $template->assignedLocations()->sync($this->selectedLocationIds);
 
         $count = count($this->selectedLocationIds);
-        $message = $count > 0
-            ? "Template di-assign ke {$count} lokasi."
-            : 'Assignment dihapus. Template kini berlaku untuk semua lokasi.';
+        $message = $count > 0 ? "Template di-assign ke {$count} lokasi." : 'Assignment dihapus. Template kini berlaku untuk semua lokasi.';
 
         $this->dispatch('notify', type: 'success', message: $message);
         $this->assignModalOpen = false;
@@ -493,7 +507,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                         {{ $template->jenjang }}
                                     </span>
                                     @if ($template->assignedLocations->isNotEmpty())
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                        <span
+                                            class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
                                                      bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300
                                                      border border-blue-200 dark:border-blue-700">
                                             📍 Khusus
@@ -541,28 +556,27 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     title="{{ $template->assignedLocations->isNotEmpty() ? 'Kelola Lokasi (' . $template->assignedLocations->count() . ')' : 'Assign ke Lokasi' }}" />
                                 @if ($template->status === 'draft')
                                     <flux:button wire:click="publishTemplate({{ $template->id }})" size="sm"
-                                        icon="check" variant="ghost" class="text-lime-600"
-                                        title="Publikasikan" />
+                                        icon="check" variant="ghost" class="text-lime-600" title="Publikasikan" />
                                 @endif
                                 @if ($template->status === 'aktif')
                                     <flux:button wire:click="retractToDraft({{ $template->id }})" size="sm"
-                                        icon="arrow-uturn-left" variant="ghost" class="text-amber-600 dark:text-amber-400"
+                                        icon="arrow-uturn-left" variant="ghost"
+                                        class="text-amber-600 dark:text-amber-400"
                                         title="Tarik ke Draft (edit kembali)" />
                                     <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
-                                        icon="x-mark" variant="ghost" class="text-red-600"
-                                        title="Nonaktifkan" />
+                                        icon="x-mark" variant="ghost" class="text-red-600" title="Nonaktifkan" />
                                 @endif
                                 @if ($template->status === 'nonaktif')
                                     <flux:button wire:click="deactivateTemplate({{ $template->id }})" size="sm"
-                                        icon="x-mark" variant="ghost" class="text-red-600"
-                                        title="Nonaktifkan" />
+                                        icon="x-mark" variant="ghost" class="text-red-600" title="Nonaktifkan" />
                                     <flux:button wire:click="reactivateTemplate({{ $template->id }})" size="sm"
                                         icon="arrow-path" variant="ghost" class="text-blue-600"
                                         title="Aktifkan Kembali" />
                                 @endif
                                 @if ($template->status !== 'aktif')
                                     <flux:button wire:click="confirmDelete({{ $template->id }})" size="sm"
-                                        icon="trash" variant="ghost" class="text-red-600" title="Hapus Template" />
+                                        icon="trash" variant="ghost" class="text-red-600"
+                                        title="Hapus Template" />
                                 @endif
                             </td>
                         </tr>
@@ -789,13 +803,15 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             @if ($assignTemplateId)
                 @php $assignedTemplate = \App\Models\RaportTemplate::find($assignTemplateId); @endphp
                 @if ($assignedTemplate)
-                    <div class="flex items-center gap-3 px-4 py-3 bg-zinc-50 dark:bg-zinc-800
+                    <div
+                        class="flex items-center gap-3 px-4 py-3 bg-zinc-50 dark:bg-zinc-800
                                 border border-zinc-200 dark:border-zinc-700 rounded-lg">
                         <flux:icon.document-text class="size-5 text-zinc-400 shrink-0" />
                         <div>
                             <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                 {{ $assignedTemplate->jenjang }} — Semester {{ $assignedTemplate->semester }}
-                                <span class="font-normal text-zinc-500">TA {{ $assignedTemplate->tahun_ajaran }}</span>
+                                <span class="font-normal text-zinc-500">TA
+                                    {{ $assignedTemplate->tahun_ajaran }}</span>
                             </p>
                             @if ($assignedTemplate->deskripsi)
                                 <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -808,16 +824,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             @endif
 
             {{-- Checklist lokasi --}}
-            <div class="space-y-1 max-h-72 overflow-y-auto pr-1
+            <div
+                class="space-y-1 max-h-72 overflow-y-auto pr-1
                         border border-zinc-200 dark:border-zinc-700 rounded-lg divide-y divide-zinc-100 dark:divide-zinc-800">
                 @foreach ($this->allLocations as $location)
-                    <label class="flex items-center gap-3 px-4 py-2.5
+                    <label
+                        class="flex items-center gap-3 px-4 py-2.5
                                   hover:bg-zinc-50 dark:hover:bg-zinc-800/60
                                   cursor-pointer transition-colors">
-                        <input type="checkbox"
-                               wire:model="selectedLocationIds"
-                               value="{{ $location->id }}"
-                               class="rounded border-zinc-300 dark:border-zinc-600
+                        <input type="checkbox" wire:model="selectedLocationIds" value="{{ $location->id }}"
+                            class="rounded border-zinc-300 dark:border-zinc-600
                                       text-blue-600 focus:ring-blue-500" />
                         <span class="flex-1 text-sm text-zinc-800 dark:text-zinc-200">
                             {{ $location->name }}

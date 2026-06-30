@@ -82,28 +82,31 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     #[Computed]
     public function stats()
     {
-        $base = RaportEntry::query()
-            ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
-            ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
-            ->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))
-            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
-            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
+        $base = RaportEntry::query()->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
 
         return [
             'belum-diisi' => $this->countBelumDiisi(),
 
             // PERBAIKAN: Gunakan distinct berdasarkan generus_id agar 1 orang yang
             // punya 2 raport tidak dihitung ganda di kotak statistik.
-            'sedang-diisi' => (clone $base)
-                ->where('status', 'sedang-diisi')
-                ->distinct()
-                ->count('generus_id'),
+            'sedang-diisi' => (clone $base)->where('status', 'sedang-diisi')->distinct()->count('generus_id'),
 
-            'selesai' => (clone $base)
-                ->where('status', 'selesai')
-                ->distinct()
-                ->count('generus_id'),
+            'selesai' => (clone $base)->where('status', 'selesai')->distinct()->count('generus_id'),
         ];
+    }
+
+    public function mount(): void
+    {
+        $user = Auth::user();
+
+        // Validasi Akses:
+        // 1. Jika bukan super-admin
+        // 2. ATAU jika role-nya admin-bidang TAPI scope_bidang-nya bukan 'kurikulum'
+        if (!$user->hasRole('super-admin')) {
+            if (!$user->hasRole('admin-bidang') || $user->scope_bidang !== 'kurikulum') {
+                abort(403, 'Anda tidak memiliki akses ke halaman ini.');
+            }
+        }
     }
 
     // ── HELPER: mapping jenjang template → kondisi query generus ────────────
@@ -147,7 +150,8 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     #[Computed]
     public function entries()
     {
-        return RaportEntry::query()->with('template', 'generus', 'pjp', 'location')
+        return RaportEntry::query()
+            ->with('template', 'generus', 'pjp', 'location')
             ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
             ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
             ->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))
@@ -343,8 +347,8 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                             <td class="px-6 py-4 text-center">
                                 <flux:button
                                     :href="auth()->user()->hasRole('super-admin')
-                                        ? route('admin.e-raport.entry.detail', $entry->id)
-                                        : route('bidang.e-raport.entry.detail', $entry->id)"
+                                                                            ? route('admin.e-raport.entry.detail', $entry->id)
+                                                                            : route('bidang.e-raport.entry.detail', $entry->id)"
                                     {{-- :href="route('pjp-wilayah.e-raport.detail', $entry->id)" --}} size="sm" icon="eye" variant="ghost"
                                     title="Lihat Detail Raport" wire:navigate />
 

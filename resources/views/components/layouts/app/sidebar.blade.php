@@ -381,14 +381,18 @@
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="E-Raport" expandable class="mt-4">
-                        <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.index')"
-                            :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
-                            Template Raport
-                        </flux:navlist.item>
-                        <flux:navlist.item icon="chart-bar" :href="route('bidang.e-raport.entry.status')"
-                            :current="request()->routeIs('bidang.e-raport.entry.status')" wire:navigate>
-                            Status Pengisian
-                        </flux:navlist.item>
+                        {{-- Dana — hanya untuk scope Penggalang Dana atau Pengurus Harian --}}
+                        @if (str_contains(auth()->user()->scope_bidang ?? '', 'Kurikulum') ||
+                                str_contains(auth()->user()->scope_bidang ?? '', 'Pengurus Harian'))
+                            <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.index')"
+                                :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
+                                Template Raport
+                            </flux:navlist.item>
+                            <flux:navlist.item icon="chart-bar" :href="route('bidang.e-raport.entry.status')"
+                                :current="request()->routeIs('bidang.e-raport.entry.status')" wire:navigate>
+                                Status Pengisian
+                            </flux:navlist.item>
+                        @endif
                         <flux:navlist.item icon="building-office-2" :href="route('bidang.e-raport.tpa.index')"
                             :current="request()->routeIs('bidang.e-raport.tpa.*')" wire:navigate>
                             Data Kepala TPA
