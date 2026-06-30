@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use Livewire\WithPagination;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
+use App\Models\Generus;
 use Illuminate\Support\Facades\Auth;
 
 new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] class extends Component {
@@ -47,10 +48,50 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         $base = RaportEntry::query()->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")));
 
         return [
-            'belum-diisi' => (clone $base)->where('status', 'belum-diisi')->count(),
+            // "Belum Diisi" dihitung dari generus yang BELUM punya entry berstatus
+            // sedang-diisi/selesai, bukan dari RaportEntry::status='belum-diisi'
+            // (baris itu tidak pernah tercipta — entry baru dibuat saat PJP mulai mengisi).
+            'belum-diisi' => $this->countBelumDiisi(),
             'sedang-diisi' => (clone $base)->where('status', 'sedang-diisi')->count(),
             'selesai' => (clone $base)->where('status', 'selesai')->count(),
         ];
+    }
+
+    // ── HELPER: mapping jenjang template → kondisi query generus ────────────
+    // Pola sama persis dengan pjp-wilayah.e-raport.raport-list, supaya konsisten.
+    private function applyJenjangFilter($query, string $jenjang)
+    {
+        return match ($jenjang) {
+            'CB-PAUD' => $query->where('level', 'Caberawit')->where('caberawit_level', 'PAUD'),
+            'CB-A' => $query->where('level', 'Caberawit')->where('caberawit_level', 'A'),
+            'CB-B' => $query->where('level', 'Caberawit')->where('caberawit_level', 'B'),
+            'CB-C' => $query->where('level', 'Caberawit')->where('caberawit_level', 'C'),
+            'PRA-RMJ' => $query->where('level', 'Pra-Remaja'),
+            'RMJ' => $query->where('level', 'Remaja'),
+            default => $query->where('level', $jenjang),
+        };
+    }
+
+    // ── HELPER: total generus caberawit/pra-remaja/remaja dikurangi generus
+    // yang sudah punya entry berstatus sedang-diisi/selesai (di template manapun).
+    // Dihitung per-orang (headcount), bukan per kombinasi generus×template,
+    // supaya 1 generus tidak kehitung berkali-kali walau levelnya cocok ke
+    // beberapa template aktif sekaligus (mis. RMJ punya 3 template aktif: sem 2/4/6).
+    private function countBelumDiisi(): int
+    {
+        $generusQuery = Generus::query()->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
+
+        if ($this->jenjangFilter) {
+            $generusQuery = $this->applyJenjangFilter($generusQuery, $this->jenjangFilter);
+        }
+
+        $generusQuery->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"));
+
+        $eligibleGenerusIds = $generusQuery->pluck('id');
+
+        $sudahDiisiCount = RaportEntry::query()->whereIn('status', ['sedang-diisi', 'selesai'])->whereIn('generus_id', $eligibleGenerusIds)->distinct()->count('generus_id');
+
+        return $eligibleGenerusIds->count() - $sudahDiisiCount;
     }
 
     #[Computed]
