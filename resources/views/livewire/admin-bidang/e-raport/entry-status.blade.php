@@ -8,6 +8,7 @@ use Livewire\WithPagination;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
 use App\Models\Generus;
+use App\Models\Location;
 use Illuminate\Support\Facades\Auth;
 
 new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] class extends Component {
@@ -17,11 +18,23 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     public $semesterFilter = '';
     public $statusFilter = '';
     public $search = '';
-    // Tambahkan property baru
     public $deleteEntryId = null;
     public $deleteEntryModalOpen = false;
+    public $filterVillage = '';
+    public $filterLocation = '';
 
     public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedFilterVillage()
+    {
+        $this->filterLocation = '';
+        $this->resetPage();
+    }
+
+    public function updatedFilterLocation()
     {
         $this->resetPage();
     }
@@ -41,16 +54,43 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         $this->resetPage();
     }
 
+    #[Computed]
+    public function villages()
+    {
+        return Location::select('village')
+            ->distinct()
+            ->whereNotNull('village')
+            ->where('village', '!=', 'Pondok Pesantren') // Sesuaikan dengan referensi
+            ->orderBy('village')
+            ->pluck('village');
+    }
+
+    #[Computed]
+    public function filterLocationsOption()
+    {
+        if (empty($this->filterVillage)) {
+            return [];
+        }
+
+        return Location::where('village', $this->filterVillage)
+            ->where('name', '!=', 'Pondok Pesantren') // Sesuaikan dengan referensi
+            ->orderBy('name')
+            ->get();
+    }
+
     // Statistik total — query langsung, tidak bergantung pada pagination
     #[Computed]
     public function stats()
     {
-        $base = RaportEntry::query()->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")));
+        $base = RaportEntry::query()
+            ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
+            ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
+            ->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))
+            // Tambahan Filter Lokasi
+            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
+            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
 
         return [
-            // "Belum Diisi" dihitung dari generus yang BELUM punya entry berstatus
-            // sedang-diisi/selesai, bukan dari RaportEntry::status='belum-diisi'
-            // (baris itu tidak pernah tercipta — entry baru dibuat saat PJP mulai mengisi).
             'belum-diisi' => $this->countBelumDiisi(),
             'sedang-diisi' => (clone $base)->where('status', 'sedang-diisi')->count(),
             'selesai' => (clone $base)->where('status', 'selesai')->count(),
@@ -73,33 +113,41 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     }
 
     // ── HELPER: total generus caberawit/pra-remaja/remaja dikurangi generus
-    // yang sudah punya entry berstatus sedang-diisi/selesai (di template manapun).
-    // Dihitung per-orang (headcount), bukan per kombinasi generus×template,
-    // supaya 1 generus tidak kehitung berkali-kali walau levelnya cocok ke
-    // beberapa template aktif sekaligus (mis. RMJ punya 3 template aktif: sem 2/4/6).
+    // yang sudah punya entry berstatus sedang-diisi/selesai.
     private function countBelumDiisi(): int
     {
-        $generusQuery = Generus::query()->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
+        $generusQuery = Generus::query()
+            ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja'])
+            ->when($this->jenjangFilter, fn($q) => $this->applyJenjangFilter($q, $this->jenjangFilter))
+            ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
+            // Tambahan Filter Lokasi
+            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
+            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
 
-        if ($this->jenjangFilter) {
-            $generusQuery = $this->applyJenjangFilter($generusQuery, $this->jenjangFilter);
-        }
+        $sudahDiisiQuery = RaportEntry::select('generus_id')
+            ->whereIn('status', ['sedang-diisi', 'selesai'])
+            ->when($this->semesterFilter, function ($q) {
+                $q->whereHas('template', function ($tq) {
+                    $tq->where('semester', $this->semesterFilter);
+                });
+            });
 
-        $generusQuery->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"));
-
-        $eligibleGenerusIds = $generusQuery->pluck('id');
-
-        $sudahDiisiCount = RaportEntry::query()->whereIn('status', ['sedang-diisi', 'selesai'])->whereIn('generus_id', $eligibleGenerusIds)->distinct()->count('generus_id');
-
-        return $eligibleGenerusIds->count() - $sudahDiisiCount;
+        return $generusQuery->whereNotIn('id', $sudahDiisiQuery)->count();
     }
 
     #[Computed]
     public function entries()
     {
-        $user = Auth::user();
-
-        return RaportEntry::query()->with('template', 'generus', 'pjp', 'location')->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))->orderBy('updated_at', 'desc')->paginate(15);
+        return RaportEntry::query()->with('template', 'generus', 'pjp', 'location')
+            ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
+            ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
+            ->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))
+            ->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))
+            // Tambahan Filter Lokasi
+            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
+            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation))
+            ->orderBy('updated_at', 'desc')
+            ->paginate(15);
     }
 
     public function getStatusColor($status)
@@ -169,12 +217,31 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
 
     {{-- FILTER & SEARCH --}}
     <div
-        class="flex flex-col sm:flex-row gap-3 sm:gap-4
+        class="flex flex-col sm:flex-row flex-wrap gap-3 sm:gap-4
         bg-white dark:bg-zinc-900 p-4 rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama generus..."
-            class="w-full sm:flex-1" />
 
+        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama generus..."
+            class="w-full sm:flex-1 min-w-[200px]" />
+
+        {{-- Filter Desa --}}
+        <flux:select wire:model.live="filterVillage" placeholder="Semua Desa" class="w-full sm:w-40">
+            <option value="">Semua Desa</option>
+            @foreach ($this->villages as $village)
+                <option value="{{ $village }}">{{ $village }}</option>
+            @endforeach
+        </flux:select>
+
+        {{-- Filter Kelompok (Disabled otomatis jika Desa belum dipilih) --}}
+        <flux:select wire:model.live="filterLocation" placeholder="Semua Kelompok" class="w-full sm:w-40"
+            :disabled="empty($filterVillage)">
+            <option value="">Semua Kelompok</option>
+            @foreach ($this->filterLocationsOption as $loc)
+                <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+            @endforeach
+        </flux:select>
+
+        {{-- Filter Atribut Raport --}}
         <flux:select wire:model.live="jenjangFilter" placeholder="Semua Jenjang" class="w-full sm:w-40">
             <option value="">Semua Jenjang</option>
             <option value="CB-PAUD">CB-PAUD</option>
