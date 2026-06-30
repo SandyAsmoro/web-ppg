@@ -86,14 +86,23 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
             ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
             ->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))
-            // Tambahan Filter Lokasi
             ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
             ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
 
         return [
             'belum-diisi' => $this->countBelumDiisi(),
-            'sedang-diisi' => (clone $base)->where('status', 'sedang-diisi')->count(),
-            'selesai' => (clone $base)->where('status', 'selesai')->count(),
+
+            // PERBAIKAN: Gunakan distinct berdasarkan generus_id agar 1 orang yang
+            // punya 2 raport tidak dihitung ganda di kotak statistik.
+            'sedang-diisi' => (clone $base)
+                ->where('status', 'sedang-diisi')
+                ->distinct()
+                ->count('generus_id'),
+
+            'selesai' => (clone $base)
+                ->where('status', 'selesai')
+                ->distinct()
+                ->count('generus_id'),
         ];
     }
 
