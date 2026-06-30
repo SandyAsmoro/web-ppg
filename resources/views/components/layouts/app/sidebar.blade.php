@@ -158,6 +158,10 @@
                             :current="request()->routeIs('admin.aghnia-management.*')" wire:navigate>
                             Data Aghnia Muda
                         </flux:navlist.item>
+                        <flux:navlist.item icon="building-storefront" :href="route('admin.pengusaha-management.index')"
+                            :current="request()->routeIs('admin.pengusaha-management.*')" wire:navigate>
+                            Pengusaha Sukses
+                        </flux:navlist.item>
                         <flux:navlist.item icon="user-group" :href="route('admin.kmm-management.index')"
                             :current="request()->routeIs('admin.kmm-management.*')" wire:navigate>
                             Struktur KMM
@@ -258,6 +262,10 @@
                             :current="request()->routeIs('pembina.aghnia.*')" wire:navigate>
                             Aghnia Muda
                         </flux:navlist.item>
+                        <flux:navlist.item icon="building-storefront" :href="route('pembina.pengusaha.index')"
+                            :current="request()->routeIs('pembina.pengusaha.*')" wire:navigate>
+                            Pengusaha Sukses
+                        </flux:navlist.item>
                     </flux:navlist.group>
 
                     <flux:navlist.group heading="Muslimun" expandable class="mt-4">
@@ -314,6 +322,10 @@
                         <flux:navlist.item icon="user-group" :href="route('bidang.pjp.index')"
                             :current="request()->routeIs('bidang.pjp.*')" wire:navigate>
                             Data PJP
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="building-storefront" :href="route('bidang.pengusaha.index')"
+                            :current="request()->routeIs('bidang.pengusaha.*')" wire:navigate>
+                            Pengusaha Sukses
                         </flux:navlist.item>
 
                         {{-- Tenaga Pendidik — hanya untuk scope Tenaga Pendidik --}}
@@ -417,6 +429,10 @@
                         <flux:navlist.item icon="briefcase" :href="route('pjp-wilayah.aghnia.index')"
                             :current="request()->routeIs('pjp-wilayah.aghnia.*')" wire:navigate>
                             Aghnia
+                        </flux:navlist.item>
+                        <flux:navlist.item icon="building-storefront" :href="route('pjp-wilayah.pengusaha.index')"
+                            :current="request()->routeIs('pjp-wilayah.pengusaha.*')" wire:navigate>
+                            Pengusaha Sukses
                         </flux:navlist.item>
                     </flux:navlist.group>
 

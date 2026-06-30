@@ -121,6 +121,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
         Volt::route('pjp', 'super-admin.generus.pjp-management')->name('pjp-management.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher-management.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia-management.index');
+        Volt::route('pengusaha', 'admin-bidang.generus.pengusaha-management')->name('pengusaha-management.index');
         Volt::route('kmm', 'admin-bidang.generus.youth-structure-management')->name('kmm-management.index');
 
         // --- Pengelolaan Dana ---
@@ -183,6 +184,7 @@ Route::middleware(['auth', 'verified', 'role:pembina'])
         Volt::route('pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
+        Volt::route('pengusaha', 'admin-bidang.generus.pengusaha-management')->name('pengusaha.index');
         Volt::route('files', 'pembina.content.view-file-management')->name('file.index');
         Route::get('muslimun', PembinaMuslimunData::class)->name('muslimun.index');
         Volt::route('e-raport/kepala-tpa', 'super-admin.e-raport.tpa-management')->name('e-raport.tpa.index');
@@ -211,6 +213,7 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
         Volt::route('pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
+        Volt::route('pengusaha', 'admin-bidang.generus.pengusaha-management')->name('pengusaha.index');
         Volt::route('kmm', 'admin-bidang.generus.youth-structure-management')->name('kmm.index');
         Route::get('dana', FundManagement::class)->name('dana.index');
         Route::get('transaksi', TransactionManagement::class)->name('transaksi.index');
@@ -265,6 +268,7 @@ Route::middleware(['auth', 'verified', 'role:pjp-wilayah'])
         Volt::route('data-pjp', 'super-admin.generus.pjp-management')->name('pjp.index');
         Volt::route('guru', 'admin-bidang.generus.teacher-management')->name('teacher.index');
         Volt::route('aghnia', 'admin-bidang.generus.aghnia-management')->name('aghnia.index');
+        Volt::route('pengusaha', 'admin-bidang.generus.pengusaha-management')->name('pengusaha.index');
 
         Route::prefix('e-raport')->name('e-raport.')->group(function () {
             // --- E-Raport ---
