@@ -73,20 +73,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $this->generusId = $generusId;
         $user = Auth::user();
 
-        // templateId dikirim sebagai query string (?templateId=X), bukan route segment
-        $templateId = (int) request()->query('templateId', 0);
-
-        // Jika templateId ada, validasi aksesnya sebelum lanjut
-        if ($templateId) {
-            $template = RaportTemplate::findOrFail($templateId);
-
-            // Cek apakah user boleh mengakses template ini
-            if (!$template->isAccessibleByLocation($user->location_id)) {
-                abort(403, 'Anda tidak memiliki akses ke template raport ini.');
-            }
-        }
-
-        // Load generus
+        // Load generus dulu — validasi template & akses generus butuh lokasi generus ini,
+        // bukan lokasi user (untuk PJP desa, location_id user selalu null).
         $this->generus = Generus::findOrFail($generusId);
 
         // Validate ownership
@@ -98,6 +86,19 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             $generusVillage = $this->generus->location?->village;
             if (!$generusVillage || $generusVillage !== $user->scope_bidang) {
                 abort(403, 'Anda tidak memiliki akses ke generus ini.');
+            }
+        }
+
+        // templateId dikirim sebagai query string (?templateId=X), bukan route segment
+        $templateId = (int) request()->query('templateId', 0);
+
+        // Jika templateId ada, validasi aksesnya sebelum lanjut
+        if ($templateId) {
+            $template = RaportTemplate::findOrFail($templateId);
+
+            // Cek apakah template ini boleh diakses untuk kelompok generus yang sedang diisi
+            if (!$template->isAccessibleByLocation($this->generus->location_id)) {
+                abort(403, 'Anda tidak memiliki akses ke template raport ini.');
             }
         }
 

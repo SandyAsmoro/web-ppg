@@ -19,9 +19,20 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
         $this->entry = RaportEntry::findOrFail($entryId);
         $user = Auth::user();
 
-        // PJP hanya bisa lihat raport miliknya sendiri
-        if ($user->hasRole('pjp-wilayah') && $this->entry->pjp_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki akses ke raport ini.');
+        // PJP hanya bisa lihat raport di wilayahnya sendiri
+        if ($user->hasRole('pjp-wilayah')) {
+            if ($user->pjp_level === 'kelompok') {
+                if ($this->entry->location_id !== $user->location_id) {
+                    abort(403, 'Anda tidak memiliki akses ke raport ini.');
+                }
+            } elseif ($user->pjp_level === 'desa') {
+                $village = $this->entry->generus?->location?->village;
+                if (!$village || $village !== $user->scope_bidang) {
+                    abort(403, 'Anda tidak memiliki akses ke raport ini.');
+                }
+            } else {
+                abort(403, 'Anda tidak memiliki akses ke raport ini.');
+            }
         }
 
         // ✅ super-admin dan admin-bidang boleh lihat semua

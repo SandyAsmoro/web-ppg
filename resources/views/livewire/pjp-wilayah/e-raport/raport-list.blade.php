@@ -142,14 +142,34 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         };
     }
 
+    // ── HELPER: cek apakah user boleh mengelola (edit/hapus) entry ini ──────
+    public function canManageEntry(?RaportEntry $entry): bool
+    {
+        if (!$entry) {
+            return false;
+        }
+
+        $user = Auth::user();
+
+        if ($user->pjp_level === 'kelompok' && $user->location_id) {
+            return $entry->location_id === $user->location_id;
+        }
+
+        if ($user->pjp_level === 'desa' && $user->scope_bidang) {
+            $village = $entry->generus?->location?->village;
+            return $village !== null && $village === $user->scope_bidang;
+        }
+
+        return false;
+    }
+
     // Tambahkan methods
     public function confirmDeleteEntry($entryId)
     {
-        $user = Auth::user();
         $entry = RaportEntry::findOrFail($entryId);
 
-        // PJP hanya bisa hapus entry di kelompoknya sendiri
-        if ($user->pjp_level !== 'kelompok' || $entry->location_id !== $user->location_id) {
+        // PJP hanya bisa hapus entry di wilayahnya sendiri (kelompok / desa)
+        if (!$this->canManageEntry($entry)) {
             $this->dispatch('notify', type: 'error', message: 'Anda tidak memiliki akses untuk menghapus data ini.');
             return;
         }
@@ -160,11 +180,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
     public function deleteEntry()
     {
-        $user = Auth::user();
         $entry = RaportEntry::findOrFail($this->deleteEntryId);
 
         // Double-check otorisasi di server
-        if ($user->pjp_level !== 'kelompok' || $entry->location_id !== $user->location_id) {
+        if (!$this->canManageEntry($entry)) {
             abort(403);
         }
 
@@ -183,11 +202,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
     public function confirmUnlockEntry($entryId)
     {
-        $user = Auth::user();
         $entry = RaportEntry::findOrFail($entryId);
 
-        // Validasi ownership kelompok
-        if ($user->pjp_level !== 'kelompok' || $entry->location_id !== $user->location_id) {
+        // Validasi ownership wilayah (kelompok / desa)
+        if (!$this->canManageEntry($entry)) {
             $this->dispatch('notify', type: 'error', message: 'Anda tidak memiliki akses untuk mengedit data ini.');
             return;
         }
@@ -198,11 +216,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
     public function unlockAndEdit()
     {
-        $user = Auth::user();
         $entry = RaportEntry::findOrFail($this->unlockEntryId);
 
         // Double-check server side
-        if ($user->pjp_level !== 'kelompok' || $entry->location_id !== $user->location_id) {
+        if (!$this->canManageEntry($entry)) {
             abort(403);
         }
 
@@ -469,13 +486,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                         <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)"
                                             icon="eye" variant="ghost" class="min-h-11 min-w-11"
                                             title="Lihat Detail" wire:navigate />
-                                        @if ($item['status'] === 'selesai' && Auth::user()->pjp_level === 'kelompok')
+                                        @if ($item['status'] === 'selesai' && $this->canManageEntry($item['entry']))
                                             <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
                                                 icon="pencil-square" variant="ghost"
                                                 class="min-h-11 min-w-11 text-amber-600 dark:text-amber-400"
                                                 title="Edit Raport" />
                                         @endif
-                                        @if (Auth::user()->pjp_level === 'kelompok')
+                                        @if ($this->canManageEntry($item['entry']))
                                             <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})"
                                                 icon="trash" variant="ghost"
                                                 class="min-h-11 min-w-11 text-red-600 dark:text-red-400"
@@ -534,12 +551,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                 class="flex-1 justify-center" size="sm" variant="ghost" wire:navigate>
                                 Lihat
                             </flux:button>
-                            @if ($item['status'] === 'selesai' && Auth::user()->pjp_level === 'kelompok')
+                            @if ($item['status'] === 'selesai' && $this->canManageEntry($item['entry']))
                                 <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
                                     icon="pencil-square" size="sm" variant="ghost"
                                     class="text-amber-600 dark:text-amber-400" title="Edit" />
                             @endif
-                            @if (Auth::user()->pjp_level === 'kelompok')
+                            @if ($this->canManageEntry($item['entry']))
                                 <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})" icon="trash"
                                     size="sm" variant="ghost" class="text-red-600 dark:text-red-400"
                                     title="Hapus" />
