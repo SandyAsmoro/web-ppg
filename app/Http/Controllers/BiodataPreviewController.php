@@ -151,9 +151,12 @@ class BiodataPreviewController extends Controller
             ? 'Caberawit '.$generus->caberawit_level
             : ($generus->level ?? '-');
 
-        $namaAyah = '-';
-        $namaIbu = '-';
-        if ($generus->parent_name) {
+        // Ambil langsung dari kolom father_name & mother_name (pengganti parent_name lama).
+        // Fallback ke parsing parent_name hanya untuk data lama yang belum sempat dimigrasi.
+        $namaAyah = $generus->father_name ?: '-';
+        $namaIbu = $generus->mother_name ?: '-';
+
+        if (! $generus->father_name && ! $generus->mother_name && $generus->parent_name) {
             $parts = preg_split('/[&\/]|[Dd]an/', $generus->parent_name, 2);
             $namaAyah = trim($parts[0] ?? '-') ?: '-';
             $namaIbu = trim($parts[1] ?? '-') ?: '-';
