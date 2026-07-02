@@ -590,9 +590,9 @@ new #[Layout('components.layouts.app')] #[Title('Pengusaha Sukses Jamaah')] clas
                     <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider">Profil Usaha</p>
 
                     @if ($viewData->business_photo)
-                        <div class="rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700">
+                        <div class="w-full aspect-video rounded-lg overflow-hidden border border-zinc-200 dark:border-zinc-700">
                             <img src="{{ Storage::url($viewData->business_photo) }}"
-                                class="w-full max-h-48 object-cover">
+                                class="w-full h-full object-cover">
                         </div>
                     @endif
 
@@ -640,7 +640,7 @@ new #[Layout('components.layouts.app')] #[Title('Pengusaha Sukses Jamaah')] clas
                 </div>
 
                 {{-- ===== PROFIL ===== --}}
-                <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider -mb-2">Profil</p>
+                {{-- <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider -mb-2">Profil</p> --}}
 
                 <div class="flex items-center gap-4">
                     <div class="shrink-0 size-16 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
@@ -688,17 +688,17 @@ new #[Layout('components.layouts.app')] #[Title('Pengusaha Sukses Jamaah')] clas
 
                 {{-- ===== PROFIL USAHA ===== --}}
                 <p class="text-xs font-bold text-zinc-400 uppercase tracking-wider pt-2 -mb-2 border-t border-zinc-100 dark:border-zinc-800">
-                    Profil Usaha</p>
+                    Profil Usaha</p> <br>
 
                 <div class="flex items-center gap-4">
                     <div
-                        class="shrink-0 size-16 rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200">
+                        class="shrink-0 w-28 aspect-video rounded-lg overflow-hidden bg-zinc-100 border border-zinc-200">
                         @if ($business_photo)
-                            <img src="{{ $business_photo->temporaryUrl() }}" class="object-cover size-full">
+                            <img src="{{ $business_photo->temporaryUrl() }}" class="object-cover w-full h-full">
                         @elseif ($existingBusinessPhoto)
-                            <img src="{{ Storage::url($existingBusinessPhoto) }}" class="object-cover size-full">
+                            <img src="{{ Storage::url($existingBusinessPhoto) }}" class="object-cover w-full h-full">
                         @else
-                            <div class="flex items-center justify-center size-full text-zinc-300">
+                            <div class="flex items-center justify-center w-full h-full text-zinc-300">
                                 <flux:icon.building-storefront class="size-6" />
                             </div>
                         @endif
@@ -706,8 +706,9 @@ new #[Layout('components.layouts.app')] #[Title('Pengusaha Sukses Jamaah')] clas
                     <div class="flex-1">
                         <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Foto
                             Usaha</label>
-                        <input type="file" wire:model="business_photo"
+                        <input type="file" wire:model="business_photo" accept="image/*"
                             class="block w-full text-sm text-zinc-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-primary/10 file:text-primary hover:file:bg-primary/20 cursor-pointer" />
+                        <p class="text-xs text-zinc-400 mt-1">Gunakan foto landscape (mendatar) untuk hasil terbaik.</p>
                         @error('business_photo')
                             <span class="text-red-500 text-xs">{{ $message }}</span>
                         @enderror
