@@ -243,7 +243,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     }
 }; ?>
 
-<div class="flex h-full w-full flex-1 flex-col gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-4 md:gap-6">
 
     {{-- ════════════════════════════════════════════════════════════════════ --}}
     {{-- VIEW 1: DAFTAR TEMPLATE AKTIF                                       --}}
@@ -263,7 +263,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- GRID TEMPLATE CARDS - Mobile: 1 col, sm: 2 col, lg: 3 col --}}
         @if ($this->activeTemplates->isEmpty())
             <div
-                class="flex flex-col items-center justify-center gap-3 py-16 md:py-20
+                class="flex flex-col items-center justify-center gap-3 px-4 py-16 md:py-20
                 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
                 <flux:icon.document-text class="size-10 text-zinc-300 dark:text-zinc-700" />
                 <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
@@ -318,7 +318,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         class="group text-left bg-white dark:bg-zinc-900
                                border border-zinc-200 dark:border-zinc-700
                                hover:border-blue-400 dark:hover:border-blue-500
-                               hover:shadow-md rounded-xl p-5 shadow-sm
+                               hover:shadow-md rounded-xl p-4 md:p-6 shadow-sm
                                transition-all duration-200 cursor-pointer w-full">
 
                         <div class="flex items-start justify-between mb-3">
@@ -333,7 +333,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                        group-hover:translate-x-0.5 transition-all" />
                         </div>
 
-                        <h3 class="text-base font-bold text-zinc-900 dark:text-zinc-100 mb-0.5">
+                        <h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-0.5">
                             {{ $template->jenjang }}
                             <span class="text-zinc-500 font-normal">— Semester {{ $template->semester }}</span>
                         </h3>
@@ -442,7 +442,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         {{-- SEARCH --}}
         <div
-            class="bg-white dark:bg-zinc-900 p-4 rounded-xl
+            class="bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl
             border border-zinc-200 dark:border-zinc-700 shadow-sm">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
                 placeholder="Cari nama generus..." class="w-full" />
@@ -451,12 +451,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- TABLE DESKTOP --}}
         <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                    <colgroup>
+                        <col class="w-12">
+                        <col>
+                        <col class="w-40">
+                        <col class="w-40">
+                    </colgroup>
                     <thead
                         class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase font-semibold
                                   text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
                         <tr>
-                            <th class="px-4 py-3 w-12">No</th>
+                            <th class="px-4 py-3">No</th>
                             <th class="px-4 py-3">Nama Generus</th>
                             <th class="px-4 py-3">Status Raport</th>
                             <th class="px-4 py-3 text-center">Aksi</th>
@@ -468,15 +474,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                 <td class="px-4 py-3 text-sm font-medium text-zinc-500 dark:text-zinc-400">
                                     {{ $loop->iteration }}
                                 </td>
-                                <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
+                                <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                     {{ $item['generus']->name }}
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-3 whitespace-nowrap">
                                     <flux:badge :color="$this->statusColor($item['status'])">
                                         {{ $this->statusLabel($item['status']) }}
                                     </flux:badge>
                                 </td>
-                                <td class="px-4 py-3 text-center space-x-1 flex justify-center items-center">
+                                <td class="px-4 py-3 text-center space-x-1 flex justify-center items-center whitespace-nowrap">
                                     @if ($item['status'] !== 'selesai')
                                         <flux:button wire:click="startFilling({{ $item['generus']->id }})"
                                             icon="pencil" variant="ghost" class="min-h-11 min-w-11"

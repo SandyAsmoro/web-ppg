@@ -93,7 +93,7 @@ class extends Component {
 };
 ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
 
     {{-- ════════════════════════════════════════════════════
          PAGE HEADER
@@ -121,7 +121,7 @@ class extends Component {
     ════════════════════════════════════════════════════ --}}
     <div class="flex flex-col sm:flex-row gap-3
         bg-white dark:bg-zinc-900
-        p-4 rounded-xl
+        p-4 md:p-6 rounded-xl
         border border-zinc-200 dark:border-zinc-700
         shadow-sm">
 
@@ -174,10 +174,20 @@ class extends Component {
 
         {{-- ── DESKTOP TABLE (md+) ── --}}
         <div class="hidden md:block overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+                <colgroup>
+                    <col class="w-12">
+                    <col>
+                    <col class="w-32">
+                    <col class="w-16">
+                    <col class="w-40">
+                    <col class="w-32">
+                    <col class="w-32">
+                    <col class="w-32">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-8">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">#</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Nama</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelas</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">J/K</th>
@@ -196,7 +206,7 @@ class extends Component {
                             </td>
 
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="size-8 shrink-0 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden border border-zinc-200 dark:border-zinc-700">
                                         @if ($item->photo)
                                             <img src="{{ Storage::url($item->photo) }}"
@@ -207,7 +217,7 @@ class extends Component {
                                             </div>
                                         @endif
                                     </div>
-                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100">{{ $item->name }}</span>
+                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100 truncate">{{ $item->name }}</span>
                                 </div>
                             </td>
 
@@ -226,11 +236,11 @@ class extends Component {
                                 </span>
                             </td>
 
-                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400 truncate">
                                 {{ $item->location->name ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-xs">
+                            <td class="px-4 py-3 text-xs whitespace-nowrap">
                                 @if ($item->joined_tpa_at)
                                     <span class="text-emerald-600 dark:text-emerald-400 font-medium">
                                         {{ \Carbon\Carbon::parse($item->joined_tpa_at)->isoFormat('DD MMM YYYY') }}
@@ -241,7 +251,7 @@ class extends Component {
                             </td>
 
                             {{-- Completeness badge --}}
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 @php
                                     $missing = collect([
                                         !$item->photo           ? 'Foto' : null,
@@ -265,7 +275,7 @@ class extends Component {
                                 @endif
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <a href="{{ $this->biodataDetailRoute($item->id) }}"
                                     wire:navigate
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold
@@ -352,7 +362,7 @@ class extends Component {
                                px-3 py-2 rounded-lg text-xs font-semibold
                                bg-primary/10 text-primary hover:bg-primary/20
                                dark:bg-primary/20 dark:hover:bg-primary/30
-                               transition-colors min-h-10">
+                               transition-colors min-h-11 min-w-11">
                         <flux:icon.eye class="size-3.5 shrink-0" />
                         <span>Detail</span>
                     </a>

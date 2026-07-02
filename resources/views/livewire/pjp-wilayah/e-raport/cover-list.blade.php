@@ -86,7 +86,7 @@ class extends Component {
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
 
     {{-- ── PAGE HEADER ──────────────────────────────────────────────────────── --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -106,7 +106,7 @@ class extends Component {
             {{-- Belum diatur: banner amber + tombol primer --}}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
                 bg-amber-50 dark:bg-amber-900/20
-                border border-amber-200 dark:border-amber-800 rounded-xl p-4">
+                border border-amber-200 dark:border-amber-800 rounded-xl p-4 md:p-6">
                 <p class="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-2">
                     <flux:icon.exclamation-triangle class="size-4 shrink-0 mt-0.5" />
                     <span>
@@ -127,7 +127,7 @@ class extends Component {
             {{-- Sudah diatur: banner emerald + tombol perbarui --}}
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4
                 bg-emerald-50 dark:bg-emerald-900/20
-                border border-emerald-200 dark:border-emerald-800 rounded-xl p-4">
+                border border-emerald-200 dark:border-emerald-800 rounded-xl p-4 md:p-6">
                 <p class="text-sm text-emerald-700 dark:text-emerald-400 flex items-start gap-2">
                     <flux:icon.check-circle class="size-4 shrink-0 mt-0.5" />
                     <span>
@@ -148,7 +148,7 @@ class extends Component {
 
     {{-- ── INFO UMUM ───────────────────────────────────────────────────────── --}}
     <div class="bg-cyan-50 dark:bg-cyan-900/20
-        border border-cyan-200 dark:border-cyan-800 rounded-xl p-4">
+        border border-cyan-200 dark:border-cyan-800 rounded-xl p-4 md:p-6">
         <p class="text-sm text-cyan-700 dark:text-cyan-400 flex items-start gap-2">
             <flux:icon.information-circle class="size-4 shrink-0 mt-0.5" />
             <span>
@@ -161,7 +161,7 @@ class extends Component {
     {{-- ── FILTER BAR ───────────────────────────────────────────────────────── --}}
     <div class="flex flex-col sm:flex-row gap-3
         bg-white dark:bg-zinc-900
-        p-4 rounded-xl
+        p-4 md:p-6 rounded-xl
         border border-zinc-200 dark:border-zinc-700
         shadow-sm">
 
@@ -197,12 +197,21 @@ class extends Component {
     <div class="hidden md:block overflow-hidden rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+
+                <colgroup>
+                    <col class="w-12">
+                    <col>
+                    <col class="w-36">
+                    <col class="w-28">
+                    <col class="w-40">
+                    <col class="w-40">
+                </colgroup>
 
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-semibold
-                            text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-8">#</th>
+                            text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">#</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                             Nama Santri
@@ -219,7 +228,7 @@ class extends Component {
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                             Kelompok
                         </th>
-                        <th class="px-4 py-3 text-right text-xs font-semibold
+                        <th class="px-4 py-3 text-center text-xs font-semibold
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                             Aksi
                         </th>
@@ -236,19 +245,19 @@ class extends Component {
                             </td>
 
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="size-8 shrink-0 rounded-full
                                         bg-primary/10 flex items-center justify-center
                                         text-xs font-bold text-primary">
                                         {{ strtoupper(substr($item->name, 0, 2)) }}
                                     </div>
-                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100">
+                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100 truncate">
                                         {{ $item->name }}
                                     </span>
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <flux:badge
                                     color="{{ match($item->level) {
                                         'Caberawit'  => 'green',
@@ -263,7 +272,7 @@ class extends Component {
                                 </flux:badge>
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold
                                     {{ $item->gender === 'Laki-laki'
                                         ? 'bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
@@ -272,11 +281,11 @@ class extends Component {
                                 </span>
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                            <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 truncate">
                                 {{ $item->location?->name ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
                                 <a href="{{ $this->coverDownloadRoute($item->id) }}"
                                     target="_blank"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg
@@ -320,7 +329,7 @@ class extends Component {
     </div>
 
     {{-- ── MOBILE CARD LIST (di bawah md) ──────────────────────────────────── --}}
-    <div class="md:hidden grid grid-cols-1 gap-4">
+    <div class="md:hidden grid grid-cols-1 gap-3">
         @forelse ($this->generuses as $item)
             <div class="relative flex flex-col p-4
                 bg-white dark:bg-zinc-900
