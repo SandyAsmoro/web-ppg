@@ -33,7 +33,9 @@ class extends Component {
     {
         $user  = Auth::user();
         $query = Generus::with(['location'])
-            ->whereNull('deleted_at');
+            ->whereNull('deleted_at')
+            // Tambahkan batasan hanya untuk 3 jenjang ini:
+            ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
 
         // Scope berdasarkan pjp_level
         if ($user->hasRole('pjp-wilayah')) {
@@ -140,8 +142,7 @@ class extends Component {
                 <flux:select.option value="Caberawit">Caberawit</flux:select.option>
                 <flux:select.option value="Pra-Remaja">Pra-Remaja</flux:select.option>
                 <flux:select.option value="Remaja">Remaja</flux:select.option>
-                <flux:select.option value="Pra-Nikah">Pra-Nikah</flux:select.option>
-                <flux:select.option value="Mahasiswa">Mahasiswa</flux:select.option>
+                {{-- Opsi Pra-Nikah dan Mahasiswa sudah dihapus --}}
             </flux:select>
 
             <flux:select wire:model.live="filterGender"
