@@ -282,11 +282,8 @@ class FullRaportController extends Controller
         $query = Generus::query();
 
         if ($user->hasRole('pjp-wilayah')) {
-            if ($user->pjp_level === 'desa' && $user->location_id) {
-                $query->whereHas('location', function ($q) use ($user) {
-                    $q->where('parent_id', $user->location_id)
-                      ->orWhere('id', $user->location_id);
-                });
+            if ($user->pjp_level === 'desa' && $user->scope_bidang) {
+                $query->whereHas('location', fn ($q) => $q->where('village', $user->scope_bidang));
             } elseif ($user->pjp_level === 'kelompok' && $user->location_id) {
                 $query->where('location_id', $user->location_id);
             }
