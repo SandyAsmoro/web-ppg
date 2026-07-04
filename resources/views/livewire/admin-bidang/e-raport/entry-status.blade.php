@@ -23,30 +23,44 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     public $filterVillage = '';
     public $filterLocation = '';
 
+    // Tab aktif: 'entries' (riwayat sedang-diisi/selesai) atau 'belum-diisi'
+    // (generus caberawit/pra-remaja/remaja yang belum punya progres sama sekali).
+    public $activeTab = 'entries';
+
+    public function setTab(string $tab)
+    {
+        $this->activeTab = $tab;
+    }
+
     public function updatedSearch()
     {
         $this->resetPage();
+        $this->resetPage('belumDiisiPage');
     }
 
     public function updatedFilterVillage()
     {
         $this->filterLocation = '';
         $this->resetPage();
+        $this->resetPage('belumDiisiPage');
     }
 
     public function updatedFilterLocation()
     {
         $this->resetPage();
+        $this->resetPage('belumDiisiPage');
     }
 
     public function updatedJenjangFilter()
     {
         $this->resetPage();
+        $this->resetPage('belumDiisiPage');
     }
 
     public function updatedSemesterFilter()
     {
         $this->resetPage();
+        $this->resetPage('belumDiisiPage');
     }
 
     public function updatedStatusFilter()
@@ -124,18 +138,18 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         };
     }
 
-    // ── HELPER: total generus caberawit/pra-remaja/remaja dikurangi generus
-    // yang sudah punya entry berstatus sedang-diisi/selesai.
-    private function countBelumDiisi(): int
+    // ── HELPER: query dasar generus caberawit/pra-remaja/remaja yang BELUM
+    // punya entry berstatus sedang-diisi/selesai (baik yang entry-nya masih
+    // 'belum-diisi' maupun yang belum punya baris raport_entries sama sekali).
+    //
+    // Catatan penting: pengecualian generus hanya berdasarkan STATUS entry
+    // (sedang-diisi/selesai), bukan berdasarkan template/semester tertentu.
+    // Jadi kalau satu jenjang punya beberapa template aktif dengan semester
+    // berbeda (mis. CB-PAUD semester 2 & semester 4), begitu generus sudah
+    // punya progres pada salah satu template tersebut, dia tetap dianggap
+    // "sudah" — tidak dihitung ganda per template/semester.
+    private function belumDiisiGenerusQuery()
     {
-        $generusQuery = Generus::query()
-            ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja'])
-            ->when($this->jenjangFilter, fn($q) => $this->applyJenjangFilter($q, $this->jenjangFilter))
-            ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
-            // Tambahan Filter Lokasi
-            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
-            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation));
-
         $sudahDiisiQuery = RaportEntry::select('generus_id')
             ->whereIn('status', ['sedang-diisi', 'selesai'])
             ->when($this->semesterFilter, function ($q) {
@@ -144,7 +158,41 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 });
             });
 
-        return $generusQuery->whereNotIn('id', $sudahDiisiQuery)->count();
+        return Generus::query()
+            ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja'])
+            ->when($this->jenjangFilter, fn($q) => $this->applyJenjangFilter($q, $this->jenjangFilter))
+            ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
+            // Tambahan Filter Lokasi
+            ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
+            ->when($this->filterLocation, fn($q) => $q->where('location_id', $this->filterLocation))
+            ->whereNotIn('id', $sudahDiisiQuery);
+    }
+
+    private function countBelumDiisi(): int
+    {
+        return $this->belumDiisiGenerusQuery()->count();
+    }
+
+    // Daftar generus "belum diisi" untuk ditampilkan di tab terpisah.
+    #[Computed]
+    public function belumDiisiGenerus()
+    {
+        return $this->belumDiisiGenerusQuery()
+            ->with('location')
+            ->orderBy('name')
+            ->paginate(15, ['*'], 'belumDiisiPage');
+    }
+
+    // Label jenjang generus untuk ditampilkan di tab "Belum Diisi" —
+    // cukup nama jenjang, tanpa info semester (semester template tidak
+    // relevan karena generus ini belum terikat ke satu template tertentu).
+    public function getGenerusJenjangLabel($generus): string
+    {
+        if ($generus->level === 'Caberawit') {
+            return trim('Caberawit ' . ($generus->caberawit_level ?? ''));
+        }
+
+        return $generus->level;
     }
 
     #[Computed]
@@ -154,7 +202,15 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             ->with('template', 'generus', 'pjp', 'location')
             ->when($this->jenjangFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('jenjang', $this->jenjangFilter)))
             ->when($this->semesterFilter, fn($q) => $q->whereHas('template', fn($tq) => $tq->where('semester', $this->semesterFilter)))
-            ->when($this->statusFilter, fn($q) => $q->where('status', $this->statusFilter))
+            // Tab "Riwayat" fokus ke entry yang sudah ada progresnya. Entry
+            // yang statusnya masih 'belum-diisi' (baris sudah dibuat tapi
+            // kosong) tetap dihitung sebagai "belum diisi" di tab sebelah,
+            // jadi tidak perlu tampil di sini kecuali memang dicari eksplisit.
+            ->when(
+                $this->statusFilter,
+                fn($q) => $q->where('status', $this->statusFilter),
+                fn($q) => $q->whereIn('status', ['sedang-diisi', 'selesai']),
+            )
             ->when($this->search, fn($q) => $q->whereHas('generus', fn($gq) => $gq->where('name', 'like', "%{$this->search}%")))
             // Tambahan Filter Lokasi
             ->when($this->filterVillage, fn($q) => $q->whereHas('location', fn($lq) => $lq->where('village', $this->filterVillage)))
@@ -272,17 +328,20 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             @endfor
         </flux:select>
 
-        <flux:select wire:model.live="statusFilter" placeholder="Semua Status" class="w-full sm:w-40">
-            <option value="">Semua Status</option>
-            <option value="belum-diisi">Belum Diisi</option>
-            <option value="sedang-diisi">Sedang Diisi</option>
-            <option value="selesai">Selesai</option>
-        </flux:select>
+        @if ($activeTab === 'entries')
+            <flux:select wire:model.live="statusFilter" placeholder="Semua Status" class="w-full sm:w-40">
+                <option value="">Semua Status</option>
+                <option value="sedang-diisi">Sedang Diisi</option>
+                <option value="selesai">Selesai</option>
+            </flux:select>
+        @endif
     </div>
 
     {{-- STATISTICS — dihitung dari total data, bukan hanya halaman aktif --}}
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 shadow-sm">
+        <button type="button" wire:click="setTab('belum-diisi')"
+            class="text-left bg-white dark:bg-zinc-900 border rounded-xl p-4 shadow-sm transition-colors
+                {{ $activeTab === 'belum-diisi' ? 'border-zinc-400 dark:border-zinc-500 ring-1 ring-zinc-300 dark:ring-zinc-600' : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600' }}">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Belum Diisi</p>
@@ -290,9 +349,11 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 </div>
                 <span class="text-3xl">⏳</span>
             </div>
-        </div>
+        </button>
 
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 shadow-sm">
+        <button type="button" wire:click="setTab('entries')"
+            class="text-left bg-white dark:bg-zinc-900 border rounded-xl p-4 shadow-sm transition-colors
+                {{ $activeTab === 'entries' ? 'border-zinc-400 dark:border-zinc-500 ring-1 ring-zinc-300 dark:ring-zinc-600' : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600' }}">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Sedang Diisi</p>
@@ -301,9 +362,11 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 </div>
                 <span class="text-3xl">🔄</span>
             </div>
-        </div>
+        </button>
 
-        <div class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 shadow-sm">
+        <button type="button" wire:click="setTab('entries')"
+            class="text-left bg-white dark:bg-zinc-900 border rounded-xl p-4 shadow-sm transition-colors
+                {{ $activeTab === 'entries' ? 'border-zinc-400 dark:border-zinc-500 ring-1 ring-zinc-300 dark:ring-zinc-600' : 'border-zinc-200 dark:border-zinc-700 hover:border-zinc-300 dark:hover:border-zinc-600' }}">
             <div class="flex items-center justify-between">
                 <div>
                     <p class="text-sm text-zinc-600 dark:text-zinc-400">Selesai</p>
@@ -311,20 +374,39 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 </div>
                 <span class="text-3xl">✅</span>
             </div>
-        </div>
+        </button>
     </div>
 
+    {{-- TAB SWITCHER --}}
+    <div class="flex gap-1 border-b border-zinc-200 dark:border-zinc-700">
+        <button type="button" wire:click="setTab('entries')"
+            class="min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors
+                {{ $activeTab === 'entries'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300' }}">
+            Riwayat Pengisian
+        </button>
+        <button type="button" wire:click="setTab('belum-diisi')"
+            class="min-h-11 px-4 text-sm font-semibold border-b-2 -mb-px transition-colors
+                {{ $activeTab === 'belum-diisi'
+                    ? 'border-primary text-primary'
+                    : 'border-transparent text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300' }}">
+            Belum Diisi ({{ $this->stats['belum-diisi'] }})
+        </button>
+    </div>
+
+    @if ($activeTab === 'entries')
     {{-- TABLE (Desktop only) --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
             <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
                 <colgroup>
-                    <col> {{-- Nama Generus: kolom utama, menyerap sisa ruang --}}
-                    <col class="w-32">
-                    <col class="w-40">
-                    <col class="w-28">
-                    <col class="w-32">
-                    <col class="w-24">
+                    <col style="width: 32%"> {{-- Nama Generus: kolom utama, paling lebar --}}
+                    <col style="width: 16%"> {{-- Jenjang --}}
+                    <col style="width: 18%"> {{-- PJP Pengisi --}}
+                    <col style="width: 14%"> {{-- Status --}}
+                    <col style="width: 12%"> {{-- Diperbarui --}}
+                    <col style="width: 8%">  {{-- Aksi --}}
                 </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
                     <tr>
@@ -448,6 +530,92 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
     <div class="mt-2">
         {{ $this->entries->links() }}
     </div>
+    @else
+    {{-- TAB: BELUM DIISI — daftar generus caberawit/pra-remaja/remaja yang
+         belum punya progres (tidak berbasis raport_entries, karena generus
+         ini memang belum punya baris entry sama sekali). --}}
+
+    {{-- TABLE (Desktop only) --}}
+    <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <div class="overflow-x-auto">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col style="width: 40%"> {{-- Nama Generus: kolom utama, paling lebar --}}
+                    <col style="width: 20%"> {{-- Jenjang --}}
+                    <col style="width: 25%"> {{-- Lokasi --}}
+                    <col style="width: 15%"> {{-- Status --}}
+                </colgroup>
+                <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
+                    <tr>
+                        <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Nama Generus</th>
+                        <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Jenjang</th>
+                        <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Lokasi</th>
+                        <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                    @forelse ($this->belumDiisiGenerus as $generus)
+                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors">
+                            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                {{ $generus->name }}</td>
+                            <td class="px-6 py-4 truncate">{{ $this->getGenerusJenjangLabel($generus) }}</td>
+                            <td class="px-6 py-4 truncate">{{ $generus->location->name ?? '-' }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <flux:badge color="gray">⏳ Belum Diisi</flux:badge>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="px-6 py-8 text-center text-zinc-500">
+                                Semua generus pada jenjang ini sudah punya progres pengisian.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {{-- CARD LIST (Mobile only) --}}
+    <div class="md:hidden grid grid-cols-1 gap-3">
+        @forelse ($this->belumDiisiGenerus as $generus)
+            <div class="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 shadow-sm">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {{ $generus->name }}
+                        </p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+                            {{ $this->getGenerusJenjangLabel($generus) }}
+                        </p>
+                    </div>
+                    <flux:badge color="gray" class="shrink-0">⏳ Belum Diisi</flux:badge>
+                </div>
+
+                <div class="space-y-2 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <div class="flex justify-between items-baseline gap-2">
+                        <span class="text-xs text-zinc-400 dark:text-zinc-500 shrink-0">Lokasi</span>
+                        <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300 text-right truncate">
+                            {{ $generus->location->name ?? '-' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400 dark:text-zinc-600">
+                <flux:icon.inbox class="size-12 opacity-40" />
+                <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    Semua generus pada jenjang ini sudah punya progres pengisian.
+                </p>
+            </div>
+        @endforelse
+    </div>
+
+    {{-- PAGINATION --}}
+    <div class="mt-2">
+        {{ $this->belumDiisiGenerus->links() }}
+    </div>
+    @endif
 
     {{-- MODAL DELETE ENTRY --}}
     <flux:modal wire:model="deleteEntryModalOpen" class="min-w-[20rem] max-w-sm">
