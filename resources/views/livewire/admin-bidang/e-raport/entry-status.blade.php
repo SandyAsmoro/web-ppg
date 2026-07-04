@@ -117,7 +117,7 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         // 1. Jika bukan super-admin
         // 2. ATAU jika role-nya admin-bidang TAPI scope_bidang-nya bukan 'kurikulum'
         if (!$user->hasRole('super-admin')) {
-            if (!$user->hasRole('admin-bidang') || $user->scope_bidang !== 'kurikulum') {
+            if (!$user->hasRole('admin-bidang') || $user->scope_bidang !== 'Kurikulum') {
                 abort(403, 'Anda tidak memiliki akses ke halaman ini.');
             }
         }
