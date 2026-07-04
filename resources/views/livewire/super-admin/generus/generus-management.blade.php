@@ -655,11 +655,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         <div class="overflow-x-auto">
             <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
                 <colgroup>
-                    <col class="w-12">
-                    <col> {{-- Nama Lengkap: kolom utama, menyerap sisa ruang --}}
-                    <col class="w-40">
-                    <col class="w-40">
-                    <col class="w-28">
+                    <col style="width: 6%">   {{-- No --}}
+                    <col style="width: 32%">  {{-- Nama Lengkap: kolom utama --}}
+                    <col style="width: 24%">  {{-- Jenjang & Gender --}}
+                    <col style="width: 24%">  {{-- Lokasi --}}
+                    <col style="width: 14%">  {{-- Aksi --}}
                 </colgroup>
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>

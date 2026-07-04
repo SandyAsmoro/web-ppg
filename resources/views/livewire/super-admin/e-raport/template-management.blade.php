@@ -974,7 +974,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 <flux:button type="button" wire:click="cancelDelete()" variant="ghost">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="deleteTemplate()" variant="red">
+                <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
                     {{ $deleteHasEntryConfirmed ? 'Ya, Hapus Semua Data' : 'Hapus' }}
                 </flux:button>
             </div>
@@ -994,7 +994,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 <flux:button type="button" wire:click="$set('deleteItemModalOpen', false)" variant="ghost">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="deleteItem()" variant="red">
+                <flux:button type="button" wire:click="deleteItem()" variant="danger">
                     Hapus
                 </flux:button>
             </div>
