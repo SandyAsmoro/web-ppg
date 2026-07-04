@@ -314,10 +314,18 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
         </div>
     </div>
 
-    {{-- TABLE --}}
+    {{-- TABLE (Desktop only) --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col> {{-- Nama Generus: kolom utama, menyerap sisa ruang --}}
+                    <col class="w-32">
+                    <col class="w-40">
+                    <col class="w-28">
+                    <col class="w-32">
+                    <col class="w-24">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
                     <tr>
                         <th class="px-6 py-3 font-semibold text-zinc-900 dark:text-zinc-100">Nama Generus</th>
@@ -331,20 +339,20 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
                     @forelse ($this->entries as $entry)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors">
-                            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100">
+                            <td class="px-6 py-4 font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                 {{ $entry->generus->name }}</td>
-                            <td class="px-6 py-4">{{ $entry->template->jenjang }} - Sem.
+                            <td class="px-6 py-4 truncate">{{ $entry->template->jenjang }} - Sem.
                                 {{ $entry->template->semester }}</td>
-                            <td class="px-6 py-4 text-sm">{{ $entry->pjp->name ?? '-' }}</td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 text-sm truncate">{{ $entry->pjp->name ?? '-' }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
                                 <flux:badge :color="$this->getStatusColor($entry->status)">
                                     {{ $this->getStatusIcon($entry->status) }}
                                 </flux:badge>
                             </td>
-                            <td class="px-6 py-4 text-xs text-zinc-500">
+                            <td class="px-6 py-4 text-xs text-zinc-500 whitespace-nowrap">
                                 {{ $entry->updated_at->format('d-m-Y H:i') }}
                             </td>
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-6 py-4 text-center whitespace-nowrap">
                                 <flux:button
                                     :href="auth()->user()->hasRole('super-admin')
                                                                             ? route('admin.e-raport.entry.detail', $entry->id)
@@ -366,6 +374,74 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
                 </tbody>
             </table>
         </div>
+    </div>
+
+    {{-- CARD LIST (Mobile only) --}}
+    <div class="md:hidden grid grid-cols-1 gap-3">
+        @forelse ($this->entries as $entry)
+            <div class="rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 shadow-sm">
+                {{-- Nama + Status --}}
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 truncate">
+                            {{ $entry->generus->name }}
+                        </p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+                            {{ $entry->template->jenjang }} - Sem. {{ $entry->template->semester }}
+                        </p>
+                    </div>
+                    <flux:badge :color="$this->getStatusColor($entry->status)" class="shrink-0">
+                        {{ $this->getStatusIcon($entry->status) }}
+                    </flux:badge>
+                </div>
+
+                {{-- Detail rows --}}
+                <div class="space-y-2 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <div class="flex justify-between items-baseline gap-2">
+                        <span class="text-xs text-zinc-400 dark:text-zinc-500 shrink-0">PJP Pengisi</span>
+                        <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300 text-right truncate">
+                            {{ $entry->pjp->name ?? '-' }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between items-baseline gap-2">
+                        <span class="text-xs text-zinc-400 dark:text-zinc-500 shrink-0">Diperbarui</span>
+                        <span class="text-xs font-medium text-zinc-700 dark:text-zinc-300 text-right">
+                            {{ $entry->updated_at->format('d-m-Y H:i') }}
+                        </span>
+                    </div>
+                </div>
+
+                {{-- Actions — touch-safe min-h-11 (44px) --}}
+                <div class="flex gap-2 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <a href="{{ auth()->user()->hasRole('super-admin')
+                            ? route('admin.e-raport.entry.detail', $entry->id)
+                            : route('bidang.e-raport.entry.detail', $entry->id) }}"
+                        wire:navigate
+                        class="flex-1 min-h-11 rounded-lg
+                            bg-primary/10 hover:bg-primary/20 active:bg-primary/30
+                            text-primary text-xs font-semibold
+                            flex items-center justify-center gap-1.5 transition-colors
+                            dark:bg-primary/20 dark:hover:bg-primary/30">
+                        <flux:icon.eye class="size-3.5 shrink-0" /> Detail
+                    </a>
+                    <button wire:click="confirmDeleteEntry({{ $entry->id }})"
+                        class="flex-1 min-h-11 rounded-lg
+                            bg-red-50 hover:bg-red-100 active:bg-red-200
+                            text-red-600 text-xs font-semibold
+                            flex items-center justify-center gap-1.5 transition-colors
+                            dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                        <flux:icon.trash class="size-3.5 shrink-0" /> Hapus
+                    </button>
+                </div>
+            </div>
+        @empty
+            <div class="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400 dark:text-zinc-600">
+                <flux:icon.inbox class="size-12 opacity-40" />
+                <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
+                    Tidak ada data raport ditemukan.
+                </p>
+            </div>
+        @endforelse
     </div>
 
     {{-- PAGINATION --}}

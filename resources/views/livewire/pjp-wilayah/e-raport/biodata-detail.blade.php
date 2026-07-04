@@ -67,7 +67,7 @@
             </div>
 
             {{-- Body: foto + data --}}
-            <div class="p-6 grid grid-cols-1 lg:grid-cols-[180px_1fr] gap-8">
+            <div class="p-6 grid grid-cols-1 md:grid-cols-[180px_1fr] gap-8">
 
                 {{-- ── Kolom kiri: foto + info cepat ──────────────── --}}
                 <div class="space-y-4">
@@ -75,7 +75,7 @@
                     {{-- Foto --}}
                     <div class="relative overflow-hidden rounded-xl border-2
                                 border-zinc-200 dark:border-zinc-700
-                                bg-zinc-100 dark:bg-zinc-800 shadow-sm mx-auto lg:mx-0"
+                                bg-zinc-100 dark:bg-zinc-800 shadow-sm mx-auto md:mx-0"
                          style="width:150px; aspect-ratio:3/4;">
                         @if ($generus->photo)
                             <img src="{{ Storage::url($generus->photo) }}"
@@ -94,7 +94,7 @@
 
                     {{-- Info cepat --}}
                     <div class="bg-zinc-50 dark:bg-zinc-800 rounded-xl p-3.5 space-y-2.5 text-xs
-                                border border-zinc-100 dark:border-zinc-700 mx-auto lg:mx-0"
+                                border border-zinc-100 dark:border-zinc-700 mx-auto md:mx-0"
                          style="width:150px; min-width:150px;">
                         <p class="font-bold text-zinc-400 uppercase tracking-wider text-[10px]">Info Cepat</p>
 
@@ -218,7 +218,7 @@
                                     @endif
 
                                     <form action="{{ $updateRoute }}" method="POST"
-                                          class="flex flex-col sm:flex-row gap-2 items-stretch sm:items-center">
+                                          class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                                         @csrf
                                         @method('PATCH')
                                         <input
@@ -227,16 +227,16 @@
                                             value="{{ $generus->joined_tpa_at
                                                 ? \Carbon\Carbon::parse($generus->joined_tpa_at)->format('Y-m-d')
                                                 : '' }}"
-                                            class="flex-1 sm:w-44 sm:flex-none px-3 py-2 rounded-lg text-sm
+                                            class="flex-1 sm:w-44 sm:flex-none min-h-11 px-3 py-2 rounded-lg text-base
                                                    border border-zinc-300 dark:border-zinc-600
                                                    bg-white dark:bg-zinc-800
                                                    text-zinc-800 dark:text-zinc-200
                                                    focus:outline-none focus:ring-2 focus:ring-primary"
                                         />
                                         <button type="submit"
-                                                class="px-4 py-2 rounded-lg text-sm font-semibold
+                                                class="px-4 py-2 min-h-11 rounded-lg text-sm font-semibold
                                                        bg-primary hover:bg-primary-dark text-white
-                                                       transition-colors min-h-10">
+                                                       transition-colors">
                                             Simpan
                                         </button>
                                     </form>
@@ -317,7 +317,7 @@
                       transition-colors no-underline">
                 ← Kembali ke Daftar
             </a>
-            
+
             {{-- Hapus target="_blank" pada baris di bawah ini --}}
             <a href="{{ $previewRoute }}"
                class="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl

@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
 
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -54,7 +54,7 @@
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div class="bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    <div class="bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
 
             {{-- Filter Tipe --}}
@@ -101,7 +101,14 @@
 
         {{-- DESKTOP VIEW --}}
         <div class="hidden md:block overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+                <colgroup>
+                    <col class="w-32">
+                    <col>
+                    <col class="w-36">
+                    <col class="w-40">
+                    <col class="w-28">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-600 dark:text-zinc-400 uppercase tracking-wider">Tanggal</th>
@@ -117,18 +124,18 @@
                             <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
                                 {{ $transaction->date->format('d M Y') }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
+                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 truncate">
                                 {{ $transaction->description }}
                             </td>
-                            <td class="px-4 py-3 text-sm">
+                            <td class="px-4 py-3 text-sm whitespace-nowrap">
                                 <flux:badge color="zinc" inset="top bottom" size="sm">{{ $transaction->category }}</flux:badge>
                             </td>
-                            <td class="px-4 py-3 text-sm text-right font-semibold">
+                            <td class="px-4 py-3 text-sm text-right font-semibold whitespace-nowrap">
                                 <span class="{{ $transaction->type === 'Pemasukan' ? 'text-emerald-600 dark:text-emerald-400' : 'text-danger-600 dark:text-danger-400' }}">
                                     {{ $transaction->type === 'Pemasukan' ? '+' : '-' }} Rp {{ number_format($transaction->amount, 0, ',', '.') }}
                                 </span>
                             </td>
-                            <td class="px-4 py-3 text-center">
+                            <td class="px-4 py-3 text-center whitespace-nowrap">
                                 <div class="flex justify-center gap-2">
                                     <flux:button wire:click="openModal({{ $transaction->id }})" size="sm" variant="ghost" icon="pencil-square"
                                         class="text-zinc-500 hover:text-primary dark:hover:text-primary" title="Edit" />

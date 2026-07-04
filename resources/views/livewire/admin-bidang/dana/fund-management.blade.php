@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
 
     {{-- HEADER PAGE & TOMBOL --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -51,7 +51,7 @@
 
     {{-- FILTER & PENCARIAN --}}
     <div class="flex flex-col sm:flex-row gap-3 sm:gap-4
-        bg-white dark:bg-zinc-900 p-4 rounded-xl
+        bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
         {{-- Dropdown Pilih Form --}}
@@ -135,7 +135,18 @@
 
             {{-- Tabel Desktop --}}
             <div class="hidden md:block overflow-x-auto">
-                <table class="w-full text-sm">
+                <table class="w-full table-fixed text-sm">
+                    <colgroup>
+                        <col class="w-14">
+                        @if ($formId === 'all')
+                            <col class="w-32">
+                        @endif
+                        <col>
+                        <col class="w-52">
+                        <col class="w-40">
+                        <col class="w-36">
+                        <col class="w-36">
+                    </colgroup>
                     <thead class="bg-zinc-50 dark:bg-zinc-800 border-b border-zinc-200 dark:border-zinc-700">
                         <tr>
                             <th class="px-4 py-3 text-left font-semibold text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">No</th>
@@ -156,17 +167,17 @@
                                     {{ ($infaqData->currentPage() - 1) * 15 + $index + 1 }}
                                 </td>
                                 @if ($formId === 'all')
-                                    <td class="px-4 py-3 font-medium text-xs text-purple-600 dark:text-purple-400">
+                                    <td class="px-4 py-3 font-medium text-xs text-purple-600 dark:text-purple-400 truncate">
                                         {{ $response->form->title ?? '-' }}
                                     </td>
                                 @endif
-                                <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
+                                <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                     {{ $response->user->name ?? '-' }}
                                 </td>
                                 <td class="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 truncate">
                                     {{ $response->user->email ?? '-' }}
                                 </td>
-                                <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                                <td class="px-4 py-3 text-right font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
                                     @php
                                         $infaqAmount = 0;
                                         foreach ($response->answers as $answer) {

@@ -350,11 +350,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6">
     {{-- HEADER --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data Generus Wilayah</h1>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data Generus Wilayah</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400">
                 Mengelola data generus untuk
                 @if (Auth::user()->pjp_level === 'desa')
@@ -385,21 +385,21 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
 
     {{-- FILTER --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col md:flex-row gap-3 md:gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
         {{-- Search Bar (Lebar tetap 80 pada desktop) --}}
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama..."
             class="w-full md:w-80" />
 
         {{-- Wrapper Dropdown (Ubah w-full menjadi md:w-auto agar rapat ke kiri) --}}
-        <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
+        <div class="flex flex-col sm:flex-row gap-3 md:gap-4 w-full md:w-auto">
 
             {{-- Filter Kelompok (HANYA MUNCUL JIKA PJP DESA) --}}
             @if (Auth::user()->pjp_level === 'desa')
                 {{-- Ubah width container menjadi md:w-56 (cukup lebar tapi tidak full) --}}
                 <div class="w-full md:w-56">
                     <select wire:model.live="filterLocation"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Kelompok</option>
                         @foreach ($this->allowedLocations as $loc)
                             <option value="{{ $loc->id }}">{{ $loc->name }}</option>
@@ -412,7 +412,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
             {{-- Ubah width container menjadi md:w-56 --}}
             <div class="w-full md:w-56">
                 <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
                     <optgroup label="Caberawit">
                         <option value="Caberawit">Semua Caberawit</option>
@@ -435,18 +435,27 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     {{-- TABLE DESKTOP --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+                <colgroup>
+                    <col class="w-14">
+                    <col>
+                    <col class="w-40">
+                    <col class="hidden lg:table-column w-32">
+                    <col class="hidden lg:table-column w-52">
+                    <col class="w-32">
+                    <col class="w-32">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider w-16">
+                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                             No</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Lengkap</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                             Jenjang & Gender</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lahir
+                        <th class="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Lahir
                         </th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Orang
+                        <th class="hidden lg:table-cell px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">Orang
                             Tua & Kontak</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-zinc-500 uppercase tracking-wider">
                             Lokasi</th>
@@ -457,11 +466,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->generus as $item)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
+                            <td class="px-6 py-4 text-sm text-zinc-500">
                                 {{ $this->generus->firstItem() + $loop->index }}
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-3">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                                         @if ($item->photo)
                                             <img class="h-full w-full object-cover"
@@ -473,16 +482,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                             </div>
                                         @endif
                                     </div>
-                                    <div class="flex flex-col">
+                                    <div class="flex flex-col min-w-0">
                                         <span
-                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
+                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $item->name }}</span>
                                         @if ($item->level === 'Mahasiswa' && $item->university)
-                                            <span class="text-[10px] text-zinc-500">{{ $item->university }}</span>
+                                            <span class="text-[10px] text-zinc-500 truncate">{{ $item->university }}</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <div class="flex flex-col gap-1">
                                     <div class="flex items-center gap-2">
                                         <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
@@ -504,26 +513,26 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-zinc-600 dark:text-zinc-400">
+                            <td class="hidden lg:table-cell px-6 py-4">
+                                <div class="text-sm text-zinc-600 dark:text-zinc-400 truncate">
                                     {{ $item->birth_place }}
                                 </div>
-                                <div class="text-xs text-zinc-500">
+                                <div class="text-xs text-zinc-500 whitespace-nowrap">
                                     {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                            <td class="hidden lg:table-cell px-6 py-4">
+                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                     {{ collect([$item->father_name, $item->mother_name])->filter()->join(' & ') ?:'-' }}
                                 </div>
-                                <div class="text-xs text-zinc-500">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
+                                <div class="text-xs text-zinc-500 truncate">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
                                 @if ($item->whatsapp)
-                                    <div class="text-xs text-primary">WA Generus: {{ $item->whatsapp }}</div>
+                                    <div class="text-xs text-primary truncate">WA Generus: {{ $item->whatsapp }}</div>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <span
-                                    class="text-sm text-zinc-600 dark:text-zinc-400">{{ $item->location->name ?? '-' }}</span>
+                                    class="text-sm text-zinc-600 dark:text-zinc-400 truncate block">{{ $item->location->name ?? '-' }}</span>
                             </td>
                             <td class="px-6 py-4 text-right whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
@@ -552,10 +561,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     </div>
 
     {{-- CARD MOBILE --}}
-    <div class="md:hidden grid grid-cols-1 gap-4">
+    <div class="md:hidden grid grid-cols-1 gap-3">
         @foreach ($this->generus as $item)
             <div
-                class="relative flex flex-col gap-4 p-5 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
+                class="relative flex flex-col gap-4 p-4 bg-white border shadow-sm rounded-xl border-zinc-200 dark:bg-zinc-900 dark:border-zinc-700">
 
                 {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
@@ -680,17 +689,17 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 {{-- Action Footer (Desain Baru: Ikon) --}}
                 <div class="flex items-center justify-between pt-2 mt-2 border-t border-zinc-100 dark:border-zinc-800">
                     <span class="text-[10px] font-bold text-zinc-300 uppercase tracking-wider">Aksi</span>
-                    <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2">
                         <button wire:click="showDetail({{ $item->id }})"
-                            class="text-zinc-400 hover:text-blue-600 transition-colors">
+                            class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors">
                             <flux:icon.eye class="size-5" />
                         </button>
                         <button wire:click="edit({{ $item->id }})"
-                            class="text-zinc-400 hover:text-amber-500 transition-colors">
+                            class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-900/20 transition-colors">
                             <flux:icon.pencil-square class="size-5" />
                         </button>
                         <button wire:click="confirmDelete({{ $item->id }})"
-                            class="text-red-400 hover:text-red-600 transition-colors">
+                            class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
                             <flux:icon.trash class="size-5" />
                         </button>
                     </div>
@@ -703,7 +712,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     <div class="mt-2">{{ $this->generus->links() }}</div>
 
     {{-- MODAL FORM --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
+    <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
         <form wire:submit="save" novalidate class="space-y-6">
             <div>
                 <h3 class="font-bold text-lg text-zinc-900 dark:text-zinc-100">
@@ -742,7 +751,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
                 <div class="md:col-span-2">
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Kelompok</label>
                     <select wire:model="location_id"
-                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
+                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base sm:text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
                         @if (Auth::user()->pjp_level === 'kelompok') disabled @endif required>
                         <option value="">Pilih Kelompok</option>
                         @foreach ($this->allowedLocations as $loc)
@@ -861,7 +870,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     </flux:modal>
 
     {{-- MODAL DETAIL (VIEW) --}}
-    <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-2xl">
+    <flux:modal wire:model="viewModalOpen" class="min-w-80 max-w-2xl">
         @if ($viewData)
             <div class="flex flex-col h-full">
                 {{-- 1. Header: Foto, Nama, Jenjang Utama --}}
@@ -1076,7 +1085,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
     </flux:modal>
 
     {{-- Modal Delete --}}
-    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+    <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Data?</h3>
             <p class="text-sm text-zinc-500">Data akan dihapus permanen.</p>

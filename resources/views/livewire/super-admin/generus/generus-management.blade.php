@@ -56,12 +56,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public $modalOpen = false;
     public $deleteModalOpen = false;
     public $deleteId = null;
+    public $deleteName = '';
     public $viewModalOpen = false;
     public $viewData = null;
 
     // Filter Table
     public $search = '';
     public $filterLevel = '';
+    public $filterGender = '';
     public $filterVillage = '';
     public $filterLocation = '';
 
@@ -74,6 +76,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->resetPage();
     }
 
+    public function updatedFilterGender()
+    {
+        $this->resetPage();
+    }
+
     public function updatedFilterVillage()
     {
         $this->filterLocation = '';
@@ -82,6 +89,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
     public function updatedFilterLocation()
     {
+        $this->resetPage();
+    }
+
+    public function resetFilters()
+    {
+        $this->reset(['search', 'filterLevel', 'filterGender', 'filterVillage', 'filterLocation']);
         $this->resetPage();
     }
 
@@ -103,6 +116,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 $this->filterVillage,
                 $this->filterLocation,
                 Auth::user(), // <--- TAMBAHKAN INI (Parameter ke-5)
+                $this->filterGender, // <--- Parameter ke-6, sesuaikan constructor GenerusExport
             ),
             "data_generus_{$timestamp}.xlsx",
         );
@@ -133,6 +147,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         // Memaksa Livewire untuk merender ulang halaman
         unset($this->generuses);
         $this->resetPage();
+    }
+
+    #[Computed]
+    public function hasActiveFilters()
+    {
+        return filled($this->search) || filled($this->filterLevel) || filled($this->filterGender) || filled($this->filterVillage) || filled($this->filterLocation);
     }
 
     #[Computed]
@@ -189,13 +209,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     $query->where('level', $this->filterLevel);
                 }
             })
-            // 3. Filter Desa
+            // 3. Filter Gender
+            ->when($this->filterGender, function ($query) {
+                $query->where('gender', $this->filterGender);
+            })
+            // 4. Filter Desa
             ->when($this->filterVillage, function ($query) {
                 $query->whereHas('location', function ($q) {
                     $q->where('village', $this->filterVillage);
                 });
             })
-            // 4. Filter Kelompok
+            // 5. Filter Kelompok
             ->when($this->filterLocation, function ($query) {
                 $query->where('location_id', $this->filterLocation);
             })
@@ -217,6 +241,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'mother_name' => 'required', // Wajib isi minimal Ibu
             'parent_phone' => 'required',
             'current_address' => 'required', // Wajib untuk semua level
+            'photo' => 'nullable|image|max:2048',
         ];
 
         // 2. Validasi Khusus Mahasiswa
@@ -300,6 +325,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public function edit($id)
     {
         $this->resetForm();
+        $this->viewModalOpen = false;
         $this->editId = $id;
         $generus = Generus::findOrFail($id);
 
@@ -336,7 +362,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
     public function confirmDelete($id)
     {
+        $generus = Generus::find($id);
         $this->deleteId = $id;
+        $this->deleteName = $generus->name ?? '';
         $this->deleteModalOpen = true;
     }
 
@@ -351,6 +379,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         broadcast(new GenerusDeleted());
 
         $this->deleteModalOpen = false;
+        $this->deleteId = null;
+        $this->deleteName = '';
         $this->dispatch('notify', type: 'success', title: 'Berhasil', message: 'Data dihapus.');
     }
 
@@ -384,7 +414,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     }
 }; ?>
 
-<div class="flex h-full w-full flex-1 flex-col gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-4 md:gap-6">
 
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -396,8 +426,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         {{-- BUTTON GROUP --}}
         <div class="flex gap-2 w-full sm:w-auto">
             <flux:button wire:click="export" variant="outline" icon="arrow-down-tray"
-                class="flex-1 sm:flex-none justify-center">
-                Export
+                class="flex-1 sm:flex-none justify-center" wire:loading.attr="disabled" wire:target="export">
+                <span wire:loading.remove wire:target="export">Export</span>
+                <span wire:loading wire:target="export">Mengekspor...</span>
             </flux:button>
             <flux:button wire:click="create" variant="primary" icon="plus"
                 class="flex-1 sm:flex-none justify-center">
@@ -407,18 +438,151 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div
-        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+    <div x-data="{ filterOpen: false }"
+        class="flex flex-col md:flex-row gap-3 md:gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari nama, orang tua..." class="w-full sm:flex-1" />
+            placeholder="Cari nama, orang tua..." class="w-full md:flex-1" />
 
-        {{-- Wrapper Dropdown --}}
-        <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto">
+        {{-- ===== TABLET (md–lg): filter digabung dalam 1 trigger, kontrol tetap terpisah di dalam panel ===== --}}
+        <div class="relative hidden md:block lg:hidden" @click.outside="filterOpen = false">
+            <button type="button" @click="filterOpen = !filterOpen"
+                class="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-200 shadow-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                <flux:icon.funnel class="size-4" />
+                <span>Filter</span>
+                @if ($this->hasActiveFilters)
+                    <span
+                        class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-xs font-semibold leading-none">
+                        {{ collect([$filterVillage, $filterLocation, $filterLevel, $filterGender])->filter()->count() }}
+                    </span>
+                @endif
+                <flux:icon.chevron-down class="size-4 transition-transform"
+                    x-bind:class="filterOpen ? 'rotate-180' : ''" />
+            </button>
 
-            {{-- Filter Desa --}}
-            <div class="w-full sm:w-56 sm:flex-none">
+            <div x-show="filterOpen" x-cloak x-transition.opacity.duration.150ms
+                class="absolute right-0 top-full z-30 mt-2 w-80 space-y-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 shadow-lg">
+
+                <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+                    <h4 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Filter Data</h4>
+                    @if ($this->hasActiveFilters)
+                        <flux:button wire:click="resetFilters" variant="ghost" size="sm" icon="x-mark">
+                            Reset
+                        </flux:button>
+                    @endif
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Desa</label>
+                    <select wire:model.live="filterVillage"
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        <option value="">Semua Desa</option>
+                        @foreach ($this->villages as $village)
+                            <option value="{{ $village }}">{{ $village }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Kelompok</label>
+                    <select wire:model.live="filterLocation"
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                        @if (empty($filterVillage)) disabled @endif>
+                        <option value="">Semua Kelompok</option>
+                        @foreach ($this->filterLocationsOption as $loc)
+                            <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Jenjang</label>
+                    <select wire:model.live="filterLevel"
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        <option value="">Semua Jenjang</option>
+                        <optgroup label="Caberawit">
+                            <option value="Caberawit">Semua Caberawit</option>
+                            <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                            <option value="Caberawit:A">Caberawit - Kelas A</option>
+                            <option value="Caberawit:B">Caberawit - Kelas B</option>
+                            <option value="Caberawit:C">Caberawit - Kelas C</option>
+                        </optgroup>
+                        <optgroup label="Lainnya">
+                            <option value="Pra-Remaja">Pra-Remaja</option>
+                            <option value="Remaja">Remaja</option>
+                            <option value="Pra-Nikah">Pra-Nikah</option>
+                            <option value="Mahasiswa">Mahasiswa</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Jenis Kelamin</label>
+                    <select wire:model.live="filterGender"
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        <option value="">Semua Jenis Kelamin</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        {{-- ===== MOBILE (< md): tetap stacked penuh, semua kontrol langsung terlihat ===== --}}
+        <div class="flex flex-col gap-3 w-full md:hidden">
+            <select wire:model.live="filterVillage"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                <option value="">Semua Desa</option>
+                @foreach ($this->villages as $village)
+                    <option value="{{ $village }}">{{ $village }}</option>
+                @endforeach
+            </select>
+
+            <select wire:model.live="filterLocation"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                @if (empty($filterVillage)) disabled @endif>
+                <option value="">Semua Kelompok</option>
+                @foreach ($this->filterLocationsOption as $loc)
+                    <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+                @endforeach
+            </select>
+
+            <select wire:model.live="filterLevel"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                <option value="">Semua Jenjang</option>
+                <optgroup label="Caberawit">
+                    <option value="Caberawit">Semua Caberawit</option>
+                    <option value="Caberawit:PAUD">Caberawit - PAUD</option>
+                    <option value="Caberawit:A">Caberawit - Kelas A</option>
+                    <option value="Caberawit:B">Caberawit - Kelas B</option>
+                    <option value="Caberawit:C">Caberawit - Kelas C</option>
+                </optgroup>
+                <optgroup label="Lainnya">
+                    <option value="Pra-Remaja">Pra-Remaja</option>
+                    <option value="Remaja">Remaja</option>
+                    <option value="Pra-Nikah">Pra-Nikah</option>
+                    <option value="Mahasiswa">Mahasiswa</option>
+                </optgroup>
+            </select>
+
+            <select wire:model.live="filterGender"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                <option value="">Semua Jenis Kelamin</option>
+                <option value="Laki-laki">Laki-laki</option>
+                <option value="Perempuan">Perempuan</option>
+            </select>
+
+            @if ($this->hasActiveFilters)
+                <flux:button wire:click="resetFilters" variant="ghost" icon="x-mark" class="w-full justify-center">
+                    Reset Filter
+                </flux:button>
+            @endif
+        </div>
+
+        {{-- ===== DESKTOP (lg ke atas): tetap inline terpisah seperti semula ===== --}}
+        <div class="hidden lg:flex lg:flex-row gap-3 lg:gap-4 lg:w-auto">
+            <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterVillage"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Desa</option>
                     @foreach ($this->villages as $village)
                         <option value="{{ $village }}">{{ $village }}</option>
@@ -426,10 +590,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </select>
             </div>
 
-            {{-- Filter Kelompok --}}
-            <div class="w-full sm:w-56 sm:flex-none">
+            <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterLocation"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
                     @if (empty($filterVillage)) disabled @endif>
                     <option value="">Semua Kelompok</option>
                     @foreach ($this->filterLocationsOption as $loc)
@@ -438,10 +601,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </select>
             </div>
 
-            {{-- Filter Jenjang --}}
-            <div class="w-full sm:w-56 sm:flex-none">
+            <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
                     <optgroup label="Caberawit">
                         <option value="Caberawit">Semua Caberawit</option>
@@ -458,20 +620,52 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     </optgroup>
                 </select>
             </div>
+
+            <div class="lg:w-44 lg:flex-none">
+                <select wire:model.live="filterGender"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    <option value="">Semua Jenis Kelamin</option>
+                    <option value="Laki-laki">Laki-laki</option>
+                    <option value="Perempuan">Perempuan</option>
+                </select>
+            </div>
+
+            @if ($this->hasActiveFilters)
+                <flux:button wire:click="resetFilters" variant="ghost" icon="x-mark"
+                    class="lg:w-auto justify-center shrink-0">
+                    Reset Filter
+                </flux:button>
+            @endif
         </div>
     </div>
+
+    {{-- RINGKASAN HASIL --}}
+    <p class="text-xs text-zinc-500 dark:text-zinc-400 -mt-2 md:-mt-4">
+        @if ($this->generus->total() > 0)
+            Menampilkan {{ $this->generus->firstItem() }}–{{ $this->generus->lastItem() }} dari
+            {{ $this->generus->total() }} data
+            @if ($this->hasActiveFilters)
+                <span class="text-primary font-medium">(hasil filter)</span>
+            @endif
+        @endif
+    </p>
 
     {{-- TABLE DESKTOP --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col class="w-12">
+                    <col> {{-- Nama Lengkap: kolom utama, menyerap sisa ruang --}}
+                    <col class="w-40">
+                    <col class="w-40">
+                    <col class="w-28">
+                </colgroup>
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">No</th>
                         <th class="px-6 py-4 font-medium">Nama Lengkap</th>
                         <th class="px-6 py-4 font-medium">Jenjang & Gender</th>
-                        <th class="px-6 py-4 font-medium">Lahir</th>
-                        <th class="px-6 py-4 font-medium">Orang Tua & Kontak</th>
                         <th class="px-6 py-4 font-medium">Lokasi</th>
                         <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
@@ -483,8 +677,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 {{ $this->generus->firstItem() + $loop->index }}
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-3">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                                         @if ($item->photo)
                                             <img class="h-full w-full object-cover"
@@ -496,25 +690,25 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                             </div>
                                         @endif
                                     </div>
-                                    <div class="flex flex-col">
+                                    <div class="flex flex-col min-w-0">
                                         <span
-                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
+                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">{{ $item->name }}</span>
                                         @if ($item->level === 'Mahasiswa' && $item->university)
-                                            <span class="text-[10px] text-zinc-500">{{ $item->university }}</span>
+                                            <span class="text-[10px] text-zinc-500 truncate">{{ $item->university }}</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <div class="flex flex-col gap-1">
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
                                         @if ($item->level === 'Caberawit')
                                             <span
                                                 class="text-xs text-zinc-500">({{ $item->caberawit_level ?? '-' }})</span>
                                         @endif
                                     </div>
-                                    <div class="flex items-center gap-2">
+                                    <div class="flex items-center gap-2 flex-wrap">
                                         <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                                         @if ($item->is_gun)
                                             <flux:badge size="xs" color="amber">GUN</flux:badge>
@@ -525,26 +719,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-zinc-600 dark:text-zinc-400">
-                                    {{ $item->birth_place }}
-                                </div>
-                                <div class="text-xs text-zinc-500">
-                                    {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
-                                </div>
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-    {{ collect([$item->father_name, $item->mother_name])->filter()->join(' & ') ?: '-' }}
-</div>
-                                <div class="text-xs text-zinc-500">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
-                                @if ($item->whatsapp)
-                                    <div class="text-xs text-primary">WA Anak: {{ $item->whatsapp }}</div>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <span
-                                    class="text-sm text-zinc-600 dark:text-zinc-400">{{ $item->location->name ?? '-' }}</span>
+                                    class="text-sm text-zinc-600 dark:text-zinc-400 truncate block">{{ $item->location->name ?? '-' }}</span>
                             </td>
                             <td class="px-6 py-4 text-end whitespace-nowrap">
                                 <div class="flex justify-end gap-2">
@@ -563,10 +740,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-12 text-zinc-500">
+                            <td colspan="5" class="text-center py-12 text-zinc-500">
                                 <div class="flex flex-col items-center justify-center gap-2">
                                     <flux:icon.users class="size-8 text-zinc-300" />
-                                    <p>Belum ada data generus.</p>
+                                    @if ($this->hasActiveFilters)
+                                        <p>Tidak ada generus yang cocok dengan pencarian/filter ini.</p>
+                                        <flux:button wire:click="resetFilters" size="sm" variant="ghost">
+                                            Reset Filter
+                                        </flux:button>
+                                    @else
+                                        <p>Belum ada data generus.</p>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -577,8 +761,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     </div>
 
     {{-- CARD MOBILE --}}
-    <div class="md:hidden grid grid-cols-1 gap-4">
-        @foreach ($this->generus as $item)
+    <div class="md:hidden grid grid-cols-1 gap-3">
+        @forelse ($this->generus as $item)
             <div
                 class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
                 {{-- Header: Identity --}}
@@ -683,14 +867,25 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             <flux:icon.pencil-square class="size-4" />
                         </button>
                         <button wire:click="confirmDelete({{ $item->id }})"
-                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors" title="Hapus">
+                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors" title="Hapus">
                             <flux:icon.trash class="size-4" />
-                        </button>
                         </button>
                     </div>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <div class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700">
+                <flux:icon.users class="size-8 text-zinc-300" />
+                @if ($this->hasActiveFilters)
+                    <p class="text-sm text-zinc-500 text-center px-4">Tidak ada generus yang cocok dengan pencarian/filter ini.</p>
+                    <flux:button wire:click="resetFilters" size="sm" variant="ghost">
+                        Reset Filter
+                    </flux:button>
+                @else
+                    <p class="text-sm text-zinc-500">Belum ada data generus.</p>
+                @endif
+            </div>
+        @endforelse
     </div>
 
     <div class="mt-2">
@@ -698,7 +893,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     </div>
 
     {{-- MODAL VIEW DETAIL --}}
-    <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-2xl">
+    <flux:modal wire:model="viewModalOpen" class="min-w-80 max-w-2xl">
         @if ($viewData)
             <div class="flex flex-col h-full">
                 {{-- 1. Header: Foto, Nama, Jenjang Utama --}}
@@ -905,15 +1100,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </div>
 
                 {{-- 3. Footer --}}
-                <div class="flex justify-end pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                    <flux:button wire:click="$set('viewModalOpen', false)">Tutup</flux:button>
+                <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
+                    <flux:button wire:click="$set('viewModalOpen', false)" variant="ghost">Tutup</flux:button>
+                    <flux:button wire:click="edit({{ $viewData->id }})" variant="primary" icon="pencil-square">
+                        Edit Data
+                    </flux:button>
                 </div>
             </div>
         @endif
     </flux:modal>
 
     {{-- MODAL CREATE / EDIT --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-2xl">
+    <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
         <form wire:submit="save" novalidate class="space-y-6">
             <div>
                 <h3 class="font-bold text-lg text-zinc-900 dark:text-zinc-100">
@@ -940,6 +1138,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                     <div class="flex-1">
                         <flux:input type="file" wire:model="photo" label="Foto Profil" accept="image/*" />
                         <span class="text-xs text-zinc-400">Max 2MB. (JPG, PNG)</span>
+                        <flux:error name="photo" />
                     </div>
                 </div>
 
@@ -1064,7 +1263,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih
                                 Desa</label>
                             <select wire:model.live="selectedVillage"
-                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                                 <option value="">-- Pilih Desa --</option>
                                 @foreach ($this->villages as $village)
                                     <option value="{{ $village }}">{{ $village }}</option>
@@ -1076,7 +1275,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih
                                 Kelompok</label>
                             <select wire:model="location_id"
-                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
+                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
                                 @if (empty($selectedVillage)) disabled @endif required>
                                 <option value="">-- Pilih Kelompok --</option>
                                 @foreach ($this->filteredLocations as $loc)
@@ -1092,15 +1291,19 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200">
+                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200"
+                    wire:loading.attr="disabled" wire:target="save">
                     Batal</flux:button>
-                <flux:button type="submit" variant="primary">Simpan</flux:button>
+                <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="save">
+                    <span wire:loading.remove wire:target="save">Simpan</span>
+                    <span wire:loading wire:target="save">Menyimpan...</span>
+                </flux:button>
             </div>
         </form>
     </flux:modal>
 
     {{-- Modal Delete --}}
-    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+    <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
@@ -1108,14 +1311,19 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 </div>
                 <div>
                     <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Data?</h3>
-                    <p class="text-sm text-zinc-500">Data akan dihapus permanen.</p>
+                    <p class="text-sm text-zinc-500">
+                        Data <strong class="text-zinc-700 dark:text-zinc-300">{{ $deleteName }}</strong> akan dihapus permanen dan tidak dapat dikembalikan.
+                    </p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost"
-                    class="border border-zinc-200">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
-                    Hapus</flux:button>
+                    class="border border-zinc-200" wire:loading.attr="disabled" wire:target="destroy">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white"
+                    wire:loading.attr="disabled" wire:target="destroy">
+                    <span wire:loading.remove wire:target="destroy">Hapus</span>
+                    <span wire:loading wire:target="destroy">Menghapus...</span>
+                </flux:button>
             </div>
         </div>
     </flux:modal>

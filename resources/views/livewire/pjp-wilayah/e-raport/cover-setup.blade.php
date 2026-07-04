@@ -141,7 +141,7 @@
                                 hover:file:bg-primary/20
                                 cursor-pointer" />
                         @error('logo_custom')
-                            <span class="text-danger-600 dark:text-danger-400 text-xs mt-1 block">
+                            <span class="text-red-600 dark:text-red-400 text-xs mt-1 block">
                                 {{ $message }}
                             </span>
                         @enderror
@@ -211,7 +211,7 @@
                                 value="{{ old('nama_instansi_custom', $setting?->nama_instansi ?? '') }}"
                                 class="w-full" />
                             @error('nama_instansi_custom')
-                                <span class="text-danger-600 dark:text-danger-400 text-xs mt-1 block">
+                                <span class="text-red-600 dark:text-red-400 text-xs mt-1 block">
                                     {{ $message }}
                                 </span>
                             @enderror
@@ -236,7 +236,7 @@
                             Format: Desa/Kelurahan, Kecamatan, Kota/Kab.
                         </flux:description>
                         @error('alamat_instansi')
-                            <span class="text-danger-600 dark:text-danger-400 text-xs mt-1 block">
+                            <span class="text-red-600 dark:text-red-400 text-xs mt-1 block">
                                 {{ $message }}
                             </span>
                         @enderror

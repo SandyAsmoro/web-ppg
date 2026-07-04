@@ -320,18 +320,29 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
     <div class="hidden md:block overflow-hidden rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+                <colgroup>
+                    <col class="w-10">
+                    <col class="w-14">
+                    <col> {{-- Nama Kepala TPA: kolom utama, menyerap sisa ruang --}}
+                    @if (!$isPjpKelompok)
+                        <col class="w-36">
+                        <col class="w-32">
+                    @endif
+                    <col class="w-40">
+                    <col class="w-28">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-10">#</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-14">Foto</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">#</th>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Foto</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Nama Kepala TPA</th>
                         @if (!$isPjpKelompok)
                             <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelompok</th>
                             <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Desa</th>
                         @endif
                         <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">No. WhatsApp</th>
-                        <th class="px-4 py-3 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-28">Aksi</th>
+                        <th class="px-4 py-3 text-right text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white dark:bg-zinc-900 divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -352,18 +363,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-4 py-3 text-sm font-medium text-zinc-800 dark:text-zinc-100">
+                            <td class="px-4 py-3 text-sm font-medium text-zinc-800 dark:text-zinc-100 truncate">
                                 {{ $tpa->name }}
                             </td>
                             @if (!$isPjpKelompok)
-                                <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                                <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 truncate">
                                     {{ $tpa->location?->name ?? '-' }}
                                 </td>
-                                <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                                <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 truncate">
                                     {{ $tpa->location?->village ?? '-' }}
                                 </td>
                             @endif
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 @if ($tpa->whatsapp)
                                     <a href="https://wa.me/{{ $tpa->whatsapp }}" target="_blank"
                                         class="inline-flex items-center gap-1.5 text-sm
@@ -375,7 +386,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
                                     <span class="text-xs text-zinc-400 dark:text-zinc-500 italic">-</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <div class="flex items-center justify-end gap-1">
                                     <flux:button wire:click="showDetail({{ $tpa->id }})"
                                         size="xs" icon="eye" variant="ghost" />
@@ -392,7 +403,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
                                                 size="xs" icon="pencil-square" variant="ghost" />
                                             <flux:button wire:click="confirmDelete({{ $tpa->id }})"
                                                 size="xs" icon="trash" variant="ghost"
-                                                class="text-danger-600 dark:text-danger-400 hover:text-danger-700 dark:hover:text-danger-300" />
+                                                class="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300" />
                                         @endif
                                     @endif
                                 </div>
@@ -515,12 +526,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Kepala TPA')] class extend
                             </button>
                             <button wire:click="confirmDelete({{ $tpa->id }})"
                                 class="flex-1 min-h-11 rounded-lg
-                                    bg-danger-50 hover:bg-danger-100 active:bg-danger-200
-                                    text-danger-600 text-xs font-semibold
+                                    bg-red-50 hover:bg-red-100 active:bg-red-200
+                                    text-red-600 text-xs font-semibold
                                     flex items-center justify-center gap-1.5
                                     transition-colors
-                                    dark:bg-danger-900/20 dark:hover:bg-danger-900/40
-                                    dark:text-danger-400">
+                                    dark:bg-red-900/20 dark:hover:bg-red-900/40
+                                    dark:text-red-400">
                                 <flux:icon.trash class="size-3.5 shrink-0" /> Hapus
                             </button>
                         @endif

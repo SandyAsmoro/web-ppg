@@ -508,7 +508,7 @@ new #[Layout('components.layouts.app')] #[Title('Pengusaha Sukses Jamaah')] clas
                                 <flux:icon.pencil-square class="size-4" />
                             </button>
                             <button wire:click="confirmDelete({{ $item->id }})"
-                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors"
+                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
                                 title="Hapus">
                                 <flux:icon.trash class="size-4" />
                             </button>

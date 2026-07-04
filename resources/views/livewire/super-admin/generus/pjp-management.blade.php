@@ -339,7 +339,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
         <div class="w-full sm:w-48 sm:flex-none">
             <select wire:model.live="villageFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Desa</option>
                 @foreach ($this->villages as $v)
                     <option value="{{ $v }}">{{ $v }}</option>
@@ -347,9 +347,9 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
             </select>
         </div>
 
-        <div class="w-full md:w-48">
+        <div class="w-full sm:w-48 sm:flex-none">
             <select wire:model.live="groupFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
                 <option value="">Semua Kelompok</option>
                 @foreach ($this->groups as $g)
                     <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
@@ -370,20 +370,28 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {{-- Table (Desktop) --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+                <colgroup>
+                    <col class="w-12">
+                    <col> {{-- Nama Lengkap: kolom utama, menyerap sisa ruang --}}
+                    <col class="w-32">
+                    <col class="w-40">
+                    <col class="w-40">
+                    <col class="w-28">
+                </colgroup>
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider w-16">
+                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             No</th>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider w-16">Nama
+                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Lengkap</th>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider w-16">
+                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             Status</th>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider w-16">
+                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             Kontak</th>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider w-16">
+                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             Lokasi</th>
-                        <th class="px-6 py-4 text-end font-medium text-zinc-500 uppercase tracking-wider w-16">Aksi
+                        <th class="px-6 py-4 text-end font-medium text-zinc-500 uppercase tracking-wider">Aksi
                         </th>
                     </tr>
                 </thead>
@@ -401,8 +409,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         @foreach ($items as $item)
                             <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">{{ $nomor++ }}</td>
-                                <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="flex items-center gap-3">
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center gap-3 min-w-0">
                                         <div
                                             class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
                                             @if ($item->photo)
@@ -414,10 +422,10 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                                 </div>
                                             @endif
                                         </div>
-                                        <div>
-                                            <div class="font-medium text-zinc-900 dark:text-zinc-100">
+                                        <div class="min-w-0">
+                                            <div class="font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                                 {{ $item->name }}</div>
-                                            <div class="text-xs text-zinc-500">
+                                            <div class="text-xs text-zinc-500 truncate">
                                                 {{ $item->birth_place ?? '-' }},
                                                 {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
                                             </div>
@@ -435,24 +443,24 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                     <flux:badge color="{{ $statusColor }}" size="sm">{{ $item->status }}
                                     </flux:badge>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <td class="px-6 py-4 text-sm truncate">
                                     @if ($item->whatsapp)
                                         <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank"
-                                            class="text-emerald-600 hover:text-emerald-700 hover:underline flex items-center gap-1 font-medium">
-                                            <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
+                                            class="text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
+                                            <flux:icon.phone class="size-3 shrink-0" /> {{ $item->whatsapp }}
                                         </a>
                                     @else
                                         <span class="text-zinc-400 text-xs italic">Tidak ada</span>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-600 dark:text-zinc-400">
+                                <td class="px-6 py-4 text-sm text-zinc-600 dark:text-zinc-400 truncate">
                                     @if ($item->status === 'PJP Desa')
                                         {{-- Jika PJP Desa: Hanya tampilkan Desa --}}
-                                        <div class="font-medium">{{ $item->location->village ?? '-' }}</div>
+                                        <div class="font-medium truncate">{{ $item->location->village ?? '-' }}</div>
                                     @else
                                         {{-- Jika PJP Kelompok: Tampilkan Kelompok & Desa --}}
-                                        <div class="font-medium">{{ $item->location->name ?? '-' }}</div>
-                                        <div class="text-xs text-zinc-500">{{ $item->location->village ?? '-' }}</div>
+                                        <div class="font-medium truncate">{{ $item->location->name ?? '-' }}</div>
+                                        <div class="text-xs text-zinc-500 truncate">{{ $item->location->village ?? '-' }}</div>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-right whitespace-nowrap">
@@ -574,7 +582,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                 <flux:icon.pencil-square class="size-4" />
                             </button>
                             <button wire:click="confirmDelete({{ $item->id }})"
-                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors"
+                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
                                 title="Hapus">
                                 <flux:icon.trash class="size-4" />
                             </button>
@@ -711,7 +719,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         type="tel" />
                 </div>
 
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <flux:input wire:model="birth_place" label="Tempat Lahir" placeholder="Kota Lahir" />
                     <flux:input wire:model="birth_date" type="date" label="Tanggal Lahir" />
                 </div>

@@ -482,16 +482,26 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     {{-- TABLE DESKTOP --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col class="w-12">
+                    <col> {{-- Jenjang: kolom utama, menyerap sisa ruang --}}
+                    <col class="w-28">
+                    <col class="w-28">
+                    <col class="w-24">
+                    <col class="hidden lg:table-column w-32">
+                    <col class="hidden lg:table-column w-36">
+                    <col class="w-64">
+                </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase text-zinc-500 dark:text-zinc-400">
                     <tr>
-                        <th class="px-4 py-3 font-semibold w-12">No</th>
+                        <th class="px-4 py-3 font-semibold">No</th>
                         <th class="px-4 py-3 font-semibold">Jenjang</th>
                         <th class="px-4 py-3 font-semibold">Semester</th>
                         <th class="px-4 py-3 font-semibold">Tahun Ajaran</th>
                         <th class="px-4 py-3 font-semibold">Status</th>
-                        <th class="px-4 py-3 font-semibold">Dibuat Oleh</th>
-                        <th class="px-4 py-3 font-semibold">Tanggal Dibuat</th>
+                        <th class="hidden lg:table-cell px-4 py-3 font-semibold">Dibuat Oleh</th>
+                        <th class="hidden lg:table-cell px-4 py-3 font-semibold">Tanggal Dibuat</th>
                         <th class="px-4 py-3 font-semibold text-center">Aksi</th>
                     </tr>
                 </thead>
@@ -501,7 +511,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                             <td class="px-4 py-3 font-medium text-zinc-500 dark:text-zinc-400">
                                 {{ $this->templates->firstItem() + $loop->index }}
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                                         {{ $template->jenjang }}
@@ -516,35 +526,36 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     @endif
                                 </div>
                                 @if ($template->deskripsi)
-                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 max-w-xs truncate">
+                                    <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
                                         {{ $template->deskripsi }}
                                     </p>
                                 @endif
                                 @if ($template->assignedLocations->isNotEmpty())
-                                    <p class="text-xs text-blue-500 dark:text-blue-400 mt-0.5">
+                                    <p class="text-xs text-blue-500 dark:text-blue-400 mt-0.5 truncate">
                                         {{ $template->assignedLocations->pluck('name')->join(', ') }}
                                     </p>
                                 @endif
                             </td>
-                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
+                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
                                 Semester {{ $template->semester }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100">
+                            <td class="px-4 py-3 text-sm text-zinc-900 dark:text-zinc-100 truncate">
                                 {{ $template->tahun_ajaran }}
                             </td>
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <flux:badge
                                     :color="$template->status === 'aktif' ? 'lime' : ($template->status === 'draft' ? 'zinc' : 'red')">
                                     {{ ucfirst($template->status) }}
                                 </flux:badge>
                             </td>
-                            <td class="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
+                            <td class="hidden lg:table-cell px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 truncate">
                                 {{ $template->createdBy->name ?? '-' }}
                             </td>
-                            <td class="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                            <td class="hidden lg:table-cell px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                                 {{ $template->created_at->format('d M Y, H:i') }}
                             </td>
-                            <td class="px-4 py-3 text-center space-x-1">
+                            <td class="px-4 py-3 text-center">
+                                <div class="flex items-center justify-center flex-wrap gap-1">
                                 <flux:button wire:click="toggleExpandTemplate({{ $template->id }})" size="sm"
                                     :icon="$expandedTemplateId === $template->id ? 'chevron-up' : 'chevron-down'"
                                     variant="ghost" title="Lihat / Kelola Items" />
@@ -578,6 +589,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                         icon="trash" variant="ghost" class="text-red-600"
                                         title="Hapus Template" />
                                 @endif
+                                </div>
                             </td>
                         </tr>
                         {{-- EXPANDED ROW — SECTIONS & ITEMS --}}
@@ -669,6 +681,211 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         </div>
     </div>
 
+    {{-- CARD LIST (Mobile only) --}}
+    <div class="md:hidden grid grid-cols-1 gap-3">
+        @forelse ($this->templates as $template)
+            <div class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 shadow-sm">
+                {{-- Header: Jenjang + Status --}}
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                                {{ $template->jenjang }}
+                            </span>
+                            @if ($template->assignedLocations->isNotEmpty())
+                                <span
+                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
+                                             bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300
+                                             border border-blue-200 dark:border-blue-700">
+                                    📍 Khusus
+                                </span>
+                            @endif
+                        </div>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            Semester {{ $template->semester }} · TA {{ $template->tahun_ajaran }}
+                        </p>
+                        @if ($template->deskripsi)
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1 truncate">
+                                {{ $template->deskripsi }}
+                            </p>
+                        @endif
+                        @if ($template->assignedLocations->isNotEmpty())
+                            <p class="text-xs text-blue-500 dark:text-blue-400 mt-1 truncate">
+                                {{ $template->assignedLocations->pluck('name')->join(', ') }}
+                            </p>
+                        @endif
+                    </div>
+                    <flux:badge
+                        :color="$template->status === 'aktif' ? 'lime' : ($template->status === 'draft' ? 'zinc' : 'red')"
+                        class="shrink-0">
+                        {{ ucfirst($template->status) }}
+                    </flux:badge>
+                </div>
+
+                {{-- Detail rows --}}
+                <div class="grid grid-cols-2 gap-3 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <div class="min-w-0">
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Dibuat Oleh</p>
+                        <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">
+                            {{ $template->createdBy->name ?? '-' }}
+                        </p>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="text-xs text-zinc-400 dark:text-zinc-500">Tanggal Dibuat</p>
+                        <p class="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                            {{ $template->created_at->format('d M Y, H:i') }}
+                        </p>
+                    </div>
+                </div>
+
+                {{-- Actions — touch-safe min-h-11 (44px) --}}
+                <div class="flex flex-wrap gap-2 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                    <button wire:click="toggleExpandTemplate({{ $template->id }})"
+                        class="min-h-11 px-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-200
+                            text-zinc-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                            transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                        <flux:icon
+                            :icon="$expandedTemplateId === $template->id ? 'chevron-up' : 'chevron-down'"
+                            class="size-3.5 shrink-0" />
+                        Item Materi
+                    </button>
+                    <button wire:click="editTemplate({{ $template->id }})"
+                        class="min-h-11 px-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-200
+                            text-zinc-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                            transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                        <flux:icon.pencil class="size-3.5 shrink-0" /> Edit
+                    </button>
+                    <button wire:click="openAssignModal({{ $template->id }})"
+                        class="min-h-11 px-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-200
+                            text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors
+                            dark:bg-zinc-800 dark:hover:bg-zinc-700
+                            {{ $template->assignedLocations->isNotEmpty() ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-500 dark:text-zinc-400' }}">
+                        <flux:icon.map-pin class="size-3.5 shrink-0" />
+                        Lokasi{{ $template->assignedLocations->isNotEmpty() ? ' (' . $template->assignedLocations->count() . ')' : '' }}
+                    </button>
+                    @if ($template->status === 'draft')
+                        <button wire:click="publishTemplate({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-lime-50 hover:bg-lime-100 active:bg-lime-200
+                                text-lime-700 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-lime-900/20 dark:hover:bg-lime-900/40 dark:text-lime-400">
+                            <flux:icon.check class="size-3.5 shrink-0" /> Publikasikan
+                        </button>
+                    @endif
+                    @if ($template->status === 'aktif')
+                        <button wire:click="retractToDraft({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 active:bg-amber-200
+                                text-amber-700 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-amber-900/20 dark:hover:bg-amber-900/40 dark:text-amber-400">
+                            <flux:icon.arrow-uturn-left class="size-3.5 shrink-0" /> Tarik ke Draft
+                        </button>
+                        <button wire:click="deactivateTemplate({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200
+                                text-red-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                            <flux:icon.x-mark class="size-3.5 shrink-0" /> Nonaktifkan
+                        </button>
+                    @endif
+                    @if ($template->status === 'nonaktif')
+                        <button wire:click="deactivateTemplate({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200
+                                text-red-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                            <flux:icon.x-mark class="size-3.5 shrink-0" /> Nonaktifkan
+                        </button>
+                        <button wire:click="reactivateTemplate({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 active:bg-blue-200
+                                text-blue-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-blue-900/20 dark:hover:bg-blue-900/40 dark:text-blue-400">
+                            <flux:icon.arrow-path class="size-3.5 shrink-0" /> Aktifkan
+                        </button>
+                    @endif
+                    @if ($template->status !== 'aktif')
+                        <button wire:click="confirmDelete({{ $template->id }})"
+                            class="min-h-11 px-3 rounded-lg bg-red-50 hover:bg-red-100 active:bg-red-200
+                                text-red-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                                transition-colors dark:bg-red-900/20 dark:hover:bg-red-900/40 dark:text-red-400">
+                            <flux:icon.trash class="size-3.5 shrink-0" /> Hapus
+                        </button>
+                    @endif
+                </div>
+
+                {{-- EXPANDED: SECTIONS & ITEMS --}}
+                @if ($expandedTemplateId === $template->id)
+                    <div class="space-y-3 mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                        @foreach ($template->sections as $section)
+                            <div class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg p-3">
+                                {{-- SECTION HEADER --}}
+                                <div class="flex items-center justify-between mb-2 gap-2">
+                                    <h3 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+                                        {{ match ($section->section) {
+                                            'alim-faqih' => '🕌 Alim - Faqih',
+                                            'akhlaqul-karimah' => '✨ Akhlaqul Karimah',
+                                            'kemandirian' => '💪 Kemandirian',
+                                            default => $section->getSectionName(),
+                                        } }}
+                                    </h3>
+                                    <button wire:click="createItem({{ $section->id }})"
+                                        class="shrink-0 min-h-11 min-w-11 rounded-lg text-lime-600
+                                            flex items-center justify-center dark:text-lime-400">
+                                        <flux:icon.plus class="size-4" />
+                                    </button>
+                                </div>
+
+                                {{-- ITEMS LIST --}}
+                                <div class="space-y-2">
+                                    @forelse ($section->items()->orderBy('sort_order')->get() as $item)
+                                        <div
+                                            class="flex items-center justify-between gap-2 bg-white dark:bg-zinc-900 p-3 rounded border border-zinc-200 dark:border-zinc-700">
+                                            <div class="min-w-0 flex-1">
+                                                <p class="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                                    {{ $item->nama_materi }}
+                                                </p>
+                                                <p class="text-xs text-zinc-500 dark:text-zinc-400">
+                                                    Tipe: <span class="font-semibold">{{ ucfirst($item->tipe_nilai) }}</span>
+                                                </p>
+                                            </div>
+                                            <div class="flex items-center gap-1 shrink-0">
+                                                @if ($loop->index > 0)
+                                                    <button wire:click="moveItemUp({{ $item->id }})"
+                                                        class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-500 dark:text-zinc-400">
+                                                        <flux:icon.chevron-up class="size-4" />
+                                                    </button>
+                                                @endif
+                                                @if ($loop->index < $section->items()->count() - 1)
+                                                    <button wire:click="moveItemDown({{ $item->id }})"
+                                                        class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-500 dark:text-zinc-400">
+                                                        <flux:icon.chevron-down class="size-4" />
+                                                    </button>
+                                                @endif
+                                                <button wire:click="editItem({{ $item->id }})"
+                                                    class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-zinc-500 dark:text-zinc-400">
+                                                    <flux:icon.pencil class="size-4" />
+                                                </button>
+                                                <button wire:click="confirmDeleteItem({{ $item->id }})"
+                                                    class="min-h-11 min-w-11 flex items-center justify-center rounded-lg text-red-600 dark:text-red-400">
+                                                    <flux:icon.trash class="size-4" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    @empty
+                                        <p class="text-sm text-zinc-500 dark:text-zinc-400 italic">
+                                            Belum ada item dalam seksi ini.
+                                        </p>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+        @empty
+            <div class="flex flex-col items-center justify-center gap-3 py-16 text-zinc-400 dark:text-zinc-600">
+                <flux:icon.document-text class="size-12 opacity-40" />
+                <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">Belum ada template.</p>
+            </div>
+        @endforelse
+    </div>
+
     {{-- PAGINATION --}}
     <div class="mt-2">
         {{ $this->templates->links() }}
@@ -683,7 +900,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 </h2>
             </div>
 
-            <div class="grid grid-cols-2 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <flux:select wire:model.live="jenjang" label="Jenjang" required>
                     <option value="">Pilih Jenjang</option>
                     <option value="CB-PAUD">CB-PAUD</option>
@@ -757,7 +974,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 <flux:button type="button" wire:click="cancelDelete()" variant="ghost">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
+                <flux:button type="button" wire:click="deleteTemplate()" variant="red">
                     {{ $deleteHasEntryConfirmed ? 'Ya, Hapus Semua Data' : 'Hapus' }}
                 </flux:button>
             </div>
@@ -777,7 +994,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                 <flux:button type="button" wire:click="$set('deleteItemModalOpen', false)" variant="ghost">
                     Batal
                 </flux:button>
-                <flux:button type="button" wire:click="deleteItem()" variant="danger">
+                <flux:button type="button" wire:click="deleteItem()" variant="red">
                     Hapus
                 </flux:button>
             </div>

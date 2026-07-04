@@ -119,7 +119,8 @@ class extends Component {
     {{-- ════════════════════════════════════════════════════
          FILTER / SEARCH BAR
     ════════════════════════════════════════════════════ --}}
-    <div class="flex flex-col sm:flex-row gap-3
+    <div x-data="{ filterOpen: false }"
+        class="flex flex-col md:flex-row gap-3 md:gap-4
         bg-white dark:bg-zinc-900
         p-4 md:p-6 rounded-xl
         border border-zinc-200 dark:border-zinc-700
@@ -130,13 +131,95 @@ class extends Component {
             wire:model.live.debounce.300ms="search"
             placeholder="Cari nama generus…"
             icon="magnifying-glass"
-            class="w-full sm:flex-1"
+            class="w-full md:flex-1"
         />
 
-        {{-- Filter row --}}
-        <div class="flex gap-3 sm:contents">
+        {{-- ===== TABLET (md–lg): filter digabung dalam 1 trigger, kontrol tetap terpisah di dalam panel ===== --}}
+        <div class="relative hidden md:block lg:hidden" @click.outside="filterOpen = false">
+            <button type="button" @click="filterOpen = !filterOpen"
+                class="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm font-medium text-zinc-700 dark:text-zinc-200 shadow-sm hover:bg-zinc-50 dark:hover:bg-zinc-800 transition">
+                <flux:icon.funnel class="size-4" />
+                <span>Filter</span>
+                @php
+                    $activeFilterCount = collect([$filterLevel, $filterGender, $filterLocation])->filter()->count();
+                @endphp
+                @if ($activeFilterCount > 0)
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-primary text-white text-xs font-semibold leading-none">
+                        {{ $activeFilterCount }}
+                    </span>
+                @endif
+                <flux:icon.chevron-down class="size-4 transition-transform" x-bind:class="filterOpen ? 'rotate-180' : ''" />
+            </button>
+
+            <div x-show="filterOpen" x-cloak x-transition.opacity.duration.150ms
+                class="absolute right-0 top-full z-30 mt-2 w-80 space-y-4 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-4 shadow-lg">
+
+                <div class="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-2">
+                    <h4 class="text-sm font-semibold text-zinc-700 dark:text-zinc-300">Filter Data</h4>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Kelas</label>
+                    <flux:select wire:model.live="filterLevel" class="w-full" placeholder="Semua Kelas">
+                        <flux:select.option value="">Semua Kelas</flux:select.option>
+                        <flux:select.option value="Caberawit">Caberawit</flux:select.option>
+                        <flux:select.option value="Pra-Remaja">Pra-Remaja</flux:select.option>
+                        <flux:select.option value="Remaja">Remaja</flux:select.option>
+                    </flux:select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Jenis Kelamin</label>
+                    <flux:select wire:model.live="filterGender" class="w-full" placeholder="Semua J/K">
+                        <flux:select.option value="">Semua J/K</flux:select.option>
+                        <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
+                        <flux:select.option value="Perempuan">Perempuan</flux:select.option>
+                    </flux:select>
+                </div>
+
+                @if (!(Auth::user()->hasRole('pjp-wilayah') && in_array(Auth::user()->pjp_level, ['kelompok', 'desa'])))
+                    <div>
+                        <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Kelompok</label>
+                        <flux:select wire:model.live="filterLocation" class="w-full" placeholder="Semua Kelompok">
+                            <flux:select.option value="">Semua Kelompok</flux:select.option>
+                            @foreach ($this->locations as $loc)
+                                <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                @endif
+            </div>
+        </div>
+
+        {{-- ===== MOBILE (< md): tetap stacked penuh, semua kontrol langsung terlihat ===== --}}
+        <div class="flex flex-col gap-3 w-full md:hidden">
+            <flux:select wire:model.live="filterLevel" class="w-full" placeholder="Semua Kelas">
+                <flux:select.option value="">Semua Kelas</flux:select.option>
+                <flux:select.option value="Caberawit">Caberawit</flux:select.option>
+                <flux:select.option value="Pra-Remaja">Pra-Remaja</flux:select.option>
+                <flux:select.option value="Remaja">Remaja</flux:select.option>
+            </flux:select>
+
+            <flux:select wire:model.live="filterGender" class="w-full" placeholder="Semua J/K">
+                <flux:select.option value="">Semua J/K</flux:select.option>
+                <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
+                <flux:select.option value="Perempuan">Perempuan</flux:select.option>
+            </flux:select>
+
+            @if (!(Auth::user()->hasRole('pjp-wilayah') && in_array(Auth::user()->pjp_level, ['kelompok', 'desa'])))
+                <flux:select wire:model.live="filterLocation" class="w-full" placeholder="Semua Kelompok">
+                    <flux:select.option value="">Semua Kelompok</flux:select.option>
+                    @foreach ($this->locations as $loc)
+                        <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+        </div>
+
+        {{-- ===== DESKTOP (lg ke atas): tetap inline terpisah seperti semula ===== --}}
+        <div class="hidden lg:flex lg:flex-row gap-3 lg:gap-4 lg:w-auto">
             <flux:select wire:model.live="filterLevel"
-                class="flex-1 sm:w-40 sm:flex-none"
+                class="lg:w-40 lg:flex-none"
                 placeholder="Semua Kelas">
                 <flux:select.option value="">Semua Kelas</flux:select.option>
                 <flux:select.option value="Caberawit">Caberawit</flux:select.option>
@@ -146,25 +229,25 @@ class extends Component {
             </flux:select>
 
             <flux:select wire:model.live="filterGender"
-                class="flex-1 sm:w-36 sm:flex-none"
+                class="lg:w-36 lg:flex-none"
                 placeholder="Semua J/K">
                 <flux:select.option value="">Semua J/K</flux:select.option>
                 <flux:select.option value="Laki-laki">Laki-laki</flux:select.option>
                 <flux:select.option value="Perempuan">Perempuan</flux:select.option>
             </flux:select>
-        </div>
 
-        {{-- Filter kelompok: hanya tampil untuk role yang tidak di-scope otomatis --}}
-        @if (!(Auth::user()->hasRole('pjp-wilayah') && in_array(Auth::user()->pjp_level, ['kelompok', 'desa'])))
-            <flux:select wire:model.live="filterLocation"
-                class="w-full sm:w-52 sm:flex-none"
-                placeholder="Semua Kelompok">
-                <flux:select.option value="">Semua Kelompok</flux:select.option>
-                @foreach ($this->locations as $loc)
-                    <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
-                @endforeach
-            </flux:select>
-        @endif
+            {{-- Filter kelompok: hanya tampil untuk role yang tidak di-scope otomatis --}}
+            @if (!(Auth::user()->hasRole('pjp-wilayah') && in_array(Auth::user()->pjp_level, ['kelompok', 'desa'])))
+                <flux:select wire:model.live="filterLocation"
+                    class="lg:w-52 lg:flex-none"
+                    placeholder="Semua Kelompok">
+                    <flux:select.option value="">Semua Kelompok</flux:select.option>
+                    @foreach ($this->locations as $loc)
+                        <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+        </div>
     </div>
 
     {{-- ════════════════════════════════════════════════════
