@@ -437,13 +437,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus Wilayah')] class e
         <div class="overflow-x-auto">
             <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
                 <colgroup>
-                    <col class="w-14">
-                    <col>
-                    <col class="w-40">
-                    <col class="hidden lg:table-column w-32">
-                    <col class="hidden lg:table-column w-52">
-                    <col class="w-32">
-                    <col class="w-32">
+                    <col class="w-[8%] lg:w-[6%]">                  {{-- No --}}
+                    <col class="w-[40%] lg:w-[24%]">                {{-- Nama Lengkap --}}
+                    <col class="w-[24%] lg:w-[14%]">                {{-- Jenjang & Gender --}}
+                    <col class="hidden lg:table-column lg:w-[12%]"> {{-- Lahir: baru muncul di lg+ --}}
+                    <col class="hidden lg:table-column lg:w-[20%]"> {{-- Orang Tua & Kontak: baru muncul di lg+ --}}
+                    <col class="w-[16%] lg:w-[14%]">                {{-- Lokasi --}}
+                    <col class="w-[12%] lg:w-[10%]">                {{-- Aksi --}}
                 </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-900/50">
                     <tr>

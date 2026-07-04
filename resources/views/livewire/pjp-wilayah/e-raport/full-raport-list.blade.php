@@ -144,12 +144,21 @@ class extends Component {
     <div class="hidden md:block overflow-hidden rounded-xl
         border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-zinc-200 dark:divide-zinc-700">
+            <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
+
+                <colgroup>
+                    <col style="width: 5%">  {{-- # --}}
+                    <col style="width: 28%"> {{-- Nama Santri --}}
+                    <col style="width: 14%"> {{-- Jenjang --}}
+                    <col style="width: 18%"> {{-- Kelompok --}}
+                    <col style="width: 17%"> {{-- Status Raport --}}
+                    <col style="width: 18%"> {{-- Aksi --}}
+                </colgroup>
 
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
                         <th class="px-4 py-3 text-left text-xs font-semibold
-                            text-zinc-500 dark:text-zinc-400 uppercase tracking-wider w-8">#</th>
+                            text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">#</th>
                         <th class="px-4 py-3 text-left text-xs font-semibold
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
                             Nama Santri
@@ -184,19 +193,19 @@ class extends Component {
                             </td>
 
                             <td class="px-4 py-3">
-                                <div class="flex items-center gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="size-8 shrink-0 rounded-full
                                         bg-primary/10 flex items-center justify-center
                                         text-xs font-bold text-primary">
                                         {{ strtoupper(substr($item->name, 0, 2)) }}
                                     </div>
-                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100">
+                                    <span class="font-medium text-sm text-zinc-800 dark:text-zinc-100 truncate">
                                         {{ $item->name }}
                                     </span>
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 <flux:badge
                                     color="{{ match($item->level) {
                                         'Caberawit'  => 'green',
@@ -209,11 +218,11 @@ class extends Component {
                                 </flux:badge>
                             </td>
 
-                            <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400">
+                            <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 truncate">
                                 {{ $item->location?->name ?? '-' }}
                             </td>
 
-                            <td class="px-4 py-3">
+                            <td class="px-4 py-3 whitespace-nowrap">
                                 @if ($raportSelesai)
                                     <flux:badge color="green" size="sm" icon="check-circle">
                                         Raport Selesai
@@ -225,7 +234,7 @@ class extends Component {
                                 @endif
                             </td>
 
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
                                 <a href="{{ $this->fullRaportRoute($item->id) }}"
                                     target="_blank"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg

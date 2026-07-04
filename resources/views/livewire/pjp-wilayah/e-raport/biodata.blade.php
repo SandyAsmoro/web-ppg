@@ -259,14 +259,14 @@ class extends Component {
         <div class="hidden md:block overflow-x-auto">
             <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
                 <colgroup>
-                    <col class="w-12">
-                    <col>
-                    <col class="w-32">
-                    <col class="w-16">
-                    <col class="w-40">
-                    <col class="w-32">
-                    <col class="w-32">
-                    <col class="w-32">
+                    <col style="width: 5%">  {{-- # --}}
+                    <col style="width: 28%"> {{-- Nama --}}
+                    <col style="width: 12%"> {{-- Kelas --}}
+                    <col style="width: 7%">  {{-- J/K --}}
+                    <col style="width: 16%"> {{-- Kelompok --}}
+                    <col style="width: 12%"> {{-- Masuk TPA --}}
+                    <col style="width: 12%"> {{-- Kelengkapan --}}
+                    <col style="width: 8%">  {{-- Aksi --}}
                 </colgroup>
                 <thead class="bg-zinc-50 dark:bg-zinc-800">
                     <tr>
@@ -304,7 +304,7 @@ class extends Component {
                                 </div>
                             </td>
 
-                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400">
+                            <td class="px-4 py-3 text-xs text-zinc-500 dark:text-zinc-400 truncate">
                                 {{ $item->level === 'Caberawit' && $item->caberawit_level
                                     ? 'Caberawit ' . $item->caberawit_level
                                     : $item->level }}

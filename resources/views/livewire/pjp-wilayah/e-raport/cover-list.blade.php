@@ -200,12 +200,12 @@ class extends Component {
             <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
 
                 <colgroup>
-                    <col class="w-12">
-                    <col>
-                    <col class="w-36">
-                    <col class="w-28">
-                    <col class="w-40">
-                    <col class="w-40">
+                    <col style="width: 5%">  {{-- # --}}
+                    <col style="width: 30%"> {{-- Nama Santri --}}
+                    <col style="width: 16%"> {{-- Jenjang --}}
+                    <col style="width: 12%"> {{-- Gender --}}
+                    <col style="width: 20%"> {{-- Kelompok --}}
+                    <col style="width: 17%"> {{-- Aksi --}}
                 </colgroup>
 
                 <thead class="bg-zinc-50 dark:bg-zinc-800">

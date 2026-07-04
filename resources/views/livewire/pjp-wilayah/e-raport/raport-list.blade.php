@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
 use App\Models\Generus;
+use App\Models\Location;
 use Illuminate\Support\Facades\Auth;
 
 new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class extends Component {
@@ -15,6 +16,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public ?int $selectedTemplateId = null;
 
     public string $search = '';
+
+    // Filter kelompok — hanya relevan/ditampilkan untuk PJP level desa,
+    // karena PJP level kelompok memang hanya melihat generus di kelompoknya sendiri.
+    public string $filterLocation = '';
 
     // Tambahkan property
     public $deleteEntryId = null;
@@ -68,6 +73,23 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         return RaportTemplate::find($this->selectedTemplateId);
     }
 
+    // ── COMPUTED: daftar kelompok dalam wilayah desa PJP, untuk filter ──────
+    // Hanya relevan untuk pjp_level 'desa' (PJP kelompok cuma punya 1 kelompok).
+    #[Computed]
+    public function desaLocations()
+    {
+        $user = Auth::user();
+
+        if ($user->pjp_level !== 'desa' || !$user->scope_bidang) {
+            return collect();
+        }
+
+        return Location::where('village', $user->scope_bidang)
+            ->where('name', '!=', 'Pondok Pesantren')
+            ->orderBy('name')
+            ->get();
+    }
+
     // ── COMPUTED: daftar generus + status entry untuk template terpilih ─────
     #[Computed]
     public function generusData()
@@ -81,6 +103,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         // Ambil generus sesuai jenjang template DAN wilayah PJP
         $generuses = $this->applyJenjangFilter(Generus::query(), $template->jenjang)
+            ->with('location')
             ->where(function ($q) use ($user) {
                 if ($user->pjp_level === 'kelompok' && $user->location_id) {
                     $q->where('location_id', $user->location_id);
@@ -88,6 +111,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     $q->whereHas('location', fn($lq) => $lq->where('village', $user->scope_bidang));
                 }
             })
+            // Filter kelompok tambahan — hanya berlaku untuk PJP desa (PJP
+            // kelompok sudah otomatis ter-scope ke 1 kelompok di atas).
+            ->when(
+                $user->pjp_level === 'desa' && $this->filterLocation,
+                fn($q) => $q->where('location_id', $this->filterLocation),
+            )
             ->when($this->search, fn($q) => $q->where('name', 'like', "%{$this->search}%"))
             ->orderBy('name')
             ->get();
@@ -108,12 +137,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     {
         $this->selectedTemplateId = $templateId;
         $this->search = '';
+        $this->filterLocation = '';
     }
 
     public function backToTemplates(): void
     {
         $this->selectedTemplateId = null;
         $this->search = '';
+        $this->filterLocation = '';
     }
 
     public function startFilling(int $generusId): void
@@ -426,7 +457,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     @endif
                 </div>
                 <p class="text-sm text-zinc-500 dark:text-zinc-400 {{ $this->selectedTemplate?->deskripsi ? 'mt-0' : 'mt-1' }}">
-                    TA {{ $this->selectedTemplate?->tahun_ajaran }} · Daftar generus jenjang ini di kelompok Anda.
+                    TA {{ $this->selectedTemplate?->tahun_ajaran }} · Daftar generus jenjang ini
+                    {{ Auth::user()->pjp_level === 'desa' ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                 </p>
                 @if ($this->selectedTemplate?->deskripsi)
                     <p class="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
@@ -440,23 +472,43 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             </flux:button>
         </div>
 
-        {{-- SEARCH --}}
+        {{-- SEARCH & FILTER --}}
         <div
-            class="bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl
+            class="flex flex-col sm:flex-row gap-3
+            bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl
             border border-zinc-200 dark:border-zinc-700 shadow-sm">
             <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-                placeholder="Cari nama generus..." class="w-full" />
+                placeholder="Cari nama generus..." class="w-full sm:flex-1" />
+
+            @if (Auth::user()->pjp_level === 'desa')
+                <flux:select wire:model.live="filterLocation" placeholder="Semua Kelompok"
+                    class="w-full sm:w-52 sm:flex-none">
+                    <flux:select.option value="">Semua Kelompok</flux:select.option>
+                    @foreach ($this->desaLocations as $loc)
+                        <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
         </div>
 
         {{-- TABLE DESKTOP --}}
         <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
             <div class="overflow-x-auto">
                 <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                    @php $isDesaPjp = Auth::user()->pjp_level === 'desa'; @endphp
                     <colgroup>
-                        <col class="w-12">
-                        <col>
-                        <col class="w-40">
-                        <col class="w-40">
+                        @if ($isDesaPjp)
+                            <col style="width: 6%">  {{-- No --}}
+                            <col style="width: 28%"> {{-- Nama Generus --}}
+                            <col style="width: 20%"> {{-- Kelompok --}}
+                            <col style="width: 18%"> {{-- Status Raport --}}
+                            <col style="width: 28%"> {{-- Aksi --}}
+                        @else
+                            <col style="width: 8%">  {{-- No --}}
+                            <col style="width: 42%"> {{-- Nama Generus --}}
+                            <col style="width: 22%"> {{-- Status Raport --}}
+                            <col style="width: 28%"> {{-- Aksi: bisa berisi hingga 3 tombol ikon 44px --}}
+                        @endif
                     </colgroup>
                     <thead
                         class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase font-semibold
@@ -464,6 +516,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         <tr>
                             <th class="px-4 py-3">No</th>
                             <th class="px-4 py-3">Nama Generus</th>
+                            @if ($isDesaPjp)
+                                <th class="px-4 py-3">Kelompok</th>
+                            @endif
                             <th class="px-4 py-3">Status Raport</th>
                             <th class="px-4 py-3 text-center">Aksi</th>
                         </tr>
@@ -477,6 +532,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                 <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 truncate">
                                     {{ $item['generus']->name }}
                                 </td>
+                                @if ($isDesaPjp)
+                                    <td class="px-4 py-3 text-sm text-zinc-500 dark:text-zinc-400 truncate">
+                                        {{ $item['generus']->location->name ?? '-' }}
+                                    </td>
+                                @endif
                                 <td class="px-4 py-3 whitespace-nowrap">
                                     <flux:badge :color="$this->statusColor($item['status'])">
                                         {{ $this->statusLabel($item['status']) }}
@@ -509,7 +569,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="4" class="px-4 py-12 text-center">
+                                <td colspan="{{ $isDesaPjp ? 5 : 4 }}" class="px-4 py-12 text-center">
                                     <div class="flex flex-col items-center gap-2">
                                         <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
                                         <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
@@ -518,7 +578,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                             @else
                                                 Belum ada generus jenjang
                                                 <strong>{{ $this->selectedTemplate?->jenjang }}</strong>
-                                                di kelompok Anda.
+                                                {{ $isDesaPjp ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                                             @endif
                                         </p>
                                     </div>
@@ -538,7 +598,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     <div class="flex items-start justify-between mb-3">
                         <div class="flex-1">
                             <p class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item['generus']->name }}</p>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{{ $item['generus']->level }}
+                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                                {{ $item['generus']->level }}
+                                @if ($isDesaPjp)
+                                    · {{ $item['generus']->location->name ?? '-' }}
+                                @endif
                             </p>
                         </div>
                         <flux:badge :color="$this->statusColor($item['status'])">
@@ -580,7 +644,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         @else
                             Belum ada generus jenjang
                             <strong>{{ $this->selectedTemplate?->jenjang }}</strong>
-                            di kelompok Anda.
+                            {{ $isDesaPjp ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                         @endif
                     </p>
                 </div>
