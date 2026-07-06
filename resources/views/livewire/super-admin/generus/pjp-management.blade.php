@@ -310,7 +310,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     }
 }; ?>
 
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-4 md:gap-6 lg:gap-8">
     {{-- Header --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
@@ -333,7 +333,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     {{-- Filter --}}
     <div
-        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama PJP..."
             class="w-full sm:flex-1" />
 
@@ -372,12 +372,12 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
         <div class="overflow-x-auto">
             <table class="w-full table-fixed divide-y divide-zinc-200 dark:divide-zinc-700">
                 <colgroup>
-                    <col style="width: 6%">   {{-- No --}}
-                    <col style="width: 30%">  {{-- Nama Lengkap: kolom utama --}}
-                    <col style="width: 14%">  {{-- Status --}}
-                    <col style="width: 18%">  {{-- Kontak --}}
-                    <col style="width: 20%">  {{-- Lokasi --}}
-                    <col style="width: 12%">  {{-- Aksi --}}
+                    <col class="w-[7%] lg:w-[6%]">                {{-- No --}}
+                    <col class="w-[35%] lg:w-[30%]">              {{-- Nama Lengkap: kolom utama --}}
+                    <col class="hidden lg:table-column lg:w-[14%]"> {{-- Status: disembunyikan di tablet, tampil di lg+ --}}
+                    <col class="w-[20%] lg:w-[18%]">              {{-- Kontak --}}
+                    <col class="w-[24%] lg:w-[20%]">              {{-- Lokasi --}}
+                    <col class="w-[14%] lg:w-[12%]">              {{-- Aksi --}}
                 </colgroup>
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
@@ -385,7 +385,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                             No</th>
                         <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">Nama
                             Lengkap</th>
-                        <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
+                        <th class="hidden lg:table-cell px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             Status</th>
                         <th class="px-6 py-4 text-left font-medium text-zinc-500 uppercase tracking-wider">
                             Kontak</th>
@@ -432,11 +432,11 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                         </div>
                                     </div>
                                 </td>
-                                <td class="px-6 py-4 whitespace-nowrap">
+                                <td class="hidden lg:table-cell px-6 py-4 whitespace-nowrap">
                                     @php
                                         $statusColor = match ($item->status) {
-                                            'PJP Desa' => 'purple',
-                                            'PJP Kelompok' => 'cyan',
+                                            'PJP Desa' => 'sky',
+                                            'PJP Kelompok' => 'zinc',
                                             default => 'zinc',
                                         };
                                     @endphp
@@ -463,19 +463,16 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                         <div class="text-xs text-zinc-500 truncate">{{ $item->location->village ?? '-' }}</div>
                                     @endif
                                 </td>
-                                <td class="px-6 py-4 text-right whitespace-nowrap">
+                                <td class="px-6 py-4 text-end whitespace-nowrap">
                                     <div class="flex justify-end gap-2">
                                         <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
-                                            icon="eye" variant="ghost"
-                                            class="text-zinc-500 hover:text-indigo-600" />
+                                            icon="eye" variant="ghost" />
 
                                         @if ($canManage)
                                             <flux:button wire:click="edit({{ $item->id }})" size="sm"
-                                                icon="pencil-square" variant="ghost"
-                                                class="text-zinc-500 hover:text-blue-600" />
+                                                icon="pencil-square" variant="ghost" />
                                             <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
-                                                icon="trash" variant="ghost"
-                                                class="text-zinc-500 hover:text-red-600" />
+                                                icon="trash" variant="danger" />
                                         @endif
                                     </div>
                                 </td>
@@ -508,7 +505,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
             @foreach ($items as $item)
                 <div
-                    class="relative flex flex-col p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+                    class="relative flex flex-col p-4 bg-white dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 shadow-sm">
                     <div class="flex justify-between items-start mb-4">
                         <div class="flex items-center gap-3">
                             <div
@@ -526,8 +523,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                 </h3>
                                 @php
                                     $statusColor = match ($item->status) {
-                                        'PJP Desa' => 'purple',
-                                        'PJP Kelompok' => 'cyan',
+                                        'PJP Desa' => 'sky',
+                                        'PJP Kelompok' => 'zinc',
                                         default => 'zinc',
                                     };
                                 @endphp
@@ -568,25 +565,19 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         </div>
                     </div>
 
-                    <div class="flex gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-5 -mb-5 rounded-b-xl">
-                        <button wire:click="showDetail({{ $item->id }})"
-                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                            title="Detail">
-                            <flux:icon.eye class="size-4" />
-                        </button>
+                    <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 mt-4 rounded-b-lg">
+                        <span class="text-xs text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                        <div class="flex items-center gap-1">
+                            <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye"
+                                variant="ghost" />
 
-                        @if ($canManage)
-                            <button wire:click="edit({{ $item->id }})"
-                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                                title="Edit">
-                                <flux:icon.pencil-square class="size-4" />
-                            </button>
-                            <button wire:click="confirmDelete({{ $item->id }})"
-                                class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors"
-                                title="Hapus">
-                                <flux:icon.trash class="size-4" />
-                            </button>
-                        @endif
+                            @if ($canManage)
+                                <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square"
+                                    variant="ghost" />
+                                <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash"
+                                    variant="danger" />
+                            @endif
+                        </div>
                     </div>
                 </div>
             @endforeach
@@ -596,7 +587,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     <div class="mt-2">{{ $this->pjps->links() }}</div>
 
     {{-- MODAL VIEW DETAIL --}}
-    <flux:modal wire:model="viewModalOpen" class="min-w-[20rem] max-w-lg">
+    <flux:modal wire:model="viewModalOpen" class="min-w-80 max-w-2xl">
         <div class="space-y-6 relative">
             <div class="flex items-start justify-between">
                 <div>
@@ -608,12 +599,12 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
             @if ($viewData)
                 <div class="flex flex-col items-center gap-4 text-center">
                     <div
-                        class="size-24 rounded-full overflow-hidden bg-zinc-100 border-4 border-white shadow-md ring-1 ring-zinc-200">
+                        class="w-20 h-20 rounded-full overflow-hidden bg-zinc-100 border-4 border-white shadow-md ring-1 ring-zinc-200">
                         @if ($viewData->photo)
                             <img src="{{ Storage::url($viewData->photo) }}" class="object-cover size-full">
                         @else
                             <div class="flex items-center justify-center size-full text-zinc-300">
-                                <flux:icon.user class="size-12" />
+                                <flux:icon.user class="size-10" />
                             </div>
                         @endif
                     </div>
@@ -622,8 +613,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         <h3 class="text-xl font-bold text-zinc-900 dark:text-white">{{ $viewData->name }}</h3>
                         @php
                             $statusColor = match ($viewData->status) {
-                                'PJP Desa' => 'purple',
-                                'PJP Kelompok' => 'cyan',
+                                'PJP Desa' => 'sky',
+                                'PJP Kelompok' => 'zinc',
                                 default => 'zinc',
                             };
                         @endphp
@@ -673,7 +664,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     {{-- Modal Form --}}
     @if ($canManage)
-        <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
+        <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
             <form wire:submit="save" class="space-y-4">
                 <div>
                     <h2 class="text-lg font-bold text-zinc-900 dark:text-white">
@@ -729,7 +720,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         Desa</label>
                     <flux:select wire:model="location_id" placeholder="Pilih Lokasi">
                         @foreach ($this->locations as $loc)
-                            <option value="{{ $loc->id }}">{{ $loc->name }}</option>
+                            <flux:select.option value="{{ $loc->id }}">{{ $loc->name }}</flux:select.option>
                         @endforeach
                     </flux:select>
                     @error('location_id')
@@ -738,14 +729,13 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                 </div>
 
                 <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                    <flux:button wire:click="$set('modalOpen', false)" variant="ghost"
-                        class="border border-zinc-200">Batal</flux:button>
+                    <flux:button wire:click="$set('modalOpen', false)" variant="ghost">Batal</flux:button>
                     <flux:button type="submit" variant="primary">Simpan</flux:button>
                 </div>
             </form>
         </flux:modal>
 
-        <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+        <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
             <div class="space-y-4">
                 <div class="flex items-center gap-3">
                     <div
@@ -758,10 +748,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                     </div>
                 </div>
                 <div class="flex justify-end gap-2 mt-6">
-                    <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost"
-                        class="border border-zinc-200">Batal</flux:button>
-                    <flux:button wire:click="destroy" variant="filled"
-                        class="bg-red-600 hover:bg-red-700 text-white border-transparent">Hapus</flux:button>
+                    <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
+                    <flux:button wire:click="destroy" variant="danger">Hapus</flux:button>
                 </div>
             </div>
         </flux:modal>

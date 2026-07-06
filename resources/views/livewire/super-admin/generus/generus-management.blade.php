@@ -419,7 +419,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     {{-- HEADER --}}
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Manajemen Data Generus</h1>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-700 dark:text-zinc-100">Manajemen Data Generus</h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Kelola data generus Kediri Barat.</p>
         </div>
 
@@ -475,7 +475,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <div>
                     <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Desa</label>
                     <select wire:model.live="filterVillage"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Desa</option>
                         @foreach ($this->villages as $village)
                             <option value="{{ $village }}">{{ $village }}</option>
@@ -486,7 +486,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <div>
                     <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Kelompok</label>
                     <select wire:model.live="filterLocation"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
                         @if (empty($filterVillage)) disabled @endif>
                         <option value="">Semua Kelompok</option>
                         @foreach ($this->filterLocationsOption as $loc)
@@ -498,7 +498,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <div>
                     <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Jenjang</label>
                     <select wire:model.live="filterLevel"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Jenjang</option>
                         <optgroup label="Caberawit">
                             <option value="Caberawit">Semua Caberawit</option>
@@ -518,7 +518,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <div>
                     <label class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">Jenis Kelamin</label>
                     <select wire:model.live="filterGender"
-                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                        class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                         <option value="">Semua Jenis Kelamin</option>
                         <option value="Laki-laki">Laki-laki</option>
                         <option value="Perempuan">Perempuan</option>
@@ -530,7 +530,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         {{-- ===== MOBILE (< md): tetap stacked penuh, semua kontrol langsung terlihat ===== --}}
         <div class="flex flex-col gap-3 w-full md:hidden">
             <select wire:model.live="filterVillage"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Desa</option>
                 @foreach ($this->villages as $village)
                     <option value="{{ $village }}">{{ $village }}</option>
@@ -538,7 +538,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </select>
 
             <select wire:model.live="filterLocation"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
                 @if (empty($filterVillage)) disabled @endif>
                 <option value="">Semua Kelompok</option>
                 @foreach ($this->filterLocationsOption as $loc)
@@ -547,7 +547,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </select>
 
             <select wire:model.live="filterLevel"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Jenjang</option>
                 <optgroup label="Caberawit">
                     <option value="Caberawit">Semua Caberawit</option>
@@ -565,7 +565,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </select>
 
             <select wire:model.live="filterGender"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Jenis Kelamin</option>
                 <option value="Laki-laki">Laki-laki</option>
                 <option value="Perempuan">Perempuan</option>
@@ -582,7 +582,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         <div class="hidden lg:flex lg:flex-row gap-3 lg:gap-4 lg:w-auto">
             <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterVillage"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Desa</option>
                     @foreach ($this->villages as $village)
                         <option value="{{ $village }}">{{ $village }}</option>
@@ -592,7 +592,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
             <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterLocation"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 dark:disabled:bg-zinc-800 disabled:text-zinc-500 dark:disabled:text-zinc-400"
                     @if (empty($filterVillage)) disabled @endif>
                     <option value="">Semua Kelompok</option>
                     @foreach ($this->filterLocationsOption as $loc)
@@ -603,7 +603,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
             <div class="lg:w-56 lg:flex-none">
                 <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenjang</option>
                     <optgroup label="Caberawit">
                         <option value="Caberawit">Semua Caberawit</option>
@@ -623,7 +623,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
             <div class="lg:w-44 lg:flex-none">
                 <select wire:model.live="filterGender"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                     <option value="">Semua Jenis Kelamin</option>
                     <option value="Laki-laki">Laki-laki</option>
                     <option value="Perempuan">Perempuan</option>
@@ -679,13 +679,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
 
                             <td class="px-6 py-4">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
+                                    <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
                                         @if ($item->photo)
                                             <img class="h-full w-full object-cover"
                                                 src="{{ Storage::url($item->photo) }}" alt="{{ $item->name }}">
                                         @else
                                             <div
-                                                class="flex h-full w-full items-center justify-center bg-zinc-200 text-zinc-400">
+                                                class="flex h-full w-full items-center justify-center bg-zinc-200 dark:bg-zinc-700 text-zinc-400 dark:text-zinc-500">
                                                 <flux:icon.user class="size-5" />
                                             </div>
                                         @endif
@@ -742,7 +742,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         <tr>
                             <td colspan="5" class="text-center py-12 text-zinc-500">
                                 <div class="flex flex-col items-center justify-center gap-2">
-                                    <flux:icon.users class="size-8 text-zinc-300" />
+                                    <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
                                     @if ($this->hasActiveFilters)
                                         <p>Tidak ada generus yang cocok dengan pencarian/filter ini.</p>
                                         <flux:button wire:click="resetFilters" size="sm" variant="ghost">
@@ -764,16 +764,16 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     <div class="md:hidden grid grid-cols-1 gap-3">
         @forelse ($this->generus as $item)
             <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
+                class="relative flex flex-col rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800 p-4">
                 {{-- Header: Identity --}}
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-center gap-3">
-                        <div class="shrink-0 size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
+                        <div class="shrink-0 size-10 rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700">
                             @if ($item->photo)
                                 <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
                             @else
                                 <div class="flex items-center justify-center size-full text-zinc-300">
-                                    <flux:icon.user class="size-6" />
+                                    <flux:icon.user class="size-5" />
                                 </div>
                             @endif
                         </div>
@@ -845,7 +845,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 <div class="text-right">
                                     <div class="text-[10px] text-zinc-400">Generus</div>
                                     <div
-                                        class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
+                                        class="text-xs font-medium text-green-600 dark:text-green-400 flex items-center gap-1 justify-end">
                                         {{ $item->whatsapp }} <flux:icon.chat-bubble-left-ellipsis class="size-3" />
                                     </div>
                                 </div>
@@ -853,29 +853,23 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         </div>
                     </div>
                 </div>
-                {{-- Footer Action Bar --}}
+                {{-- Footer Aksi Bar (pola standar §7.2.1) --}}
                 <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-5 -mb-5 sm:-mx-5 sm:-mb-5 rounded-b-xl">
-                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-2">
-                        <button wire:click="showDetail({{ $item->id }})"
-                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors" title="Detail">
-                            <flux:icon.eye class="size-4" />
-                        </button>
-                        <button wire:click="edit({{ $item->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
-                            title="Edit">
-                            <flux:icon.pencil-square class="size-4" />
-                        </button>
-                        <button wire:click="confirmDelete({{ $item->id }})"
-                            class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/30 transition-colors" title="Hapus">
-                            <flux:icon.trash class="size-4" />
-                        </button>
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-700/50 bg-zinc-50/50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 rounded-b-lg">
+                    <span class="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye"
+                            variant="ghost" title="Detail" />
+                        <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square"
+                            variant="ghost" title="Edit" />
+                        <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash"
+                            variant="danger" title="Hapus" />
                     </div>
                 </div>
             </div>
         @empty
             <div class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700">
-                <flux:icon.users class="size-8 text-zinc-300" />
+                <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
                 @if ($this->hasActiveFilters)
                     <p class="text-sm text-zinc-500 text-center px-4">Tidak ada generus yang cocok dengan pencarian/filter ini.</p>
                     <flux:button wire:click="resetFilters" size="sm" variant="ghost">
@@ -899,7 +893,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 {{-- 1. Header: Foto, Nama, Jenjang Utama --}}
                 <div class="flex items-start gap-5 pb-6 border-b border-zinc-200 dark:border-zinc-700">
                     <div
-                        class="relative w-20 h-20 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200 shadow-sm">
+                        class="relative w-20 h-20 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden shrink-0 border border-zinc-200 dark:border-zinc-700 shadow-sm">
                         @if ($viewData->photo)
                             <img src="{{ Storage::url($viewData->photo) }}" class="w-full h-full object-cover">
                         @else
@@ -921,11 +915,11 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             </span>
 
                             {{-- Badge Level --}}
-                            <flux:badge color="zinc">{{ $viewData->level }}</flux:badge>
+                            <flux:badge size="sm" color="zinc">{{ $viewData->level }}</flux:badge>
 
                             {{-- Badge Caberawit (Jika Ada) --}}
                             @if ($viewData->level === 'Caberawit' && $viewData->caberawit_level)
-                                <flux:badge color="teal">Kelas: {{ $viewData->caberawit_level }}</flux:badge>
+                                <flux:badge size="sm" color="sky">Kelas: {{ $viewData->caberawit_level }}</flux:badge>
                             @endif
                         </div>
 
@@ -933,13 +927,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                         <div class="flex gap-2 mt-1">
                             @if ($viewData->is_gun)
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200">
+                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-400 dark:border-amber-800">
                                     <flux:icon.star class="size-3 mr-1" variant="solid" /> GUN
                                 </span>
                             @endif
                             @if ($viewData->is_tahfidz)
                                 <span
-                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-green-100 text-green-700 border border-green-200 dark:bg-green-900/30 dark:text-green-400 dark:border-green-800">
                                     <flux:icon.book-open class="size-3 mr-1" variant="solid" /> Tahfidz
                                 </span>
                             @endif
@@ -1124,7 +1118,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 {{-- Foto Profile --}}
                 <div class="md:col-span-2 flex items-center gap-4">
                     <div
-                        class="relative w-20 h-20 rounded-full bg-zinc-100 overflow-hidden shrink-0 border border-zinc-200">
+                        class="relative w-20 h-20 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden shrink-0 border border-zinc-200 dark:border-zinc-700">
                         @if ($photo)
                             <img src="{{ $photo->temporaryUrl() }}" class="w-full h-full object-cover">
                         @elseif($existingPhoto)
@@ -1263,7 +1257,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih
                                 Desa</label>
                             <select wire:model.live="selectedVillage"
-                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                                 <option value="">-- Pilih Desa --</option>
                                 @foreach ($this->villages as $village)
                                     <option value="{{ $village }}">{{ $village }}</option>
@@ -1275,7 +1269,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Pilih
                                 Kelompok</label>
                             <select wire:model="location_id"
-                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
+                                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
                                 @if (empty($selectedVillage)) disabled @endif required>
                                 <option value="">-- Pilih Kelompok --</option>
                                 @foreach ($this->filteredLocations as $loc)
@@ -1291,7 +1285,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             </div>
 
             <div class="flex justify-end gap-2 pt-4 border-t border-zinc-200 dark:border-zinc-700">
-                <flux:button wire:click="$set('modalOpen', false)" variant="ghost" class="border border-zinc-200"
+                <flux:button wire:click="$set('modalOpen', false)" variant="outline"
                     wire:loading.attr="disabled" wire:target="save">
                     Batal</flux:button>
                 <flux:button type="submit" variant="primary" wire:loading.attr="disabled" wire:target="save">
@@ -1306,20 +1300,20 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
+                <div class="w-10 h-10 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
                     <flux:icon.exclamation-triangle class="size-5" />
                 </div>
                 <div>
                     <h3 class="font-bold text-zinc-900 dark:text-white">Hapus Data?</h3>
-                    <p class="text-sm text-zinc-500">
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400">
                         Data <strong class="text-zinc-700 dark:text-zinc-300">{{ $deleteName }}</strong> akan dihapus permanen dan tidak dapat dikembalikan.
                     </p>
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
-                <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost"
-                    class="border border-zinc-200" wire:loading.attr="disabled" wire:target="destroy">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white"
+                <flux:button wire:click="$set('deleteModalOpen', false)" variant="outline"
+                    wire:loading.attr="disabled" wire:target="destroy">Batal</flux:button>
+                <flux:button wire:click="destroy" variant="danger"
                     wire:loading.attr="disabled" wire:target="destroy">
                     <span wire:loading.remove wire:target="destroy">Hapus</span>
                     <span wire:loading wire:target="destroy">Menghapus...</span>

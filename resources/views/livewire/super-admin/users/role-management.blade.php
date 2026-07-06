@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6">
 
     {{-- HEADER --}}
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 md:gap-4">
         <div>
             <h1 class="text-xl md:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
                 Role & Permission
@@ -18,11 +18,18 @@
     </div>
 
     {{-- DESKTOP VIEW (TABLE) --}}
-    <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+    <div class="hidden md:block overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <colgroup>
+                <col style="width:8%">
+                <col style="width:34%">
+                <col style="width:20%">
+                <col style="width:18%">
+                <col style="width:20%">
+            </colgroup>
             <thead class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase text-zinc-500 dark:text-zinc-400">
                 <tr>
-                    <th class="px-4 py-3 font-semibold w-16">No</th>
+                    <th class="px-4 py-3 font-semibold">No</th>
                     <th class="px-4 py-3 font-semibold">Nama Role</th>
                     <th class="px-4 py-3 font-semibold">Jumlah Permission</th>
                     <th class="px-4 py-3 font-semibold">Pengguna</th>
@@ -36,9 +43,9 @@
                             {{ $loop->iteration }}
                         </td>
 
-                        <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100">
-                            <div class="flex items-center gap-2">
-                                <span>{{ ucfirst(str_replace('-', ' ', $role->name)) }}</span>
+                        <td class="px-4 py-3 font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="truncate">{{ ucfirst(str_replace('-', ' ', $role->name)) }}</span>
                                 @if ($role->name === 'super-admin')
                                     <flux:badge size="sm" color="zinc">System</flux:badge>
                                 @endif
@@ -46,22 +53,21 @@
                         </td>
                         <td class="px-4 py-3">
                             <span
-                                class="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary">
+                                class="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary dark:bg-primary/20 dark:text-primary whitespace-nowrap">
                                 {{ $role->permissions->count() }} Permission
                             </span>
                         </td>
-                        <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300">
+                        <td class="px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                             {{ $role->users()->count() }} User
                         </td>
                         <td class="px-4 py-3 text-right">
                             <div class="flex justify-end gap-2">
                                 <flux:button wire:click="edit({{ $role->id }})" size="sm" icon="pencil-square"
-                                    variant="ghost" class="text-zinc-500 hover:text-primary dark:hover:text-primary" />
+                                    variant="ghost" />
 
                                 @if ($role->name !== 'super-admin')
                                     <flux:button wire:click="confirmDelete({{ $role->id }})"
-                                        size="sm" icon="trash" variant="ghost"
-                                        class="text-danger-600 dark:text-danger-400 hover:text-danger-700 dark:hover:text-danger-300" />
+                                        size="sm" icon="trash" variant="danger" />
                                 @endif
                             </div>
                         </td>
@@ -78,12 +84,12 @@
     </div>
 
     {{-- MOBILE VIEW (CARDS) --}}
-    <div class="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="md:hidden grid grid-cols-1 sm:grid-cols-2 gap-4">
         @foreach ($roles as $role)
             <div
-                class="relative flex flex-col p-4 sm:p-5
-                rounded-xl border border-zinc-200 dark:border-zinc-700
-                bg-white dark:bg-zinc-900 shadow-sm">
+                class="relative flex flex-col p-4
+                rounded-lg border border-zinc-200 dark:border-zinc-700
+                bg-white dark:bg-zinc-800 shadow-sm">
 
                 <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
                     #{{ $loop->iteration }}
@@ -97,7 +103,7 @@
                         @if ($role->name === 'super-admin')
                             <flux:badge size="sm" color="zinc">System</flux:badge>
                         @endif
-                        <span class="text-[10px] text-zinc-500 dark:text-zinc-400">
+                        <span class="text-xs text-zinc-500 dark:text-zinc-400">
                             {{ $role->users()->count() }} User Terdaftar
                         </span>
                     </div>
@@ -111,28 +117,17 @@
                     </div>
                 </div>
 
-                {{-- Footer Card (Action Buttons) --}}
-                <div class="flex gap-2 mt-3">
-                    <button wire:click="edit({{ $role->id }})"
-                        class="flex-1 min-h-11 rounded-lg text-xs font-semibold
-                        flex items-center justify-center gap-1.5
-                        bg-primary/10 hover:bg-primary/20 active:bg-primary/30
-                        text-primary dark:bg-primary/20 dark:hover:bg-primary/30
-                        transition-colors duration-150">
-                        <flux:icon.pencil-square class="size-3.5 shrink-0" />
-                        <span>Edit</span>
-                    </button>
-                    @if ($role->name !== 'super-admin')
-                        <button wire:click="confirmDelete({{ $role->id }})"
-                            class="flex-1 min-h-11 rounded-lg text-xs font-semibold
-                            flex items-center justify-center gap-1.5
-                            bg-danger-50 hover:bg-danger-100 active:bg-danger-200
-                            text-danger-600 dark:bg-danger-900/20 dark:hover:bg-danger-900/40 dark:text-danger-400
-                            transition-colors duration-150">
-                            <flux:icon.trash class="size-3.5 shrink-0" />
-                            <span>Hapus</span>
-                        </button>
-                    @endif
+                {{-- Footer Card (Action Bar) --}}
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-700/50 bg-zinc-50/50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 rounded-b-lg">
+                    <span class="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="edit({{ $role->id }})" size="sm" icon="pencil-square"
+                            variant="ghost" />
+                        @if ($role->name !== 'super-admin')
+                            <flux:button wire:click="confirmDelete({{ $role->id }})" size="sm" icon="trash"
+                                variant="danger" />
+                        @endif
+                    </div>
                 </div>
             </div>
         @endforeach
@@ -143,7 +138,7 @@
         submitText="Simpan Role">
 
         {{-- Nama Role --}}
-        <flux:input wire:model="name" label="Nama Role" placeholder="Contoh: admin-bidang" 
+        <flux:input wire:model="name" label="Nama Role" placeholder="Contoh: admin-bidang"
             description="Gunakan format snake-case (huruf kecil dengan dash)" />
 
         {{-- Permission Selector --}}
@@ -167,7 +162,7 @@
                         <h4 class="mb-2 text-xs font-bold uppercase tracking-wider text-primary dark:text-primary/80">
                             {{ ucfirst($groupName) }}
                         </h4>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pl-2">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-2 pl-2">
                             @foreach ($permissions as $perm)
                                 <label class="flex items-start gap-2 cursor-pointer group">
                                     <input type="checkbox" wire:model="selectedPermissions"
@@ -180,7 +175,7 @@
                                                    transition-colors">
                                             {{ str_replace($groupName . '.', '', $perm->name) }}
                                         </span>
-                                        <span class="block text-[10px] text-zinc-400 dark:text-zinc-500 font-normal">
+                                        <span class="block text-xs text-zinc-400 dark:text-zinc-500 font-normal">
                                             {{ $perm->name }}
                                         </span>
                                     </div>
@@ -195,7 +190,7 @@
 
     {{-- MODAL DELETE ROLE --}}
     <flux:modal wire:model="deleteModalOpen" class="w-full max-w-sm">
-        <div class="space-y-4 p-5 sm:p-6">
+        <div class="space-y-4 p-4 md:p-6">
             <div class="flex items-center gap-3">
                 <div class="size-10 shrink-0 rounded-full bg-danger-100 dark:bg-danger-900/30 flex items-center justify-center">
                     <flux:icon.exclamation-triangle class="size-5 text-danger-600 dark:text-danger-400" />

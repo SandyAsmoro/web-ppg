@@ -166,12 +166,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
 
     {{-- Filter & Search --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama kegiatan..."
             class="w-full md:w-80" />
         <div class="w-full md:w-64">
             <select wire:model.live="filterCategory"
-                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:ring-primary dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Bidang</option>
                 @foreach ($this->getCategories() as $cat)
                     <option value="{{ $cat }}">{{ $cat }}</option>
@@ -182,10 +182,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
 
     {{-- Table Desktop --}}
     <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+        <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <colgroup>
+                <col style="width: 6%">
+                <col style="width: 22%">
+                <col style="width: 18%">
+                <col style="width: 28%">
+                <col style="width: 14%">
+                <col style="width: 12%">
+            </colgroup>
             <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                 <tr>
-                    <th class="px-6 py-4 font-medium w-16">No</th>
+                    <th class="px-6 py-4 font-medium">No</th>
                     <th class="px-6 py-4 font-medium">Nama Kegiatan</th>
                     <th class="px-6 py-4 font-medium">Bidang</th>
                     <th class="px-6 py-4 font-medium">Jadwal & Ket</th>
@@ -196,24 +204,24 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
             <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                 @foreach ($this->programs() as $program)
                     <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                        <td class="px-6 py-4 font-medium text-zinc-500">
+                        <td class="px-6 py-4 font-medium text-zinc-500 whitespace-nowrap">
                             {{ $this->programs()->firstItem() + $loop->index }}
                         </td>
 
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 truncate">
                             <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $program->name }}</span>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 whitespace-nowrap">
                             <flux:badge size="sm" color="zinc">{{ $program->category }}</flux:badge>
                         </td>
-                        <td class="px-6 py-4">
-                            <div class="flex flex-col max-w-sm">
+                        <td class="px-6 py-4 min-w-0">
+                            <div class="flex flex-col min-w-0">
                                 <div class="flex items-start gap-1 text-xs font-semibold text-primary mb-1">
                                     <flux:icon.calendar-days class="size-3 mt-0.5 shrink-0" />
-                                    <span class="leading-tight">{{ $this->formatSchedule($program->schedule) }}</span>
+                                    <span class="leading-tight truncate">{{ $this->formatSchedule($program->schedule) }}</span>
                                 </div>
                                 <span
-                                    class="text-xs text-zinc-500 line-clamp-2">{{ $program->description ?? '-' }}</span>
+                                    class="text-xs text-zinc-500 truncate">{{ $program->description ?? '-' }}</span>
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
@@ -221,12 +229,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
                                 Rp {{ number_format($program->budget, 0, ',', '.') }}
                             </span>
                         </td>
-                        <td class="px-6 py-4 text-end">
+                        <td class="px-6 py-4 text-end whitespace-nowrap">
                             <div class="flex justify-end gap-2">
                                 <flux:button wire:click="edit({{ $program->id }})" size="sm" icon="pencil-square"
-                                    variant="ghost" class="text-zinc-500 hover:text-blue-600" />
+                                    variant="ghost" />
                                 <flux:button wire:click="confirmDelete({{ $program->id }})" size="sm"
-                                    icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    icon="trash" variant="danger" />
                             </div>
                         </td>
                     </tr>
@@ -236,17 +244,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
     </div>
 
     {{-- Card Mobile --}}
-    <div class="grid grid-cols-1 gap-4 lg:hidden">
+    <div class="grid grid-cols-1 gap-3 md:gap-4 lg:hidden">
         @foreach ($this->programs() as $program)
             <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                class="relative flex flex-col rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 
                 <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
                     #{{ $this->programs()->firstItem() + $loop->index }}
                 </span>
 
-                <div class="flex justify-between items-start mb-2 pr-6">
-                    <h3 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{ $program->name }}</h3>
+                <div class="min-w-0 pr-8 mb-2">
+                    <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">{{ $program->name }}</h3>
                 </div>
 
                 <div class="mb-3">
@@ -263,16 +271,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
 
                 {{-- Footer Action Bar --}}
                 <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-4 -mb-4 rounded-b-lg">
                     <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-3">
-                        <button wire:click="edit({{ $program->id }})" class="text-zinc-500 hover:text-blue-600">
-                            <flux:icon icon="pencil-square" class="size-5" />
-                        </button>
-                        <button wire:click="confirmDelete({{ $program->id }})"
-                            class="text-red-500 hover:text-red-600">
-                            <flux:icon icon="trash" class="size-5" />
-                        </button>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="edit({{ $program->id }})" size="sm" icon="pencil-square"
+                            variant="ghost" />
+                        <flux:button wire:click="confirmDelete({{ $program->id }})" size="sm" icon="trash"
+                            variant="danger" />
                     </div>
                 </div>
             </div>
@@ -293,7 +298,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
     </div>
 
     {{-- Modal Form --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
+    <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
@@ -309,7 +314,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Bidang /
                         Kategori</label>
                     <select wire:model="category"
-                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
+                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:ring-primary dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
                         required>
                         <option value="">Pilih Bidang</option>
                         @foreach ($this->getCategories() as $cat)
@@ -354,7 +359,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Program Kerja')] clas
     </flux:modal>
 
     {{-- Modal Delete --}}
-    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+    <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">

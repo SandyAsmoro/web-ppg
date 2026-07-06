@@ -125,12 +125,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
 
     {{-- Filter & Search --}}
     <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari kelompok..."
             class="w-full md:w-80" />
         <div class="w-full md:w-64">
             <select wire:model.live="filterVillage"
-                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:ring-primary dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
                 <option value="">Semua Desa / Wilayah</option>
                 @foreach ($this->getVillages() as $v)
                     <option value="{{ $v }}">{{ $v }}</option>
@@ -141,10 +141,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
 
     {{-- Table Desktop --}}
     <div class="hidden lg:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+        <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <colgroup>
+                <col style="width: 6%">
+                <col style="width: 24%">
+                <col style="width: 16%">
+                <col style="width: 38%">
+                <col style="width: 16%">
+            </colgroup>
             <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                 <tr>
-                    <th class="px-6 py-4 font-medium w-16">No</th>
+                    <th class="px-6 py-4 font-medium">No</th>
                     <th class="px-6 py-4 font-medium">Nama Kelompok</th>
                     <th class="px-6 py-4 font-medium">Desa / Wilayah</th>
                     <th class="px-6 py-4 font-medium">Alamat & Peta</th>
@@ -154,19 +161,19 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
             <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                 @foreach ($this->locations() as $item)
                     <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                        <td class="px-6 py-4 font-medium text-zinc-500">
+                        <td class="px-6 py-4 font-medium text-zinc-500 whitespace-nowrap">
                             {{ $this->locations()->firstItem() + $loop->index }}
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 truncate">
                             <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
                         </td>
-                        <td class="px-6 py-4">
+                        <td class="px-6 py-4 whitespace-nowrap">
                             <flux:badge size="sm" color="zinc">{{ $item->village }}</flux:badge>
                         </td>
-                        <td class="px-6 py-4">
-                            <div class="flex flex-col max-w-sm">
+                        <td class="px-6 py-4 min-w-0">
+                            <div class="flex flex-col min-w-0">
                                 <span
-                                    class="text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2">{{ $item->address }}</span>
+                                    class="text-sm text-zinc-600 dark:text-zinc-400 truncate">{{ $item->address }}</span>
                                 @if ($item->map_link)
                                     <a href="{{ $item->map_link }}" target="_blank"
                                         class="text-xs text-primary hover:underline mt-1 flex items-center gap-1">
@@ -175,12 +182,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
                                 @endif
                             </div>
                         </td>
-                        <td class="px-6 py-4 text-end">
+                        <td class="px-6 py-4 text-end whitespace-nowrap">
                             <div class="flex justify-end gap-2">
                                 <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square"
-                                    variant="ghost" class="text-zinc-500 hover:text-blue-600" />
+                                    variant="ghost" />
                                 <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
-                                    icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                    icon="trash" variant="danger" />
                             </div>
                         </td>
                     </tr>
@@ -190,17 +197,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
     </div>
 
     {{-- Card Mobile --}}
-    <div class="grid grid-cols-1 gap-4 lg:hidden">
+    <div class="grid grid-cols-1 gap-3 md:gap-4 lg:hidden">
         @foreach ($this->locations() as $item)
             <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+                class="relative flex flex-col rounded-lg border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
 
                 <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
                     #{{ $this->locations()->firstItem() + $loop->index }}
                 </span>
 
-                <div class="flex justify-between items-start mb-2 pr-6">
-                    <h3 class="text-lg font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</h3>
+                <div class="min-w-0 pr-8 mb-2">
+                    <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate">{{ $item->name }}</h3>
                 </div>
 
                 <div class="mb-3">
@@ -219,16 +226,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
 
                 {{-- Footer Action Bar --}}
                 <div
-                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
+                    class="mt-auto flex items-center justify-between border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-4 -mb-4 rounded-b-lg">
                     <span class="text-[10px] text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-3">
-                        <button wire:click="edit({{ $item->id }})" class="text-zinc-500 hover:text-blue-600">
-                            <flux:icon icon="pencil-square" class="size-5" />
-                        </button>
-                        <button wire:click="confirmDelete({{ $item->id }})"
-                            class="text-red-500 hover:text-red-600">
-                            <flux:icon icon="trash" class="size-5" />
-                        </button>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="edit({{ $item->id }})" size="sm" icon="pencil-square"
+                            variant="ghost" />
+                        <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm" icon="trash"
+                            variant="danger" />
                     </div>
                 </div>
             </div>
@@ -249,7 +253,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
     </div>
 
     {{-- Modal Form --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
+    <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
@@ -265,7 +269,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
                     <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Desa /
                         Wilayah</label>
                     <select wire:model="village"
-                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
+                        class="block w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-primary focus:ring-primary dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm"
                         required>
                         <option value="">Pilih Desa</option>
                         @foreach ($this->getVillages() as $v)
@@ -288,7 +292,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Lokasi & Kelompok')] 
     </flux:modal>
 
     {{-- Modal Delete --}}
-    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+    <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
