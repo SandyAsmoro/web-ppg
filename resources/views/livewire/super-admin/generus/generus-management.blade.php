@@ -30,6 +30,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     public $gender = '';
     public $level = '';
     public $caberawit_level = '';
+    public $jenjang = ''; // Selector Jenjang gabungan (lihat jenjangFieldOptions())
     public $location_id = '';
     public $selectedVillage = '';
 
@@ -204,6 +205,58 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         };
     }
 
+    // Sumber tunggal (single source of truth) untuk field "Jenjang" pada form create/edit.
+    // Satu pilihan di sini akan mengisi DUA kolom DB sekaligus: `level` dan `caberawit_level`.
+    // Kunci array (slug) dipakai sebagai value <option>, lalu di-resolve ke level+caberawit_level
+    // lewat updatedJenjang() saat form diisi, dan di-reverse-resolve lewat resolveJenjangSlug()
+    // saat form dibuka untuk edit data lama.
+    public function jenjangFieldOptions(): array
+    {
+        return [
+            'caberawit_paud_1' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'PAUD 1', 'label' => 'PAUD 1'],
+            'caberawit_paud_2' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'PAUD 2', 'label' => 'PAUD 2'],
+            'caberawit_sd_1' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 1', 'label' => 'SD Kelas 1'],
+            'caberawit_sd_2' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 2', 'label' => 'SD Kelas 2'],
+            'caberawit_sd_3' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 3', 'label' => 'SD Kelas 3'],
+            'caberawit_sd_4' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 4', 'label' => 'SD Kelas 4'],
+            'caberawit_sd_5' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 5', 'label' => 'SD Kelas 5'],
+            'caberawit_sd_6' => ['group' => 'Caberawit', 'level' => 'Caberawit', 'caberawit_level' => 'SD Kelas 6', 'label' => 'SD Kelas 6'],
+            'pra_remaja_smp_7' => ['group' => 'Pra-Remaja', 'level' => 'Pra-Remaja', 'caberawit_level' => 'SMP Kelas 7', 'label' => 'SMP Kelas 7'],
+            'pra_remaja_smp_8' => ['group' => 'Pra-Remaja', 'level' => 'Pra-Remaja', 'caberawit_level' => 'SMP Kelas 8', 'label' => 'SMP Kelas 8'],
+            'pra_remaja_smp_9' => ['group' => 'Pra-Remaja', 'level' => 'Pra-Remaja', 'caberawit_level' => 'SMP Kelas 9', 'label' => 'SMP Kelas 9'],
+            'remaja_sma_10' => ['group' => 'Remaja', 'level' => 'Remaja', 'caberawit_level' => 'SMA Kelas 10', 'label' => 'SMA Kelas 10'],
+            'remaja_sma_11' => ['group' => 'Remaja', 'level' => 'Remaja', 'caberawit_level' => 'SMA Kelas 11', 'label' => 'SMA Kelas 11'],
+            'remaja_sma_12' => ['group' => 'Remaja', 'level' => 'Remaja', 'caberawit_level' => 'SMA Kelas 12', 'label' => 'SMA Kelas 12'],
+            'pra_nikah' => ['group' => null, 'level' => 'Pra-Nikah', 'caberawit_level' => null, 'label' => 'Pra-Nikah'],
+            'mahasiswa' => ['group' => null, 'level' => 'Mahasiswa', 'caberawit_level' => null, 'label' => 'Mahasiswa'],
+        ];
+    }
+
+    // Dipanggil otomatis oleh Livewire tiap kali <select wire:model.live="jenjang"> berubah.
+    // Memecah slug terpilih menjadi $level + $caberawit_level, supaya semua logika lama yang
+    // bergantung pada $level (blok kondisional Mahasiswa, dsb.) tetap jalan tanpa diubah.
+    public function updatedJenjang($value)
+    {
+        $option = $this->jenjangFieldOptions()[$value] ?? null;
+        $this->level = $option['level'] ?? '';
+        $this->caberawit_level = $option['caberawit_level'] ?? null;
+    }
+
+    // Kebalikan dari updatedJenjang(): dipakai saat edit() membuka data lama, untuk menentukan
+    // slug jenjang mana yang cocok dengan kombinasi level+caberawit_level yang tersimpan di DB.
+    // Catatan: data lama yang caberawit_level-nya masih format lama (mis. 'A', 'B', 'C', 'PAUD')
+    // tidak akan match apa pun di sini -> $jenjang dikembalikan '' (kosong) dan admin perlu
+    // memilih ulang jenjangnya saat mengedit data tersebut.
+    protected function resolveJenjangSlug(?string $level, ?string $caberawitLevel): string
+    {
+        foreach ($this->jenjangFieldOptions() as $slug => $option) {
+            if ($option['level'] === $level && $option['caberawit_level'] === $caberawitLevel) {
+                return $slug;
+            }
+        }
+        return '';
+    }
+
     #[Computed]
     public function villages()
     {
@@ -303,7 +356,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'birth_place' => 'required',
             'birth_date' => 'required|date',
             'gender' => 'required',
-            'level' => 'required',
+            'jenjang' => ['required', \Illuminate\Validation\Rule::in(array_keys($this->jenjangFieldOptions()))],
             'location_id' => 'required',
             'father_name' => 'required', // Ganti parent_name jadi father_name (Wajib isi minimal Ayah)
             'mother_name' => 'required', // Wajib isi minimal Ibu
@@ -334,7 +387,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
             'birth_date' => $this->birth_date ? $this->birth_date : null,
             'gender' => $this->gender,
             'level' => $this->level,
-            'caberawit_level' => $this->level === 'Caberawit' ? $this->caberawit_level : null,
+            'caberawit_level' => $this->caberawit_level,
             'whatsapp' => $this->whatsapp,
             'father_name' => Str::title($this->father_name), // Simpan nama ayah
             'mother_name' => Str::title($this->mother_name),
@@ -404,6 +457,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->gender = $generus->gender;
         $this->level = $generus->level;
         $this->caberawit_level = $generus->caberawit_level;
+        $this->jenjang = $this->resolveJenjangSlug($generus->level, $generus->caberawit_level);
         $this->whatsapp = $generus->whatsapp;
         $this->father_name = $generus->father_name;
         $this->mother_name = $generus->mother_name;
@@ -463,6 +517,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         $this->gender = '';
         $this->level = '';
         $this->caberawit_level = '';
+        $this->jenjang = '';
         $this->whatsapp = '';
         $this->father_name = '';
         $this->mother_name = '';
@@ -710,9 +765,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 <div class="flex flex-col gap-1">
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
-                                        @if ($item->level === 'Caberawit')
+                                        @if ($item->caberawit_level)
                                             <span
-                                                class="text-xs text-zinc-500">({{ $item->caberawit_level ?? '-' }})</span>
+                                                class="text-xs text-zinc-500">({{ $item->caberawit_level }})</span>
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-2 flex-wrap">
@@ -793,8 +848,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                                 <span
                                     class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                     {{ $item->level }}
-                                    @if ($item->level === 'Caberawit')
-                                        <span class="ml-1">({{ $item->caberawit_level ?? '-' }})</span>
+                                    @if ($item->caberawit_level)
+                                        <span class="ml-1">({{ $item->caberawit_level }})</span>
                                     @endif
                                 </span>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
@@ -929,8 +984,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                             {{-- Badge Level --}}
                             <flux:badge size="sm" color="zinc">{{ $viewData->level }}</flux:badge>
 
-                            {{-- Badge Caberawit (Jika Ada) --}}
-                            @if ($viewData->level === 'Caberawit' && $viewData->caberawit_level)
+                            {{-- Badge Kelas (Jika Ada) --}}
+                            @if ($viewData->caberawit_level)
                                 <flux:badge size="sm" color="sky">Kelas: {{ $viewData->caberawit_level }}</flux:badge>
                             @endif
                         </div>
@@ -1164,36 +1219,37 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
                 <flux:select.option value="Perempuan">Perempuan</flux:select.option>
             </flux:select>
 
-            <flux:select wire:model.live="level" label="Jenjang" placeholder="Pilih jenjang..." required>
-                <flux:select.option value="Caberawit">Caberawit (PAUD - SD)</flux:select.option>
-                <flux:select.option value="Pra-Remaja">Pra-Remaja (SMP)</flux:select.option>
-                <flux:select.option value="Remaja">Remaja (SMA)</flux:select.option>
-                <flux:select.option value="Pra-Nikah">Pra-Nikah (Usia Mandiri)</flux:select.option>
-                <flux:select.option value="Mahasiswa">Mahasiswa</flux:select.option>
-            </flux:select>
-
-            {{-- ======================================================== --}}
-            {{-- TRIK LIVEWIRE: Wadah Permanen untuk Caberawit (Pakai @if) --}}
-            {{-- ======================================================== --}}
-            <div class="md:col-span-2" wire:key="container-caberawit">
-                @if ($level === 'Caberawit')
-                    <div class="p-4 bg-zinc-50 dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
-                        <div class="flex items-center gap-2 mb-2 pb-2 border-b border-zinc-200 dark:border-zinc-700">
-                            <flux:icon.academic-cap class="size-4 text-primary" />
-                            <h4 class="text-sm font-bold text-zinc-900 dark:text-zinc-100">Keterangan Kelas Caberawit</h4>
-                        </div>
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div class="md:col-span-2">
-                                <flux:select wire:model="caberawit_level" label="Kelas Caberawit" placeholder="Pilih kelas..." required>
-                                    <flux:select.option value="PAUD">PAUD</flux:select.option>
-                                    <flux:select.option value="A">A</flux:select.option>
-                                    <flux:select.option value="B">B</flux:select.option>
-                                    <flux:select.option value="C">C</flux:select.option>
-                                </flux:select>
-                            </div>
-                        </div>
-                    </div>
-                @endif
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-1">Jenjang</label>
+                <select wire:model.live="jenjang" required
+                    class="w-full rounded-lg border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
+                    <option value="">-- Pilih Jenjang --</option>
+                    <optgroup label="Caberawit">
+                        <option value="caberawit_paud_1">Caberawit - PAUD 1</option>
+                        <option value="caberawit_paud_2">Caberawit - PAUD 2</option>
+                        <option value="caberawit_sd_1">Caberawit - SD Kelas 1</option>
+                        <option value="caberawit_sd_2">Caberawit - SD Kelas 2</option>
+                        <option value="caberawit_sd_3">Caberawit - SD Kelas 3</option>
+                        <option value="caberawit_sd_4">Caberawit - SD Kelas 4</option>
+                        <option value="caberawit_sd_5">Caberawit - SD Kelas 5</option>
+                        <option value="caberawit_sd_6">Caberawit - SD Kelas 6</option>
+                    </optgroup>
+                    <optgroup label="Pra-Remaja">
+                        <option value="pra_remaja_smp_7">Pra-Remaja - SMP Kelas 7</option>
+                        <option value="pra_remaja_smp_8">Pra-Remaja - SMP Kelas 8</option>
+                        <option value="pra_remaja_smp_9">Pra-Remaja - SMP Kelas 9</option>
+                    </optgroup>
+                    <optgroup label="Remaja">
+                        <option value="remaja_sma_10">Remaja - SMA Kelas 10</option>
+                        <option value="remaja_sma_11">Remaja - SMA Kelas 11</option>
+                        <option value="remaja_sma_12">Remaja - SMA Kelas 12</option>
+                    </optgroup>
+                    <option value="pra_nikah">Pra-Nikah</option>
+                    <option value="mahasiswa">Mahasiswa</option>
+                </select>
+                @error('jenjang')
+                    <span class="text-red-500 text-xs">{{ $message }}</span>
+                @enderror
             </div>
 
             {{-- Status Khusus --}}
