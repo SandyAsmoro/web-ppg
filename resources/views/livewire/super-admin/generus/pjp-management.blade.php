@@ -43,8 +43,8 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     // Filter State
     public $search = '';
-    public $villageFilter = '';
-    public $groupFilter = '';
+    public $filterVillages = [];
+    public $filterLocations = [];
 
     public function mount()
     {
@@ -62,10 +62,29 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     {
         $this->resetPage();
     }
-    public function updatedVillageFilter()
+
+    public function applyFilters()
     {
-        $this->groupFilter = '';
         $this->resetPage();
+    }
+
+    public function resetFilters()
+    {
+        $this->filterVillages = [];
+        $this->filterLocations = [];
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function hasActiveFilters()
+    {
+        return !empty($this->filterVillages) || !empty($this->filterLocations);
+    }
+
+    #[Computed]
+    public function activeFilterCount()
+    {
+        return count($this->filterVillages) + count($this->filterLocations);
     }
 
     // --- Data Source ---
@@ -78,16 +97,12 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
     }
 
     #[Computed]
-    public function groups()
+    public function filterLocationsOption()
     {
-        // [UPDATE] Filter Pondok Pesantren agar tidak muncul di Dropdown Modal & Filter
-        return Location::query()
-            ->where('village', '!=', 'Pondok Pesantren')
-            ->when($this->villageFilter, function ($q) {
-                $q->where('village', $this->villageFilter);
-            })
-            ->orderBy('name')
-            ->get();
+        // [UPDATE] Filter Pondok Pesantren agar tidak muncul di Dropdown Filter
+        // Wajib unscoped (semua opsi) agar checkbox anak selalu tersedia
+        // walau parent (Desa) belum diterapkan (deferred, lihat §7.8.1).
+        return Location::query()->where('village', '!=', 'Pondok Pesantren')->orderBy('name')->get();
     }
 
     #[Computed]
@@ -166,11 +181,15 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
             ->when($this->search, function ($q) {
                 $q->where('pjps.name', 'like', '%' . $this->search . '%');
             })
-            ->when($this->villageFilter, function ($q) {
-                $q->where('locations.village', $this->villageFilter);
-            })
-            ->when($this->groupFilter, function ($q) {
-                $q->where('pjps.location_id', $this->groupFilter);
+            ->when(!empty($this->filterVillages) || !empty($this->filterLocations), function ($query) {
+                $query->where(function ($q) {
+                    if (!empty($this->filterVillages)) {
+                        $q->orWhereIn('locations.village', $this->filterVillages);
+                    }
+                    if (!empty($this->filterLocations)) {
+                        $q->orWhereIn('pjps.location_id', $this->filterLocations);
+                    }
+                });
             })
             // [OPSIONAL] Jika data di tabel juga ingin di-exclude:
             // ->where('locations.village', '!=', 'Pondok Pesantren')
@@ -333,29 +352,63 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
 
     {{-- Filter --}}
     <div
-        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari nama PJP..."
-            class="w-full sm:flex-1" />
+        class="flex flex-col sm:flex-row gap-3 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
-        <div class="w-full sm:w-48 sm:flex-none">
-            <select wire:model.live="villageFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                <option value="">Semua Desa</option>
-                @foreach ($this->villages as $v)
-                    <option value="{{ $v }}">{{ $v }}</option>
-                @endforeach
-            </select>
+        <div class="relative w-full sm:flex-1">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0Z" />
+            </svg>
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama PJP..."
+                class="w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 py-2 text-base text-zinc-900 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" />
         </div>
 
-        <div class="w-full sm:w-48 sm:flex-none">
-            <select wire:model.live="groupFilter"
-                class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-base focus:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:border-zinc-700">
-                <option value="">Semua Kelompok</option>
-                @foreach ($this->groups as $g)
-                    <option value="{{ $g->id }}">{{ $g->name }} ({{ $g->village }})</option>
-                @endforeach
-            </select>
-        </div>
+        <x-filter-dropdown
+            label="Filter"
+            :active="$this->hasActiveFilters"
+            :count="$this->activeFilterCount"
+            apply-action="applyFilters"
+            reset-action="resetFilters"
+            panel-class="w-full sm:w-80"
+        >
+            <x-filter-dropdown.group heading="Desa & Kelompok">
+                <div x-data="{ openVillage: null }" class="space-y-0.5">
+                    @foreach ($this->villages as $village)
+                        @php $locsInVillage = $this->filterLocationsOption->where('village', $village); @endphp
+                        <div>
+                            <div class="flex items-center">
+                                <x-filter-dropdown.checkbox value="{{ $village }}" wire:model="filterVillages" class="flex-1 font-medium">
+                                    {{ $village }}
+                                </x-filter-dropdown.checkbox>
+
+                                @if ($locsInVillage->count())
+                                    <button type="button"
+                                        @click="openVillage = (openVillage === @js($village)) ? null : @js($village)"
+                                        class="flex size-9 shrink-0 items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200">
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            class="size-4 transition-transform" :class="openVillage === @js($village) ? 'rotate-180' : ''">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </div>
+
+                            @if ($locsInVillage->count())
+                                <div x-show="openVillage === @js($village)" x-cloak
+                                    class="ml-5 space-y-0.5 border-l border-zinc-100 dark:border-zinc-800 pl-2">
+                                    @foreach ($locsInVillage as $loc)
+                                        <x-filter-dropdown.checkbox value="{{ $loc->id }}" wire:model="filterLocations"
+                                            x-bind:class="$wire.filterVillages.includes(@js($village)) ? 'opacity-40' : ''">
+                                            {{ $loc->name }}
+                                        </x-filter-dropdown.checkbox>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+            </x-filter-dropdown.group>
+        </x-filter-dropdown>
     </div>
 
     @php
@@ -407,7 +460,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         </tr>
 
                         @foreach ($items as $item)
-                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <tr wire:key="row-{{ $item->id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">{{ $nomor++ }}</td>
                                 <td class="px-6 py-4">
                                     <div class="flex items-center gap-3 min-w-0">
@@ -423,9 +476,11 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                             @endif
                                         </div>
                                         <div class="min-w-0">
-                                            <div class="font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                                            <div class="font-medium text-zinc-900 dark:text-zinc-100 truncate"
+                                                title="{{ $item->name }}">
                                                 {{ $item->name }}</div>
-                                            <div class="text-xs text-zinc-500 truncate">
+                                            <div class="text-xs text-zinc-500 truncate"
+                                                title="{{ $item->birth_place ?? '-' }}, {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}">
                                                 {{ $item->birth_place ?? '-' }},
                                                 {{ $item->birth_date ? $item->birth_date->format('d M Y') : '-' }}
                                             </div>
@@ -446,6 +501,7 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                 <td class="px-6 py-4 text-sm truncate">
                                     @if ($item->whatsapp)
                                         <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank"
+                                            title="{{ $item->whatsapp }}"
                                             class="text-emerald-600 hover:text-emerald-700 hover:underline inline-flex items-center gap-1 font-medium">
                                             <flux:icon.phone class="size-3 shrink-0" /> {{ $item->whatsapp }}
                                         </a>
@@ -456,25 +512,32 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                                 <td class="px-6 py-4 text-sm text-zinc-600 dark:text-zinc-400 truncate">
                                     @if ($item->status === 'PJP Desa')
                                         {{-- Jika PJP Desa: Hanya tampilkan Desa --}}
-                                        <div class="font-medium truncate">{{ $item->location->village ?? '-' }}</div>
+                                        <div class="font-medium truncate" title="{{ $item->location->village ?? '-' }}">
+                                            {{ $item->location->village ?? '-' }}</div>
                                     @else
                                         {{-- Jika PJP Kelompok: Tampilkan Kelompok & Desa --}}
-                                        <div class="font-medium truncate">{{ $item->location->name ?? '-' }}</div>
-                                        <div class="text-xs text-zinc-500 truncate">{{ $item->location->village ?? '-' }}</div>
+                                        <div class="font-medium truncate" title="{{ $item->location->name ?? '-' }}">
+                                            {{ $item->location->name ?? '-' }}</div>
+                                        <div class="text-xs text-zinc-500 truncate" title="{{ $item->location->village ?? '-' }}">
+                                            {{ $item->location->village ?? '-' }}</div>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 text-end whitespace-nowrap">
-                                    <div class="flex justify-end gap-2">
-                                        <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
-                                            icon="eye" variant="ghost" />
+                                    <x-action-dropdown align="end">
+                                        <x-action-dropdown.item icon="eye" wire:click="showDetail({{ $item->id }})">
+                                            {{ __('Lihat Detail') }}
+                                        </x-action-dropdown.item>
 
                                         @if ($canManage)
-                                            <flux:button wire:click="edit({{ $item->id }})" size="sm"
-                                                icon="pencil-square" variant="ghost" />
-                                            <flux:button wire:click="confirmDelete({{ $item->id }})" size="sm"
-                                                icon="trash" variant="danger" />
+                                            <x-action-dropdown.item icon="pencil" wire:click="edit({{ $item->id }})">
+                                                {{ __('Edit') }}
+                                            </x-action-dropdown.item>
+                                            <x-action-dropdown.item icon="trash" variant="danger"
+                                                wire:click="confirmDelete({{ $item->id }})">
+                                                {{ __('Hapus') }}
+                                            </x-action-dropdown.item>
                                         @endif
-                                    </div>
+                                    </x-action-dropdown>
                                 </td>
                             </tr>
                         @endforeach
@@ -504,60 +567,66 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
             </div>
 
             @foreach ($items as $item)
-                <div
-                    class="relative flex flex-col p-4 bg-white dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 shadow-sm">
-                    <div class="flex justify-between items-start mb-4">
-                        <div class="flex items-center gap-3">
-                            <div
-                                class="size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0">
-                                @if ($item->photo)
-                                    <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
-                                @else
-                                    <div class="flex items-center justify-center size-full text-zinc-300">
-                                        <flux:icon.user class="size-6" />
-                                    </div>
-                                @endif
-                            </div>
-                            <div>
-                                <h3 class="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">{{ $item->name }}
-                                </h3>
-                                @php
-                                    $statusColor = match ($item->status) {
-                                        'PJP Desa' => 'sky',
-                                        'PJP Kelompok' => 'zinc',
-                                        default => 'zinc',
-                                    };
-                                @endphp
-                                <flux:badge color="{{ $statusColor }}" size="sm" class="mt-1">
-                                    {{ $item->status }}</flux:badge>
-                            </div>
+                <div wire:key="card-{{ $item->id }}"
+                    class="relative flex flex-col p-4 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 shadow-sm">
+
+                    {{-- Index/nomor urut, absolute top-right --}}
+                    <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                        #{{ $this->pjps->firstItem() + $loop->index ?? 1 }}
+                    </span>
+
+                    {{-- Header: foto + nama + status --}}
+                    <div class="flex items-center gap-3 pr-8">
+                        <div
+                            class="size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200 shrink-0">
+                            @if ($item->photo)
+                                <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
+                            @else
+                                <div class="flex items-center justify-center size-full text-zinc-300">
+                                    <flux:icon.user class="size-6" />
+                                </div>
+                            @endif
                         </div>
-                        <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
-                            #{{ $this->pjps->firstItem() + $loop->index ?? 1 }}
-                        </span>
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 truncate"
+                                title="{{ $item->name }}">{{ $item->name }}</h3>
+                            @php
+                                $statusColor = match ($item->status) {
+                                    'PJP Desa' => 'sky',
+                                    'PJP Kelompok' => 'zinc',
+                                    default => 'zinc',
+                                };
+                            @endphp
+                            <flux:badge color="{{ $statusColor }}" size="sm" class="mt-1">
+                                {{ $item->status }}</flux:badge>
+                        </div>
                     </div>
 
-                    <div
-                        class="space-y-2 text-sm text-zinc-600 dark:text-zinc-400 border-t border-zinc-100 dark:border-zinc-800 pt-3">
-                        <div class="flex justify-between items-start">
-                            <span class="text-xs text-zinc-400">Lokasi</span>
-                            <div class="font-medium text-right">
+                    {{-- Body: key-value rows --}}
+                    <div class="space-y-2 text-xs text-zinc-600 dark:text-zinc-400 border-y border-zinc-100 dark:border-zinc-800 py-3 my-3">
+                        <div class="flex justify-between items-start gap-2">
+                            <span class="text-zinc-500 dark:text-zinc-400 shrink-0">Lokasi</span>
+                            <div class="font-bold text-right min-w-0">
                                 @if ($item->status === 'PJP Desa')
                                     {{-- Jika PJP Desa --}}
-                                    {{ $item->location->village ?? '-' }}
+                                    <div class="truncate" title="{{ $item->location->village ?? '-' }}">
+                                        {{ $item->location->village ?? '-' }}</div>
                                 @else
                                     {{-- Jika PJP Kelompok --}}
-                                    <div>{{ $item->location->name ?? '-' }}</div>
-                                    <div class="text-xs text-zinc-400">({{ $item->location->village ?? '-' }})</div>
+                                    <div class="truncate" title="{{ $item->location->name ?? '-' }}">
+                                        {{ $item->location->name ?? '-' }}</div>
+                                    <div class="text-zinc-400 truncate" title="{{ $item->location->village ?? '-' }}">
+                                        ({{ $item->location->village ?? '-' }})</div>
                                 @endif
                             </div>
                         </div>
-                        <div class="flex justify-between">
-                            <span class="text-xs text-zinc-400">Whatsapp</span>
+                        <div class="flex justify-between items-baseline gap-2">
+                            <span class="text-zinc-500 dark:text-zinc-400 shrink-0">Whatsapp</span>
                             @if ($item->whatsapp)
                                 <a href="https://wa.me/{{ $item->whatsapp }}" target="_blank"
-                                    class="text-emerald-600 font-bold hover:underline flex items-center gap-1">
-                                    <flux:icon.phone class="size-3" /> {{ $item->whatsapp }}
+                                    title="{{ $item->whatsapp }}"
+                                    class="text-emerald-600 font-bold hover:underline flex items-center gap-1 truncate">
+                                    <flux:icon.phone class="size-3 shrink-0" /> {{ $item->whatsapp }}
                                 </a>
                             @else
                                 <span>-</span>
@@ -565,8 +634,9 @@ new #[Layout('components.layouts.app')] #[Title('Data PJP')] class extends Compo
                         </div>
                     </div>
 
-                    <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 mt-4 rounded-b-lg">
-                        <span class="text-xs text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    {{-- Footer: Aksi Bar --}}
+                    <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-700/50 bg-zinc-50/50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 rounded-b-lg">
+                        <span class="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
                         <div class="flex items-center gap-1">
                             <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye"
                                 variant="ghost" />
