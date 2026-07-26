@@ -117,7 +117,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     }
 }; ?>
 
-<div class="flex h-full w-full flex-1 flex-col gap-4 lg:gap-8">
+<div class="flex h-full w-full flex-1 flex-col gap-4 md:gap-6 lg:gap-8">
 
     {{-- ========================================== --}}
     {{-- HEADER PAGE --}}
@@ -139,7 +139,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     {{-- FILTER & SEARCH --}}
     {{-- ========================================== --}}
     <div
-        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari judul video..."
             class="w-full sm:flex-1" />
     </div>
@@ -149,13 +149,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     {{-- ========================================== --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col class="w-[7%] lg:w-[6%]">    {{-- No --}}
+                    <col class="w-[33%] lg:w-[32%]">  {{-- Judul Video: kolom utama --}}
+                    <col class="w-[24%] lg:w-[14%]">  {{-- Kategori (+ Tanggal Upload saat tablet) --}}
+                    <col class="hidden lg:table-column lg:w-[16%]"> {{-- Tanggal Upload: kolom terpisah mulai lg --}}
+                    <col class="w-[16%] lg:w-[14%]">  {{-- Link --}}
+                    <col class="w-[20%] lg:w-[18%]">  {{-- Aksi --}}
+                </colgroup>
                 <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">No</th>
                         <th class="px-6 py-4 font-medium">Judul Video</th>
                         <th class="px-6 py-4 font-medium">Kategori</th>
-                        <th class="px-6 py-4 font-medium">Tanggal Upload</th>
+                        <th class="hidden lg:table-cell px-6 py-4 font-medium">Tanggal Upload</th>
                         <th class="px-6 py-4 font-medium">Link</th>
                         <th class="px-6 py-4 font-medium text-end">Aksi</th>
                     </tr>
@@ -163,34 +171,37 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->videos as $video)
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
-                            <td class="px-6 py-4 font-medium text-zinc-500">
+                            <td class="px-6 py-4 whitespace-nowrap font-medium text-zinc-500">
                                 {{ $this->videos->firstItem() + $loop->index }}
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 min-w-0">
                                 <span
-                                    class="font-bold text-zinc-900 dark:text-zinc-100 block">{{ $video->title }}</span>
+                                    class="font-bold text-zinc-900 dark:text-zinc-100 block truncate">{{ $video->title }}</span>
                                 <span
                                     class="text-xs text-zinc-500 truncate block max-w-xs">{{ $video->description }}</span>
                             </td>
-                            <td class="px-6 py-4">
-                                <flux:badge size="sm" color="zinc">{{ $video->category }}</flux:badge>
-                            </td>
                             <td class="px-6 py-4 whitespace-nowrap">
+                                <flux:badge size="sm" color="zinc">{{ $video->category }}</flux:badge>
+                                {{-- Tanggal Upload ikut tampil di sini saat tablet (kolom terpisah disembunyikan) --}}
+                                <div class="lg:hidden text-xs text-zinc-500 mt-1">
+                                    {{ $video->published_at->format('d M Y') }}
+                                </div>
+                            </td>
+                            <td class="hidden lg:table-cell px-6 py-4 whitespace-nowrap">
                                 {{ $video->published_at->format('d M Y') }}
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-4 whitespace-nowrap">
                                 <a href="{{ $video->url }}" target="_blank"
                                     class="text-primary hover:underline text-xs flex items-center gap-1">
-                                    <flux:icon.video-camera class="size-3" /> Tonton
+                                    <flux:icon.video-camera class="size-4" /> Tonton
                                 </a>
                             </td>
                             <td class="px-6 py-4 text-end">
                                 <div class="flex justify-end gap-2">
                                     <flux:button wire:click="edit({{ $video->id }})" size="sm"
-                                        icon="pencil-square" variant="ghost"
-                                        class="text-zinc-500 hover:text-blue-600" />
+                                        icon="pencil-square" variant="ghost" />
                                     <flux:button wire:click="confirmDelete({{ $video->id }})" size="sm"
-                                        icon="trash" variant="ghost" class="text-red-500 hover:text-red-600" />
+                                        icon="trash" variant="danger" />
                                 </div>
                             </td>
                         </tr>
@@ -211,7 +222,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     {{-- ========================================== --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->videos as $video)
-            <div class="relative flex flex-col p-4 sm:p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+            <div class="relative flex flex-col p-4 bg-white dark:bg-zinc-800 rounded-lg border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
                 {{-- Badge Kategori: pojok kanan atas --}}
                 <div class="absolute top-4 right-4">
@@ -219,7 +230,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                 </div>
 
                 {{-- Judul & Deskripsi --}}
-                <div class="mb-3 pr-20">
+                <div class="mb-3 pr-20 min-w-0">
                     <h3 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 leading-tight line-clamp-2">
                         {{ $video->title }}
                     </h3>
@@ -235,20 +246,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
                 <div class="text-xs mb-4">
                     <a href="{{ $video->url }}" target="_blank"
                         class="text-primary dark:text-blue-400 flex items-center gap-1 hover:underline">
-                        <flux:icon.video-camera class="size-3" /> Buka di Youtube
+                        <flux:icon.video-camera class="size-4" /> Buka di Youtube
                     </a>
                 </div>
 
                 {{-- Footer Action Bar --}}
-                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 sm:-mx-5 sm:-mb-5 rounded-b-xl">
-                    <span class="text-[10px] text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
-                    <div class="flex gap-2">
-                        <button wire:click="edit({{ $video->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors">
-                            <flux:icon.pencil-square class="size-4" />
-                        </button>
-                        <button wire:click="confirmDelete({{ $video->id }})" class="min-h-11 min-w-11 rounded-lg flex items-center justify-center text-danger-600 dark:text-danger-400 hover:bg-danger-100 dark:hover:bg-danger-900/30 transition-colors">
-                            <flux:icon.trash class="size-4" />
-                        </button>
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 rounded-b-lg">
+                    <span class="text-xs text-zinc-400 dark:text-zinc-500 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="edit({{ $video->id }})" size="sm" icon="pencil-square"
+                            variant="ghost" />
+                        <flux:button wire:click="confirmDelete({{ $video->id }})" size="sm" icon="trash"
+                            variant="danger" />
                     </div>
                 </div>
             </div>
@@ -263,7 +272,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     {{-- ========================================== --}}
     {{-- MODAL FORM --}}
     {{-- ========================================== --}}
-    <flux:modal wire:model="modalOpen" class="min-w-[20rem] max-w-lg">
+    <flux:modal wire:model="modalOpen" class="min-w-80 max-w-2xl">
         <form wire:submit="save" class="space-y-6">
             <div>
                 <h2 class="text-lg font-bold text-zinc-900 dark:text-white mb-1">
@@ -297,7 +306,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
     {{-- ========================================== --}}
     {{-- MODAL DELETE --}}
     {{-- ========================================== --}}
-    <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
+    <flux:modal wire:model="deleteModalOpen" class="min-w-80 max-w-sm">
         <div class="space-y-4">
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-red-100 text-red-600 flex items-center justify-center shrink-0">
@@ -310,7 +319,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Video Pembelajaran')]
             </div>
             <div class="flex justify-end gap-2 mt-6">
                 <flux:button wire:click="$set('deleteModalOpen', false)" variant="ghost">Batal</flux:button>
-                <flux:button wire:click="destroy" variant="filled" class="bg-red-600 hover:bg-red-700 text-white">
+                <flux:button wire:click="destroy" variant="danger">
                     Hapus
                 </flux:button>
             </div>

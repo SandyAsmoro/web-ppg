@@ -13,18 +13,24 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class GenerusExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
 {
     protected $search;
-    protected $filterLevel;
-    protected $filterVillage;
-    protected $filterLocation;
+    protected $filterLevels;
+    protected $filterVillages;
+    protected $filterLocations;
     protected $user; // Tambahan untuk Scoping
+    protected $filterGenders;
 
-    public function __construct($search, $filterLevel, $filterVillage, $filterLocation, $user)
+    // Urutan parameter WAJIB sama persis dengan pemanggilan di generus-management:
+    // new GenerusExport($search, $filterLevels, $filterVillages, $filterLocations, Auth::user(), $filterGenders)
+    public function __construct($search, $filterLevels, $filterVillages, $filterLocations, $user, $filterGenders = [])
     {
         $this->search = $search;
-        $this->filterLevel = $filterLevel;
-        $this->filterVillage = $filterVillage;
-        $this->filterLocation = $filterLocation;
+        // Cast ke array: filter di generus-management sudah multi-select (array),
+        // tapi tetap aman kalau suatu saat dipanggil dengan string tunggal.
+        $this->filterLevels = (array) $filterLevels;
+        $this->filterVillages = (array) $filterVillages;
+        $this->filterLocations = (array) $filterLocations;
         $this->user = $user;
+        $this->filterGenders = (array) $filterGenders;
     }
 
     public function query()
@@ -56,27 +62,54 @@ class GenerusExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%' . $this->search . '%')
-                      ->orWhere('parent_name', 'like', '%' . $this->search . '%');
+                      ->orWhere('father_name', 'like', '%' . $this->search . '%')
+                      ->orWhere('mother_name', 'like', '%' . $this->search . '%');
                 });
             })
-            // --- 3. FILTER JENJANG ---
-            ->when($this->filterLevel, function ($query) {
-                if (str_contains($this->filterLevel, 'Caberawit:')) {
-                    $levelPart = explode(':', $this->filterLevel)[1];
-                    $query->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
-                } else {
-                    $query->where('level', $this->filterLevel);
-                }
-            })
-            // --- 4. FILTER DESA (Khusus Super Admin) ---
-            ->when($this->filterVillage, function ($query) {
-                $query->whereHas('location', function ($q) {
-                    $q->where('village', $this->filterVillage);
+            // --- 3. FILTER JENJANG (multi-select; format "Jenjang:Kelas" untuk kelas spesifik) ---
+            // Kolom "kelas" per Jenjang sama seperti levelSubColumn() di generus-management.
+            // Saat ini baru Caberawit yang punya kolom kelas (caberawit_level); begitu
+            // Pra-Remaja/Remaja sudah punya kolom kelasnya sendiri, tambahkan di sini juga.
+            ->when(!empty($this->filterLevels), function ($query) {
+                $query->where(function ($q) {
+                    foreach ($this->filterLevels as $lvl) {
+                        if (str_contains($lvl, ':')) {
+                            [$level, $sub] = explode(':', $lvl, 2);
+                            $column = match ($level) {
+                                'Caberawit' => 'caberawit_level',
+                                default => null,
+                            };
+                            $q->orWhere(function ($x) use ($level, $column, $sub) {
+                                $x->where('level', $level);
+                                if ($column) {
+                                    $x->where($column, $sub);
+                                }
+                            });
+                        } else {
+                            $q->orWhere('level', $lvl);
+                        }
+                    }
                 });
             })
-            // --- 5. FILTER KELOMPOK (Super Admin & PJP Desa) ---
-            ->when($this->filterLocation, function ($query) {
-                $query->where('location_id', $this->filterLocation);
+            // --- 4. FILTER GENDER (multi-select) ---
+            ->when(!empty($this->filterGenders), function ($query) {
+                $query->whereIn('gender', $this->filterGenders);
+            })
+            // --- 5 & 6. FILTER DESA + KELOMPOK (digabung jadi satu selector, relasinya OR) ---
+            //   - Desa dicentang    -> ambil SEMUA generus di desa tsb.
+            //   - Kelompok dicentang -> ambil generus kelompok spesifik itu SAJA, terlepas
+            //     dari status centang desa induknya. Lihat generus-management untuk contoh.
+            ->when(!empty($this->filterVillages) || !empty($this->filterLocations), function ($query) {
+                $query->where(function ($q) {
+                    if (!empty($this->filterVillages)) {
+                        $q->orWhereHas('location', function ($qq) {
+                            $qq->whereIn('village', $this->filterVillages);
+                        });
+                    }
+                    if (!empty($this->filterLocations)) {
+                        $q->orWhereIn('location_id', $this->filterLocations);
+                    }
+                });
             })
             ->orderBy('name', 'asc');
     }
