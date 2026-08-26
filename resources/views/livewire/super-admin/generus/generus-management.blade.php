@@ -174,33 +174,37 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
     #[Computed]
     public function jenjangOptions()
     {
-        // Konfigurasi "kelas" per Jenjang, dipakai untuk membangun tree filter Jenjang
-        // (sama polanya dengan tree Desa & Kelompok). Untuk pengembangan ke depan: begitu
-        // Pra-Remaja/Remaja sudah punya kelas-kelasnya sendiri di database, tinggal isi
-        // array kelasnya di sini (value => label) — tidak perlu ubah apa pun di Blade.
-        // Ingat: kalau menambah kelas untuk jenjang baru, tambahkan juga kolomnya di
-        // levelSubColumn() supaya query filter-nya ikut jalan.
+        // Dibangun dari jenjangFieldOptions() (satu sumber kebenaran yang sama dipakai form
+        // create/edit) supaya daftar kelas di filter TIDAK PERNAH bisa berbeda/basi dibanding
+        // nilai yang sebenarnya tersimpan di database. Sebelumnya kelas Caberawit di-hardcode
+        // terpisah di sini pakai skema lama (PAUD/A/B/C) yang sudah tidak dipakai lagi -- itu
+        // sebabnya filternya tidak nyambung ke data yang sekarang.
+        $grouped = [];
+        foreach ($this->jenjangFieldOptions() as $option) {
+            $grouped[$option['level']] ??= [];
+            if ($option['caberawit_level']) {
+                $grouped[$option['level']][$option['caberawit_level']] = $option['caberawit_level'];
+            }
+        }
+
+        // Urutan tampil di filter: Caberawit -> Pra-Remaja -> Remaja -> Pra-Nikah -> Mahasiswa.
         return [
-            'Caberawit' => [
-                'PAUD' => 'PAUD',
-                'A' => 'Kelas A',
-                'B' => 'Kelas B',
-                'C' => 'Kelas C',
-            ],
-            'Pra-Remaja' => [], // <-- isi di sini kalau kelas Pra-Remaja sudah tersedia
-            'Remaja' => [],     // <-- isi di sini kalau kelas Remaja sudah tersedia
-            'Pra-Nikah' => [],
-            'Mahasiswa' => [],
+            'Caberawit' => $grouped['Caberawit'] ?? [],
+            'Pra-Remaja' => $grouped['Pra-Remaja'] ?? [],
+            'Remaja' => $grouped['Remaja'] ?? [],
+            'Pra-Nikah' => $grouped['Pra-Nikah'] ?? [],
+            'Mahasiswa' => $grouped['Mahasiswa'] ?? [],
         ];
     }
 
     // Kolom DB tempat "kelas" tiap Jenjang disimpan. Dipakai saat filterLevels berisi value
-    // berformat "Jenjang:Kelas" (mis. "Caberawit:A"). Tambahkan baris baru di sini begitu
-    // kolom kelas untuk Pra-Remaja/Remaja sudah dibuat, mis. 'Pra-Remaja' => 'pra_remaja_class'.
+    // berformat "Jenjang:Kelas" (mis. "Caberawit:SD Kelas 3"). Caberawit, Pra-Remaja, dan Remaja
+    // semuanya memakai kolom caberawit_level yang sama (lihat jenjangFieldOptions()) -- kolom
+    // ini cuma "kelas per jenjang", namanya saja masih caberawit_level dari skema lama.
     protected function levelSubColumn(string $level): ?string
     {
         return match ($level) {
-            'Caberawit' => 'caberawit_level',
+            'Caberawit', 'Pra-Remaja', 'Remaja' => 'caberawit_level',
             default => null,
         };
     }
