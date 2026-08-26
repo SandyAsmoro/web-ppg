@@ -25,6 +25,9 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
     #[Url]
     public $levelFilter = '';
 
+    #[Url]
+    public $genderFilter = '';
+
     // Reset pagination saat melakukan search/filter
     public function updatedSearch()
     {
@@ -43,6 +46,10 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
     {
         $this->resetPage();
     }
+    public function updatedGenderFilter()
+    {
+        $this->resetPage();
+    }
 
     public function resetFilters()
     {
@@ -50,10 +57,44 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
         $this->villageFilter = '';
         $this->groupFilter = '';
         $this->levelFilter = '';
+        $this->genderFilter = '';
         $this->resetPage();
     }
 
     // --- Data Source ---
+
+    // Sumber tunggal daftar "kelas" per Jenjang, disamakan dengan skema yang dipakai di
+    // form Generus admin (Caberawit: PAUD 1/2 + SD Kelas 1-6, Pra-Remaja: SMP Kelas 7-9,
+    // Remaja: SMA Kelas 10-12). Dipakai untuk membangun dropdown filter Jenjang & untuk
+    // mem-parsing value "Jenjang:Kelas" di generus_list(). Catatan: halaman ini komponen Volt
+    // terpisah dari generus-management admin, jadi daftarnya sengaja diduplikasi di sini --
+    // kalau skema kelas berubah lagi di masa depan, ingat untuk update KEDUA tempat.
+    #[Computed]
+    public function jenjangFilterOptions()
+    {
+        return [
+            'Caberawit' => [
+                'PAUD 1' => 'PAUD 1',
+                'PAUD 2' => 'PAUD 2',
+                'SD Kelas 1' => 'SD Kelas 1',
+                'SD Kelas 2' => 'SD Kelas 2',
+                'SD Kelas 3' => 'SD Kelas 3',
+                'SD Kelas 4' => 'SD Kelas 4',
+                'SD Kelas 5' => 'SD Kelas 5',
+                'SD Kelas 6' => 'SD Kelas 6',
+            ],
+            'Pra-Remaja' => [
+                'SMP Kelas 7' => 'SMP Kelas 7',
+                'SMP Kelas 8' => 'SMP Kelas 8',
+                'SMP Kelas 9' => 'SMP Kelas 9',
+            ],
+            'Remaja' => [
+                'SMA Kelas 10' => 'SMA Kelas 10',
+                'SMA Kelas 11' => 'SMA Kelas 11',
+                'SMA Kelas 12' => 'SMA Kelas 12',
+            ],
+        ];
+    }
 
     #[Computed]
     public function villages()
@@ -92,25 +133,27 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
             ->when($this->groupFilter, function ($q) {
                 $q->where('location_id', $this->groupFilter);
             })
-            // --- LOGIKA FILTER JENJANG & KELAS CABERAWIT ---
+            // --- LOGIKA FILTER JENJANG & KELAS ---
             ->when($this->levelFilter, function ($q) {
-                // 1. Filter Detail Caberawit (Caberawit:PAUD, Caberawit:A, dll)
-                if (str_contains($this->levelFilter, 'Caberawit:')) {
-                    $levelPart = explode(':', $this->levelFilter)[1];
-                    $q->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
+                // 1. Filter Detail Kelas (mis. "Caberawit:SD Kelas 3", "Pra-Remaja:SMP Kelas 8",
+                //    "Remaja:SMA Kelas 11") -- berlaku untuk semua jenjang yang punya kelas,
+                //    bukan cuma Caberawit lagi.
+                if (str_contains($this->levelFilter, ':')) {
+                    [$levelPart, $kelasPart] = explode(':', $this->levelFilter, 2);
+                    $q->where('level', $levelPart)->where('caberawit_level', $kelasPart);
                 }
-                // 2. Filter Caberawit Umum (Semua Caberawit)
-                elseif ($this->levelFilter === 'Caberawit') {
-                    $q->where('level', 'Caberawit');
-                }
-                // 3. Filter Pra-Nikah (Gabungan Pra-Nikah & Mahasiswa)
+                // 2. Filter Pra-Nikah (Gabungan Pra-Nikah & Mahasiswa)
                 elseif ($this->levelFilter === 'Pra-Nikah') {
                     $q->whereIn('level', ['Pra-Nikah', 'Mahasiswa']);
                 }
-                // 4. Filter Jenjang Lainnya (Termasuk Mahasiswa murni)
+                // 3. Filter Jenjang umum (Semua Caberawit / Semua Pra-Remaja / Semua Remaja /
+                //    Mahasiswa murni)
                 else {
                     $q->where('level', $this->levelFilter);
                 }
+            })
+            ->when($this->genderFilter, function ($q) {
+                $q->where('gender', $this->genderFilter);
             })
             ->orderBy('name', 'asc')
             ->paginate(12);
@@ -202,28 +245,36 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                         </select>
                     </div>
 
-                    {{-- Filter Jenjang (UPDATED) --}}
+                    {{-- Filter Jenjang (UPDATED: sesuai skema kelas baru, berlaku untuk
+                         Caberawit, Pra-Remaja, dan Remaja) --}}
                     <div class="w-full md:w-48">
                         <select wire:model.live="levelFilter"
                             class="w-full pl-3 pr-8 py-3 rounded-xl border border-zinc-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary text-sm">
                             <option value="">Semua Jenjang</option>
 
-                            {{-- Group Caberawit --}}
-                            <optgroup label="Caberawit">
-                                <option value="Caberawit">Semua Caberawit</option>
-                                <option value="Caberawit:PAUD">Caberawit - PAUD</option>
-                                <option value="Caberawit:A">Caberawit - Kelas A</option>
-                                <option value="Caberawit:B">Caberawit - Kelas B</option>
-                                <option value="Caberawit:C">Caberawit - Kelas C</option>
-                            </optgroup>
+                            @foreach ($this->jenjangFilterOptions as $level => $kelasList)
+                                <optgroup label="{{ $level }}">
+                                    <option value="{{ $level }}">Semua {{ $level }}</option>
+                                    @foreach ($kelasList as $kelasValue => $kelasLabel)
+                                        <option value="{{ $level }}:{{ $kelasValue }}">{{ $level }} - {{ $kelasLabel }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
 
-                            {{-- Group Lainnya --}}
                             <optgroup label="Lainnya">
-                                <option value="Pra-Remaja">Pra-Remaja</option>
-                                <option value="Remaja">Remaja</option>
                                 <option value="Pra-Nikah">Pra-Nikah (Inc. Mhs)</option>
                                 <option value="Mahasiswa">Mahasiswa</option>
                             </optgroup>
+                        </select>
+                    </div>
+
+                    {{-- Filter Gender --}}
+                    <div class="w-full md:w-48">
+                        <select wire:model.live="genderFilter"
+                            class="w-full pl-3 pr-8 py-3 rounded-xl border border-zinc-200 bg-white shadow-sm focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                            <option value="">Semua Gender</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
                         </select>
                     </div>
                 </div>
@@ -308,7 +359,7 @@ new #[Layout('components.layouts.landing')] #[Title('Daftar Kelas Generus - PPG 
                                 <span
                                     class="inline-block px-3 py-1 rounded-md text-xs font-semibold border {{ $levelColor }}">
                                     {{ $item->level }}
-                                    @if ($item->level === 'Caberawit' && $item->caberawit_level)
+                                    @if ($item->caberawit_level)
                                         ({{ $item->caberawit_level }})
                                     @endif
                                 </span>
