@@ -67,16 +67,20 @@ class GenerusExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
                 });
             })
             // --- 3. FILTER JENJANG (multi-select; format "Jenjang:Kelas" untuk kelas spesifik) ---
-            // Kolom "kelas" per Jenjang sama seperti levelSubColumn() di generus-management.
-            // Saat ini baru Caberawit yang punya kolom kelas (caberawit_level); begitu
-            // Pra-Remaja/Remaja sudah punya kolom kelasnya sendiri, tambahkan di sini juga.
+            // Kolom "kelas" per Jenjang sama seperti levelSubColumn() di generus-management:
+            // Caberawit, Pra-Remaja, dan Remaja sama-sama pakai kolom caberawit_level.
+            // Kalau nanti ada Jenjang baru dengan kolom kelas sendiri, tambahkan di sini juga
+            // DAN di levelSubColumn() supaya export & tabel tetap sinkron.
             ->when(!empty($this->filterLevels), function ($query) {
                 $query->where(function ($q) {
                     foreach ($this->filterLevels as $lvl) {
                         if (str_contains($lvl, ':')) {
                             [$level, $sub] = explode(':', $lvl, 2);
                             $column = match ($level) {
-                                'Caberawit' => 'caberawit_level',
+                                // Samakan dengan levelSubColumn() di generus-management:
+                                // Caberawit, Pra-Remaja, dan Remaja semuanya menyimpan
+                                // "kelas" di kolom caberawit_level yang sama.
+                                'Caberawit', 'Pra-Remaja', 'Remaja' => 'caberawit_level',
                                 default => null,
                             };
                             $q->orWhere(function ($x) use ($level, $column, $sub) {
@@ -128,8 +132,14 @@ class GenerusExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoS
     public function map($generus): array
     {
         $detailJenjang = '-';
-        if ($generus->level === 'Caberawit') $detailJenjang = 'Kelas ' . $generus->caberawit_level;
-        elseif ($generus->level === 'Mahasiswa') $detailJenjang = 'Semester ' . $generus->semester;
+        // Caberawit, Pra-Remaja, Remaja sama-sama simpan "kelas" di kolom caberawit_level
+        // (lihat catatan levelSubColumn() di generus-management) -- kalau tidak ikut dicek
+        // di sini, kolom Detail Jenjang Pra-Remaja/Remaja akan selalu tampil '-'.
+        if (in_array($generus->level, ['Caberawit', 'Pra-Remaja', 'Remaja'])) {
+            $detailJenjang = $generus->caberawit_level ?: '-';
+        } elseif ($generus->level === 'Mahasiswa') {
+            $detailJenjang = 'Semester ' . $generus->semester;
+        }
 
         return [
             $generus->name,

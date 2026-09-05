@@ -10,6 +10,7 @@ use App\Models\Generus;
 use App\Models\Location;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\GenerusExport;
 
@@ -20,29 +21,52 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     public $viewModalOpen = false;
     public $viewId = null;
 
-    // Filter Table
+    // Filter Table (array, dipakai untuk tree filter multi-select <x-filter-dropdown> --
+    // disamakan dengan pola generus-management.blade.php milik super-admin)
     public $search = '';
-    public $filterLevel = '';
-    public $filterVillage = '';
-    public $filterLocation = '';
+    public $filterLevels = [];
+    public $filterVillages = [];
+    public $filterLocations = [];
 
     // --- LIFECYCLE HOOKS FOR FILTER ---
     public function updatedSearch()
     {
         $this->resetPage();
     }
-    public function updatedFilterLevel()
+    public function updatedFilterLevels()
     {
         $this->resetPage();
     }
-    public function updatedFilterVillage()
+    public function updatedFilterVillages()
     {
-        $this->filterLocation = ''; // Reset kelompok saat desa berubah
         $this->resetPage();
     }
-    public function updatedFilterLocation()
+    public function updatedFilterLocations()
     {
         $this->resetPage();
+    }
+
+    public function applyFilters()
+    {
+        $this->resetPage();
+    }
+
+    public function resetFilters()
+    {
+        $this->reset(['search', 'filterLevels', 'filterVillages', 'filterLocations']);
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function hasActiveFilters()
+    {
+        return filled($this->search) || !empty($this->filterLevels) || !empty($this->filterVillages) || !empty($this->filterLocations);
+    }
+
+    #[Computed]
+    public function activeFilterCount()
+    {
+        return count($this->filterLevels) + count($this->filterVillages) + count($this->filterLocations);
     }
 
     // --- ACTIONS ---
@@ -52,13 +76,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     {
         $timestamp = date('Y-m-d_H-i');
 
-        return Excel::download(new GenerusExport($this->search, $this->filterLevel, $this->filterVillage, $this->filterLocation, Auth::user()), "data_generus_{$timestamp}.xlsx");
-    }
-
-    public function openViewModal($id)
-    {
-        $this->viewId = $id;
-        $this->viewModalOpen = true;
+        // Diperbaiki: sebelumnya dikirim sebagai string tunggal (filterLevel/filterVillage/
+        // filterLocation), padahal GenerusExport (sama dengan yang dipakai super-admin di
+        // generus-management.blade.php) menerima array. Sekarang filter tree di halaman ini
+        // juga sudah array, jadi otomatis cocok.
+        return Excel::download(new GenerusExport($this->search, $this->filterLevels, $this->filterVillages, $this->filterLocations, Auth::user()), "data_generus_{$timestamp}.xlsx");
     }
 
     #[On('echo:generus-channel,.generus.created')]
@@ -66,21 +88,29 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     #[On('echo:generus-channel,.generus.deleted')]
     public function refreshDataOnGenerusMutation()
     {
-        // $this->viewData sekarang memanggil fungsi #[Computed] di atas
-        // Jika modal terbuka, TAPI datanya sudah null (karena dihapus), maka tutup modalnya.
+        // viewData sekarang murni #[Computed] dari $viewId (lihat showDetail()). Kalau modal
+        // sedang terbuka tapi datanya sudah tidak ada (dihapus admin lain), tutup modalnya.
         if ($this->viewModalOpen && !$this->viewData) {
             $this->viewModalOpen = false;
             $this->viewId = null;
             $this->dispatch('notify', type: 'info', title: 'Informasi', message: 'Data ini baru saja dihapus oleh admin lain.');
         }
 
+        unset($this->generus);
         $this->resetPage();
     }
 
     // 2. View Detail
+    // Diperbaiki: sebelumnya method ini melakukan `$this->viewData = Generus::...findOrFail($id)`,
+    // padahal `viewData` adalah method #[Computed] (lihat di bawah) -- menimpanya langsung
+    // bikin nilainya "macet" ke snapshot saat itu dan tidak lagi reaktif terhadap $viewId,
+    // sehingga pengecekan `!$this->viewData` di refreshDataOnGenerusMutation() di atas jadi
+    // tidak bisa diandalkan. Method openViewModal() yang sudah benar pun ternyata tidak pernah
+    // dipanggil dari Blade (kode mati) -- sekarang digabung jadi satu method showDetail() yang
+    // benar, sesuai pola yang dipanggil di Blade.
     public function showDetail($id)
     {
-        $this->viewData = Generus::with('location')->findOrFail($id);
+        $this->viewId = $id;
         $this->viewModalOpen = true;
     }
 
@@ -93,9 +123,54 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
             return null;
         }
 
-        // Menggunakan find() biasa, akan me-return null jika data tidak ada,
-        // sehingga tidak akan menyebabkan error 404.
-        return Generus::find($this->viewId);
+        // Menggunakan find() biasa (bukan findOrFail), akan me-return null jika data tidak
+        // ada, sehingga tidak akan menyebabkan error 404 -- ditangani oleh
+        // refreshDataOnGenerusMutation() di atas kalau datanya terhapus saat modal terbuka.
+        return Generus::with('location')->find($this->viewId);
+    }
+
+    #[Computed]
+    public function jenjangOptions()
+    {
+        // Sumber kelas per Jenjang (skema baru: Caberawit PAUD 1/2 + SD Kelas 1-6, Pra-Remaja
+        // SMP Kelas 7-9, Remaja SMA Kelas 10-12). Halaman ini komponen Volt terpisah dari
+        // generus-management.blade.php milik super-admin (tidak berbagi kode PHP), jadi
+        // daftarnya sengaja diduplikasi di sini -- kalau skema kelas berubah lagi, ingat update
+        // KEDUA tempat (juga classes.blade.php di halaman publik).
+        return [
+            'Caberawit' => [
+                'PAUD 1' => 'PAUD 1',
+                'PAUD 2' => 'PAUD 2',
+                'SD Kelas 1' => 'SD Kelas 1',
+                'SD Kelas 2' => 'SD Kelas 2',
+                'SD Kelas 3' => 'SD Kelas 3',
+                'SD Kelas 4' => 'SD Kelas 4',
+                'SD Kelas 5' => 'SD Kelas 5',
+                'SD Kelas 6' => 'SD Kelas 6',
+            ],
+            'Pra-Remaja' => [
+                'SMP Kelas 7' => 'SMP Kelas 7',
+                'SMP Kelas 8' => 'SMP Kelas 8',
+                'SMP Kelas 9' => 'SMP Kelas 9',
+            ],
+            'Remaja' => [
+                'SMA Kelas 10' => 'SMA Kelas 10',
+                'SMA Kelas 11' => 'SMA Kelas 11',
+                'SMA Kelas 12' => 'SMA Kelas 12',
+            ],
+            'Pra-Nikah' => [],
+            'Mahasiswa' => [],
+        ];
+    }
+
+    // Kolom DB tempat "kelas" tiap Jenjang disimpan. Caberawit, Pra-Remaja, dan Remaja
+    // semuanya memakai kolom caberawit_level yang sama.
+    protected function levelSubColumn(string $level): ?string
+    {
+        return match ($level) {
+            'Caberawit', 'Pra-Remaja', 'Remaja' => 'caberawit_level',
+            default => null,
+        };
     }
 
     #[Computed]
@@ -107,11 +182,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     #[Computed]
     public function filterLocationsOption()
     {
-        if (empty($this->filterVillage)) {
-            return [];
-        }
-
-        return Location::where('village', $this->filterVillage)->where('name', '!=', 'Pondok Pesantren')->orderBy('name')->get();
+        // Selalu muat SEMUA kelompok (tidak di-scope ke filterVillages yang sedang dicentang)
+        // -- sesuai §7.8.1: opsi anak tidak boleh bergantung pada state checkbox parent. Di UI,
+        // tiap kelompok dikelompokkan di bawah desanya sendiri-sendiri.
+        return Location::where('name', '!=', 'Pondok Pesantren')->orderBy('village')->orderBy('name')->get();
     }
 
     // --- MAIN QUERY ---
@@ -127,24 +201,38 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                     $q->where('name', 'like', '%' . $this->search . '%')->orWhere('parent_name', 'like', '%' . $this->search . '%');
                 });
             })
-            // 2. Filter Level
-            ->when($this->filterLevel, function ($query) {
-                if (str_contains($this->filterLevel, 'Caberawit:')) {
-                    $levelPart = explode(':', $this->filterLevel)[1];
-                    $query->where('level', 'Caberawit')->where('caberawit_level', $levelPart);
-                } else {
-                    $query->where('level', $this->filterLevel);
-                }
-            })
-            // 3. Filter Desa
-            ->when($this->filterVillage, function ($query) {
-                $query->whereHas('location', function ($q) {
-                    $q->where('village', $this->filterVillage);
+            // 2. Filter Jenjang (multi-select; format "Jenjang:Kelas" untuk kelas spesifik,
+            //    berlaku untuk Caberawit, Pra-Remaja, dan Remaja -- bukan cuma Caberawit lagi)
+            ->when(!empty($this->filterLevels), function ($query) {
+                $query->where(function ($q) {
+                    foreach ($this->filterLevels as $lvl) {
+                        if (str_contains($lvl, ':')) {
+                            [$level, $sub] = explode(':', $lvl, 2);
+                            $column = $this->levelSubColumn($level);
+                            $q->orWhere(function ($x) use ($level, $column, $sub) {
+                                $x->where('level', $level);
+                                if ($column) {
+                                    $x->where($column, $sub);
+                                }
+                            });
+                        } else {
+                            $q->orWhere('level', $lvl);
+                        }
+                    }
                 });
             })
-            // 4. Filter Kelompok
-            ->when($this->filterLocation, function ($query) {
-                $query->where('location_id', $this->filterLocation);
+            // 3 & 4. Filter Desa + Kelompok (digabung satu selector, relasinya OR):
+            //   - Desa dicentang    -> ambil SEMUA generus di desa tsb (semua kelompoknya).
+            //   - Kelompok dicentang -> ambil generus kelompok spesifik itu saja.
+            ->when(!empty($this->filterVillages) || !empty($this->filterLocations), function ($query) {
+                $query->where(function ($q) {
+                    if (!empty($this->filterVillages)) {
+                        $q->orWhereHas('location', fn ($loc) => $loc->whereIn('village', $this->filterVillages));
+                    }
+                    if (!empty($this->filterLocations)) {
+                        $q->orWhereIn('location_id', $this->filterLocations);
+                    }
+                });
             })
             ->orderBy('created_at', 'desc')
             ->paginate(10);
@@ -170,67 +258,149 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     </div>
 
     {{-- FILTER & SEARCH --}}
-    <div
-        class="flex flex-col md:flex-row gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
-            placeholder="Cari nama, orang tua..." class="w-full md:w-80" />
-
-        {{-- Wrapper Dropdown (Flex Layout) --}}
-        <div class="flex flex-col sm:flex-row gap-4 w-full md:w-auto">
-
-            {{-- Filter Desa --}}
-            <div class="w-full md:w-56">
-                <select wire:model.live="filterVillage"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
-                    <option value="">Semua Desa</option>
-                    @foreach ($this->villages as $village)
-                        <option value="{{ $village }}">{{ $village }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            {{-- Filter Kelompok --}}
-            <div class="w-full md:w-56">
-                <select wire:model.live="filterLocation"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm disabled:bg-zinc-100 disabled:text-zinc-500"
-                    @if (empty($filterVillage)) disabled @endif>
-                    <option value="">Semua Kelompok</option>
-                    @foreach ($this->filterLocationsOption as $loc)
-                        <option value="{{ $loc->id }}">{{ $loc->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-
-            {{-- Filter Jenjang --}}
-            <div class="w-full md:w-56">
-                <select wire:model.live="filterLevel"
-                    class="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm focus:border-zinc-800 dark:bg-zinc-900 dark:border-zinc-700 dark:text-zinc-200 shadow-sm">
-                    <option value="">Semua Jenjang</option>
-                    <optgroup label="Caberawit">
-                        <option value="Caberawit">Semua Caberawit</option>
-                        <option value="Caberawit:PAUD">Caberawit - PAUD</option>
-                        <option value="Caberawit:A">Caberawit - Kelas A</option>
-                        <option value="Caberawit:B">Caberawit - Kelas B</option>
-                        <option value="Caberawit:C">Caberawit - Kelas C</option>
-                    </optgroup>
-                    <optgroup label="Lainnya">
-                        <option value="Pra-Remaja">Pra-Remaja</option>
-                        <option value="Remaja">Remaja</option>
-                        <option value="Pra-Nikah">Pra-Nikah</option>
-                        <option value="Mahasiswa">Mahasiswa</option>
-                    </optgroup>
-                </select>
-            </div>
+    <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+        <div class="relative w-full sm:flex-1">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400">
+                <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+            </svg>
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama, orang tua..."
+                class="w-full rounded-lg border border-zinc-200 bg-white pl-9 pr-3 py-2 text-base text-zinc-900 shadow-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100" />
         </div>
+
+        <x-filter-dropdown
+            label="Filter"
+            :active="$this->hasActiveFilters"
+            :count="$this->activeFilterCount"
+            apply-action="applyFilters"
+            reset-action="resetFilters"
+            panel-class="w-full sm:w-80"
+        >
+            <x-filter-dropdown.group heading="Jenjang">
+                <div x-data="{ openLevel: null }" class="space-y-0.5">
+                    @foreach ($this->jenjangOptions as $level => $kelasList)
+                        <div>
+                            <div class="flex items-center">
+                                <x-filter-dropdown.checkbox value="{{ $level }}" wire:model="filterLevels" class="flex-1 font-medium">
+                                    {{ $level }}
+                                </x-filter-dropdown.checkbox>
+
+                                @if (count($kelasList))
+                                    <button
+                                        type="button"
+                                        @click="openLevel = (openLevel === @js($level)) ? null : @js($level)"
+                                        class="flex size-9 shrink-0 items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                                        aria-label="Lihat kelas di {{ $level }}"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            class="size-4 transition-transform" :class="openLevel === @js($level) ? 'rotate-180' : ''">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </div>
+
+                            @if (count($kelasList))
+                                <div x-show="openLevel === @js($level)" x-cloak
+                                    class="ml-5 space-y-0.5 border-l border-zinc-100 dark:border-zinc-800 pl-2">
+                                    @foreach ($kelasList as $kelasValue => $kelasLabel)
+                                        <x-filter-dropdown.checkbox
+                                            value="{{ $level }}:{{ $kelasValue }}"
+                                            wire:model="filterLevels"
+                                            x-bind:class="$wire.filterLevels.includes(@js($level)) ? 'opacity-40' : ''"
+                                        >
+                                            {{ $kelasLabel }}
+                                        </x-filter-dropdown.checkbox>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-500">
+                    Centang <span class="font-medium">Jenjang</span> untuk ambil semua kelasnya, atau buka
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline size-3 align-[-1px]">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                    untuk pilih kelas tertentu saja.
+                </p>
+            </x-filter-dropdown.group>
+
+            <x-filter-dropdown.group heading="Desa &amp; Kelompok">
+                <div x-data="{ openVillage: null }" class="space-y-0.5">
+                    @foreach ($this->villages as $village)
+                        @php $locsInVillage = $this->filterLocationsOption->where('village', $village); @endphp
+
+                        <div>
+                            <div class="flex items-center">
+                                <x-filter-dropdown.checkbox value="{{ $village }}" wire:model="filterVillages" class="flex-1 font-medium">
+                                    {{ $village }}
+                                </x-filter-dropdown.checkbox>
+
+                                @if ($locsInVillage->count())
+                                    <button
+                                        type="button"
+                                        @click="openVillage = (openVillage === @js($village)) ? null : @js($village)"
+                                        class="flex size-9 shrink-0 items-center justify-center text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200"
+                                        aria-label="Lihat kelompok di Desa {{ $village }}"
+                                    >
+                                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                            class="size-4 transition-transform" :class="openVillage === @js($village) ? 'rotate-180' : ''">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </button>
+                                @endif
+                            </div>
+
+                            @if ($locsInVillage->count())
+                                <div x-show="openVillage === @js($village)" x-cloak
+                                    class="ml-5 space-y-0.5 border-l border-zinc-100 dark:border-zinc-800 pl-2">
+                                    @foreach ($locsInVillage as $loc)
+                                        <x-filter-dropdown.checkbox
+                                            value="{{ $loc->id }}"
+                                            wire:model="filterLocations"
+                                            x-bind:class="$wire.filterVillages.includes(@js($village)) ? 'opacity-40' : ''"
+                                        >
+                                            {{ $loc->name }}
+                                        </x-filter-dropdown.checkbox>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+                </div>
+                <p class="mt-2 px-1 text-xs text-zinc-400 dark:text-zinc-500">
+                    Centang <span class="font-medium">Desa</span> untuk ambil semua kelompoknya, atau buka
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="inline size-3 align-[-1px]">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
+                    </svg>
+                    untuk pilih kelompok tertentu saja.
+                </p>
+            </x-filter-dropdown.group>
+        </x-filter-dropdown>
     </div>
+
+    <p class="-mt-2 text-sm text-zinc-500 dark:text-zinc-400">
+        Menampilkan {{ $this->generus->firstItem() ?? 0 }}–{{ $this->generus->lastItem() ?? 0 }}
+        dari {{ $this->generus->total() }} data
+    </p>
 
     {{-- TABLE DESKTOP --}}
     <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-zinc-600 dark:text-zinc-400">
-                <thead class="bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
+        <div class="max-h-[70vh] overflow-auto">
+            <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <colgroup>
+                    <col class="w-[6%]">    {{-- No --}}
+                    <col class="w-[20%]">   {{-- Nama Lengkap --}}
+                    <col class="w-[16%]">   {{-- Jenjang & Gender --}}
+                    <col class="w-[12%]">   {{-- Lahir --}}
+                    <col class="w-[20%]">   {{-- Orang Tua & Kontak --}}
+                    <col class="w-[18%]">   {{-- Lokasi --}}
+                    <col class="w-[8%]">    {{-- Aksi --}}
+                </colgroup>
+                <thead class="sticky top-0 z-10 bg-zinc-50 text-xs uppercase text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400">
                     <tr>
-                        <th class="px-6 py-4 font-medium w-16">No</th>
+                        <th class="px-6 py-4 font-medium">No</th>
                         <th class="px-6 py-4 font-medium">Nama Lengkap</th>
                         <th class="px-6 py-4 font-medium">Jenjang & Gender</th>
                         <th class="px-6 py-4 font-medium">Lahir</th>
@@ -241,13 +411,13 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                 </thead>
                 <tbody class="divide-y divide-zinc-200 bg-white dark:divide-zinc-700 dark:bg-zinc-900">
                     @forelse ($this->generus as $item)
-                        <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                        <tr wire:key="generus-row-{{ $item->id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                             <td class="px-6 py-4 font-medium text-zinc-500">
                                 {{ $this->generus->firstItem() + $loop->index }}
                             </td>
 
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="flex items-center gap-3">
+                            <td class="px-6 py-4">
+                                <div class="flex items-center gap-3 min-w-0">
                                     <div class="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-zinc-100">
                                         @if ($item->photo)
                                             <img class="h-full w-full object-cover"
@@ -259,22 +429,21 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                             </div>
                                         @endif
                                     </div>
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="text-sm font-bold text-zinc-900 dark:text-zinc-100">{{ $item->name }}</span>
+                                    <div class="flex flex-col min-w-0">
+                                        <span class="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate"
+                                            title="{{ Str::title($item->name) }}">{{ Str::title($item->name) }}</span>
                                         @if ($item->level === 'Mahasiswa' && $item->university)
-                                            <span class="text-[10px] text-zinc-500">{{ $item->university }}</span>
+                                            <span class="text-[10px] text-zinc-500 truncate" title="{{ $item->university }}">{{ $item->university }}</span>
                                         @endif
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-6 py-4">
                                 <div class="flex flex-col gap-1">
                                     <div class="flex items-center gap-2">
                                         <flux:badge size="sm" color="zinc">{{ $item->level }}</flux:badge>
-                                        @if ($item->level === 'Caberawit')
-                                            <span
-                                                class="text-xs text-zinc-500">({{ $item->caberawit_level ?? '-' }})</span>
+                                        @if ($item->caberawit_level)
+                                            <span class="text-xs text-zinc-500">({{ $item->caberawit_level }})</span>
                                         @endif
                                     </div>
                                     <div class="flex items-center gap-2">
@@ -288,32 +457,37 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-zinc-600 dark:text-zinc-400">
-                                    {{ $item->birth_place }}
+                            <td class="px-6 py-4">
+                                <div class="text-sm text-zinc-600 dark:text-zinc-400 truncate" title="{{ Str::title($item->birth_place ?? '-') }}">
+                                    {{ Str::title($item->birth_place ?? '-') }}
                                 </div>
                                 <div class="text-xs text-zinc-500">
                                     {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
                                 </div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                                    {{ $item->parent_name }}</div>
+                            <td class="px-6 py-4">
+                                <div class="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate" title="{{ Str::title($item->parent_name ?? '-') }}">
+                                    {{ Str::title($item->parent_name ?? '-') }}</div>
                                 <div class="text-xs text-zinc-500">WA Ortu: {{ $item->parent_phone ?? '-' }}</div>
                                 @if ($item->whatsapp)
                                     <div class="text-xs text-primary">WA Anak: {{ $item->whatsapp }}</div>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <span
-                                    class="text-sm text-zinc-600 dark:text-zinc-400">{{ $item->location->name ?? '-' }}</span>
+                            <td class="px-6 py-4">
+                                <div class="text-sm text-zinc-600 dark:text-zinc-400 truncate" title="{{ Str::title($item->location->name ?? '-') }}">
+                                    {{ Str::title($item->location->name ?? '-') }}
+                                </div>
+                                <div class="text-xs text-zinc-500 truncate" title="{{ Str::title($item->location->village ?? '-') }}">
+                                    {{ Str::title($item->location->village ?? '-') }}
+                                </div>
                             </td>
-                            <td class="px-6 py-4 text-end whitespace-nowrap">
-                                <div class="flex justify-end gap-2">
-                                    {{-- HANYA TOMBOL VIEW --}}
-                                    <flux:button wire:click="showDetail({{ $item->id }})" size="sm"
-                                        icon="eye" variant="ghost" title="Lihat Detail"
-                                        class="text-zinc-500 hover:text-blue-600" />
+                            <td class="px-6 py-4 text-end">
+                                <div class="flex justify-end">
+                                    <x-action-dropdown label="Aksi untuk {{ Str::title($item->name) }}">
+                                        <x-action-dropdown.item icon="eye" wire:click="showDetail({{ $item->id }})">
+                                            Lihat Detail
+                                        </x-action-dropdown.item>
+                                    </x-action-dropdown>
                                 </div>
                             </td>
                         </tr>
@@ -335,11 +509,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
     {{-- CARD MOBILE --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @foreach ($this->generus as $item)
-            <div
-                class="relative flex flex-col rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900 p-5">
+            <div wire:key="generus-card-{{ $item->id }}"
+                class="relative flex flex-col rounded-lg border border-zinc-200 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-800 p-4">
                 {{-- Header: Identity --}}
-                <div class="flex items-start justify-between gap-4">
-                    <div class="flex items-center gap-3">
+                <div class="flex items-start justify-between gap-4 pr-8">
+                    <div class="flex items-center gap-3 min-w-0">
                         <div class="shrink-0 size-12 rounded-full overflow-hidden bg-zinc-100 border border-zinc-200">
                             @if ($item->photo)
                                 <img src="{{ Storage::url($item->photo) }}" class="object-cover size-full">
@@ -349,25 +523,26 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 </div>
                             @endif
                         </div>
-                        <div>
-                            <div class="font-bold text-zinc-900 line-clamp-1 dark:text-zinc-100">{{ $item->name }}
+                        <div class="min-w-0">
+                            <div class="font-bold text-sm text-zinc-900 truncate dark:text-zinc-100" title="{{ Str::title($item->name) }}">
+                                {{ Str::title($item->name) }}
                             </div>
                             <div class="flex items-center gap-2 mt-1">
                                 <span
                                     class="px-2 py-0.5 text-[10px] font-medium rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
                                     {{ $item->level }}
-                                    @if ($item->level === 'Caberawit')
-                                        <span class="ml-1">({{ $item->caberawit_level ?? '-' }})</span>
+                                    @if ($item->caberawit_level)
+                                        <span class="ml-1">({{ $item->caberawit_level }})</span>
                                     @endif
                                 </span>
                                 <span class="text-xs text-zinc-500">{{ $item->gender }}</span>
                             </div>
                         </div>
                     </div>
-                    <span class="text-xs font-bold text-zinc-300 dark:text-zinc-600">
-                        #{{ $this->generus->firstItem() + $loop->index }}
-                    </span>
                 </div>
+                <span class="absolute top-4 right-4 text-xs font-bold text-zinc-300 dark:text-zinc-600">
+                    #{{ $this->generus->firstItem() + $loop->index }}
+                </span>
                 {{-- Badges --}}
                 @if ($item->is_gun || $item->is_tahfidz)
                     <div class="flex flex-wrap gap-2 mt-3">
@@ -381,13 +556,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                         @endif
                     </div>
                 @endif
-                <hr class="border-dashed border-zinc-200 dark:border-zinc-700 my-4">
                 {{-- Info Details --}}
-                <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm mb-3">
+                <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm border-y border-zinc-100 dark:border-zinc-800 py-3 my-3">
                     <div>
                         <div class="mb-1 text-[10px] text-zinc-400 uppercase tracking-wide font-semibold">Lahir</div>
-                        <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs">
-                            {{ $item->birth_place }}
+                        <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs truncate" title="{{ Str::title($item->birth_place ?? '-') }}">
+                            {{ Str::title($item->birth_place ?? '-') }}
                         </div>
                         <div class="text-[10px] text-zinc-500">
                             {{ $item->birth_date ? \Carbon\Carbon::parse($item->birth_date)->format('d M Y') : '-' }}
@@ -395,26 +569,26 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                     </div>
                     <div>
                         <div class="mb-1 text-[10px] text-zinc-400 uppercase tracking-wide font-semibold">Lokasi</div>
-                        <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate text-xs">
-                            {{ $item->location->name ?? '-' }}
+                        <div class="font-medium text-zinc-700 dark:text-zinc-300 truncate text-xs" title="{{ Str::title($item->location->name ?? '-') }}">
+                            {{ Str::title($item->location->name ?? '-') }}
                         </div>
-                        <div class="text-[10px] text-zinc-500 truncate">
-                            {{ $item->location->village ?? '' }}
+                        <div class="text-[10px] text-zinc-500 truncate" title="{{ Str::title($item->location->village ?? '-') }}">
+                            {{ Str::title($item->location->village ?? '-') }}
                         </div>
                     </div>
                     <div class="col-span-2">
                         <div class="mb-1 text-[10px] text-zinc-400 uppercase tracking-wide font-semibold">Orang Tua &
                             Kontak</div>
-                        <div class="flex items-start justify-between">
-                            <div>
-                                <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs">
-                                    {{ $item->parent_name }}</div>
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-medium text-zinc-700 dark:text-zinc-300 text-xs truncate" title="{{ Str::title($item->parent_name ?? '-') }}">
+                                    {{ Str::title($item->parent_name ?? '-') }}</div>
                                 <div class="text-[10px] text-zinc-500 flex items-center gap-1">
                                     <flux:icon.phone class="size-3" /> {{ $item->parent_phone ?? '-' }}
                                 </div>
                             </div>
                             @if ($item->whatsapp)
-                                <div class="text-right">
+                                <div class="text-right shrink-0">
                                     <div class="text-[10px] text-zinc-400">Generus</div>
                                     <div
                                         class="text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1 justify-end">
@@ -425,13 +599,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                         </div>
                     </div>
                 </div>
-                {{-- Footer Action Bar (Hanya View) --}}
-                <div
-                    class="mt-auto flex items-center justify-center border-t border-zinc-100 bg-zinc-50/50 px-4 py-3 dark:border-zinc-700/50 dark:bg-zinc-800/50 -mx-5 -mb-5 rounded-b-xl">
-                    <button wire:click="showDetail({{ $item->id }})"
-                        class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-bold transition-colors border rounded-lg text-zinc-600 border-zinc-200 hover:bg-zinc-50 hover:text-zinc-800 dark:border-zinc-700 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200">
-                        <flux:icon.eye class="size-4" /> Lihat Detail
-                    </button>
+                {{-- Footer: Aksi Bar (§7.2.1 -- icon-only, label kiri, full-bleed) --}}
+                <div class="mt-auto flex items-center justify-between border-t border-zinc-100 dark:border-zinc-700/50 bg-zinc-50/50 dark:bg-zinc-800/50 px-4 py-3 -mx-4 -mb-4 rounded-b-lg">
+                    <span class="text-xs text-zinc-400 uppercase font-semibold tracking-wider">Aksi</span>
+                    <div class="flex items-center gap-1">
+                        <flux:button wire:click="showDetail({{ $item->id }})" size="sm" icon="eye" variant="ghost" />
+                    </div>
                 </div>
             </div>
         @endforeach
@@ -459,7 +632,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                     </div>
                     <div class="flex-1 space-y-1">
                         <h3 class="text-xl font-bold text-zinc-900 dark:text-white leading-tight">
-                            {{ $this->viewData->name }}
+                            {{ Str::title($this->viewData->name) }}
                         </h3>
 
                         <div class="flex flex-wrap items-center gap-2">
@@ -473,7 +646,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                             <flux:badge color="zinc">{{ $this->viewData->level }}</flux:badge>
 
                             {{-- Badge Caberawit (Jika Ada) --}}
-                            @if ($this->viewData->level === 'Caberawit' && $this->viewData->caberawit_level)
+                            @if ($this->viewData->caberawit_level)
                                 <flux:badge color="teal">Kelas: {{ $this->viewData->caberawit_level }}</flux:badge>
                             @endif
                         </div>
@@ -506,7 +679,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 Tempat & Tanggal Lahir
                             </span>
                             <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                {{ $this->viewData->birth_place ?? '-' }},
+                                {{ Str::title($this->viewData->birth_place ?? '-') }},
                                 {{ $this->viewData->birth_date ? \Carbon\Carbon::parse($this->viewData->birth_date)->format('d F Y') : '-' }}
                             </p>
                         </div>
@@ -516,10 +689,10 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                 Lokasi Sambung
                             </span>
                             <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                {{ $this->viewData->location->name ?? '-' }}
+                                {{ Str::title($this->viewData->location->name ?? '-') }}
                             </p>
                             <p class="text-xs text-zinc-500">
-                                Desa {{ $this->viewData->location->village ?? '-' }}
+                                Desa {{ Str::title($this->viewData->location->village ?? '-') }}
                             </p>
                         </div>
                     </div>
@@ -536,7 +709,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Generus')] class extends C
                                     Nama Orang Tua / Wali
                                 </span>
                                 <p class="text-zinc-800 dark:text-zinc-200 font-medium">
-                                    {{ $this->viewData->parent_name }}
+                                    {{ Str::title($this->viewData->parent_name ?? '-') }}
                                 </p>
                             </div>
 
