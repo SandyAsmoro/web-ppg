@@ -91,11 +91,11 @@ Buka file `app/Console/Commands/ConvertGenerusPhotosToWebp.php`, lalu gunakan im
 ```php
 <?php
 
-namespace App\\Console\\Commands;
+namespace App\Console\Commands;
 
-use App\\Models\\Generus;
-use Illuminate\\Console\\Command;
-use Illuminate\\Support\\Facades\\Storage;
+use App\Models\Generus;
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 class ConvertGenerusPhotosToWebp extends Command
@@ -179,7 +179,7 @@ class ConvertGenerusPhotosToWebp extends Command
                         . pathinfo($sourcePath, PATHINFO_FILENAME)
                         . '.webp';
 
-                    $targetPath = ltrim(str_replace('\\\\', '/', $targetPath), './');
+                    $targetPath = ltrim(str_replace('\\', '/', $targetPath), './');
 
                     if ($this->option('dry-run')) {
                         $this->line("[DRY RUN] {$sourcePath} -> {$targetPath}");
@@ -190,7 +190,7 @@ class ConvertGenerusPhotosToWebp extends Command
 
                     // Pertahankan transparansi pada sumber PNG.
                     imagepalettetotruecolor($image);
-                    imagealphablending($image, true);
+                    imagealphablending($image, false);
                     imagesavealpha($image, true);
 
                     $absoluteTarget = $disk->path($targetPath);
