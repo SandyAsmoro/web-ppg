@@ -9,6 +9,7 @@ use Livewire\WithPagination;
 use Livewire\WithFileUploads;
 use App\Models\Generus;
 use App\Models\Location;
+use App\Services\WebpImageConverter;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -576,7 +577,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Data Generus')] class
         }
 
         if ($this->photo) {
-            $path = $this->photo->store('photos', 'public');
+            $path = WebpImageConverter::store($this->photo, 'photos');
             $data['photo'] = $path;
         }
 
