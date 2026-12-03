@@ -4,6 +4,12 @@ use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use App\Exceptions\ERaport\RaportException;
+use App\Exceptions\ERaport\RaportIncompleteException;
+use App\Services\ERaport\RaportCompletionService;
+use App\Services\ERaport\RaportEntryService;
+use App\Services\ERaport\RaportValidationService;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
 use App\Models\RaportEntryValue;
@@ -32,6 +38,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     // UI State
     public $saving = false;
     public $successMessage = '';
+    #[Locked]
     public bool $isLocked = false; // true jika status entry sudah 'selesai'
     public bool $confirmUnlock = false; // tampilkan modal konfirmasi buka kunci
     public bool $showCompletionErrors = false; // true setelah tombol Selesaikan ditekan & ada yang kosong
@@ -370,6 +377,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
     private function saveDraftSilently(): void
     {
+        // Guard sisi server: jangan menimpa raport yang sudah diselesaikan
+        // (mis. dari tab/perangkat lain). Pembenahan autosave penuh ada di task 1C.
+        if (RaportEntry::whereKey($this->entry->id)->value('status') === 'selesai') {
+            $this->isLocked = true;
+            return;
+        }
+
         try {
             foreach ($this->template->getAllItems() as $item) {
                 $nilai = $this->values[$item->id] ?? null;
@@ -433,90 +447,102 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         return TpaHead::orderBy('name')->get(['id', 'name']);
     }
 
-    public function save()
+    /** Payload header yang dikirim ke service. */
+    private function headerPayload(): array
     {
+        return [
+            'nama_guru_kelas' => $this->nama_guru_kelas,
+            'nama_kepala_tpa' => $this->nama_kepala_tpa,
+            'nama_orang_tua_wali' => $this->nama_orang_tua_wali,
+            'tempat_tanda_tangan' => $this->tempat_tanda_tangan,
+            'tanggal_tanda_tangan' => $this->tanggal_tanda_tangan,
+            'catatan_guru' => $this->catatan_guru,
+        ];
+    }
+
+    private function validateHeader(): void
+    {
+        // Semua nullable agar draf tetap bisa disimpan sebelum field tanda tangan lengkap
+        $this->validate([
+            'nama_guru_kelas' => 'nullable|string|max:100',
+            'nama_kepala_tpa' => 'nullable|string|max:100',
+            'nama_orang_tua_wali' => 'nullable|string|max:100',
+            'tempat_tanda_tangan' => 'nullable|string|max:100',
+            'tanggal_tanda_tangan' => 'nullable|date',
+            'catatan_guru' => 'nullable|string',
+        ]);
+    }
+
+    /**
+     * Simpan draf secara atomik lewat service.
+     * Mengembalikan true hanya jika benar-benar tersimpan.
+     */
+    public function save(): bool
+    {
+        if ($this->saving) {
+            return false;
+        }
+
         $this->saving = true;
 
         try {
-            // Validasi — semua nullable agar nilai tetap tersimpan
-            // meski nama_guru_kelas belum diisi
-            $this->validate([
-                'nama_guru_kelas' => 'nullable|string|max:100',
-                'nama_kepala_tpa' => 'nullable|string|max:100',
-                'nama_orang_tua_wali' => 'nullable|string|max:100',
-                'tempat_tanda_tangan' => 'nullable|string|max:100',
-                'tanggal_tanda_tangan' => 'nullable|date',
-                'catatan_guru' => 'nullable|string',
-            ]);
+            $this->validateHeader();
 
-            // Simpan header entry
-            $this->entry->update([
-                'nama_guru_kelas' => $this->nama_guru_kelas,
-                'nama_kepala_tpa' => $this->nama_kepala_tpa,
-                'nama_orang_tua_wali' => $this->nama_orang_tua_wali,
-                'tempat_tanda_tangan' => $this->tempat_tanda_tangan,
-                'tanggal_tanda_tangan' => $this->tanggal_tanda_tangan,
-                'catatan_guru' => $this->catatan_guru,
-                'status' => 'sedang-diisi',
-            ]);
+            app(RaportEntryService::class)->saveDraft($this->entry, $this->template, $this->headerPayload(), $this->values, $this->capaian);
 
-            // Simpan nilai per item
-            foreach ($this->template->getAllItems() as $item) {
-                $nilai = $this->values[$item->id] ?? null;
-                $capaian = $this->capaian[$item->id] ?? null;
-
-                // ✅ Bug 2 fix: gunakan !== null agar nilai "0" ikut tersimpan
-                if ($nilai !== null || $capaian !== null) {
-                    if ($nilai !== null && $nilai !== '') {
-                        if ($item->tipe_nilai === 'angka') {
-                            if (!is_numeric($nilai) || $nilai < 70 || $nilai > 100) {
-                                throw new \Exception("Nilai harus angka 70-100 untuk materi: {$item->nama_materi}");
-                            }
-                        } elseif ($item->tipe_nilai === 'huruf') {
-                            if (!in_array($nilai, ['A', 'B', 'C', 'D'])) {
-                                throw new \Exception("Nilai harus A/B/C/D untuk materi: {$item->nama_materi}");
-                            }
-                        }
-                    }
-
-                    RaportEntryValue::updateOrCreate(
-                        [
-                            'entry_id' => $this->entry->id,
-                            'template_item_id' => $item->id,
-                        ],
-                        [
-                            'nilai' => $nilai !== '' ? $nilai : null,
-                            'capaian_target' => $capaian !== '' ? $capaian : null,
-                        ],
-                    );
-                }
-            }
-
+            $this->entry->refresh();
             $this->successMessage = '✅ Raport berhasil disimpan!';
-            $this->saving = false;
             $this->dispatch('notify-success', 'Raport berhasil disimpan!');
-        } catch (\Exception $e) {
-            $this->dispatch('notify-error', 'Error: ' . $e->getMessage());
+
+            return true;
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch('notify-error', collect($e->errors())->flatten()->first() ?? 'Data tidak valid.');
+        } catch (RaportException $e) {
+            $this->dispatch('notify-error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('notify-error', 'Raport gagal disimpan. Silakan coba lagi.');
+        } finally {
             $this->saving = false;
         }
+
+        return false;
     }
 
     public function markAsComplete()
     {
-        // Tampilkan error di field jika belum lengkap
-        if (!$this->canComplete) {
-            $this->showCompletionErrors = true;
-            $this->dispatch('notify-error', 'Harap lengkapi semua field sebelum menyelesaikan raport.');
+        if ($this->saving || $this->isLocked) {
             return;
         }
 
-        $this->showCompletionErrors = false;
-        $this->save();
+        $this->saving = true;
 
-        $this->entry->update(['status' => 'selesai']);
-        $this->isLocked = true;
-        $this->dispatch('notify-success', 'Raport ditetapkan sebagai selesai!');
-        return redirect()->route('pjp-wilayah.e-raport.list');
+        try {
+            $this->validateHeader();
+
+            // Simpan nilai + ubah status dalam satu transaksi.
+            // Jika gagal, status TIDAK berubah dan tidak ada redirect.
+            app(RaportCompletionService::class)->complete($this->entry, $this->template, $this->headerPayload(), $this->values, $this->capaian, Auth::id());
+
+            $this->entry->refresh();
+            $this->isLocked = true;
+            $this->showCompletionErrors = false;
+            session()->flash('success', 'Raport ditetapkan sebagai selesai!');
+
+            return redirect()->route('pjp-wilayah.e-raport.list');
+        } catch (RaportIncompleteException $e) {
+            $this->showCompletionErrors = true;
+            $this->dispatch('notify-error', 'Harap lengkapi semua field sebelum menyelesaikan raport.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->dispatch('notify-error', collect($e->errors())->flatten()->first() ?? 'Data tidak valid.');
+        } catch (RaportException $e) {
+            $this->dispatch('notify-error', $e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('notify-error', 'Raport gagal diselesaikan. Tidak ada perubahan yang tersimpan, silakan coba lagi.');
+        } finally {
+            $this->saving = false;
+        }
     }
 
     // Buka kunci untuk koreksi — status kembali ke sedang-diisi
@@ -568,41 +594,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     #[Computed]
     public function canComplete(): bool
     {
-        // Semua item nilai harus terisi dan valid
-        foreach ($this->template->getAllItems() as $item) {
-            $nilai = $this->values[$item->id] ?? '';
-            if ($nilai === '' || $nilai === null) {
-                return false;
-            }
-            if ($item->tipe_nilai === 'angka') {
-                if (!is_numeric($nilai) || $nilai < 70 || $nilai > 100) {
-                    return false;
-                }
-            } elseif ($item->tipe_nilai === 'huruf') {
-                if (!in_array($nilai, ['A', 'B', 'C', 'D'])) {
-                    return false;
-                }
-            }
-        }
-
-        // Field tanda tangan wajib semua terisi
-        if (empty(trim($this->nama_guru_kelas))) {
-            return false;
-        }
-        if (empty(trim($this->nama_kepala_tpa))) {
-            return false;
-        }
-        if (empty(trim($this->nama_orang_tua_wali))) {
-            return false;
-        }
-        if (empty(trim($this->tempat_tanda_tangan))) {
-            return false;
-        }
-        if (empty($this->tanggal_tanda_tangan)) {
-            return false;
-        }
-
-        return true;
+        return app(RaportValidationService::class)->completionErrors($this->template->getAllItems(), $this->values, $this->headerPayload()) === [];
     }
 
     public function back()
@@ -946,7 +938,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             {{-- BARIS 1: Tempat dan Tanggal Tanda Tangan (Didahulukan) --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                 <div>
-                    <flux:input wire:model="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
+                    <flux:input wire:model.blur="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
                         :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
@@ -954,7 +946,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
 
                 <div>
-                    <flux:input wire:model="tanggal_tanda_tangan" type="date" label="Tanggal"
+                    <flux:input wire:model.blur="tanggal_tanda_tangan" type="date" label="Tanggal"
                         :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tanggal_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tanggal wajib diisi</p>
@@ -966,7 +958,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                 {{-- ✅ Nama Guru Kelas --}}
                 <div>
-                    <flux:select wire:model="nama_guru_kelas" label="Nama Guru Kelas"
+                    <flux:select wire:model.live="nama_guru_kelas" label="Nama Guru Kelas"
                         placeholder="-- Pilih Guru Kelas --" :disabled="$this->isLocked" required>
                         <option value="">-- Pilih Guru Kelas --</option>
                         @forelse ($this->teachers as $teacher)
@@ -993,7 +985,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                 {{-- ✅ Nama Kepala TPA --}}
                 <div>
-                    <flux:select wire:model="nama_kepala_tpa" label="Nama Kepala TPA"
+                    <flux:select wire:model.live="nama_kepala_tpa" label="Nama Kepala TPA"
                         placeholder="-- Pilih Kepala TPA --" :disabled="$this->isLocked" required>
                         <option value="">-- Pilih Kepala TPA --</option>
                         @forelse ($this->tpaHeads as $tpa)
@@ -1061,6 +1053,21 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             </div>
         </div>
 
+        <pre class="text-xs text-red-400">{{ json_encode(
+            app(\App\Services\ERaport\RaportValidationService::class)->completionErrors(
+                $this->template->getAllItems(),
+                $this->values,
+                [
+                    'nama_guru_kelas' => $this->nama_guru_kelas,
+                    'nama_kepala_tpa' => $this->nama_kepala_tpa,
+                    'nama_orang_tua_wali' => $this->nama_orang_tua_wali,
+                    'tempat_tanda_tangan' => $this->tempat_tanda_tangan,
+                    'tanggal_tanda_tangan' => $this->tanggal_tanda_tangan,
+                ],
+            ),
+            JSON_PRETTY_PRINT,
+        ) }}</pre>
+
         {{-- ACTION BUTTONS --}}
         <div class="flex flex-col sm:flex-row gap-3 justify-end">
             @if (!$this->isLocked)
@@ -1069,8 +1076,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     Kembali
                 </flux:button>
 
-                <flux:button wire:click="markAsComplete" icon="check-circle" variant="primary"
-                    class="w-full sm:w-auto justify-center" :disabled="!$this->canComplete">
+                <flux:button wire:click="markAsComplete" wire:loading.attr="disabled" wire:target="markAsComplete"
+                    icon="check-circle" variant="primary" class="w-full sm:w-auto justify-center"
+                    :disabled="!$this->canComplete">
                     ✅ Selesaikan Pengisian
                 </flux:button>
             @else
