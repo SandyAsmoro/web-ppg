@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends Component {
     public $entryId;
@@ -17,26 +18,12 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
     public function mount($entryId)
     {
         $this->entry = RaportEntry::findOrFail($entryId);
-        $user = Auth::user();
-
-        // PJP hanya bisa lihat raport di wilayahnya sendiri
-        if ($user->hasRole('pjp-wilayah')) {
-            if ($user->pjp_level === 'kelompok') {
-                if ($this->entry->location_id !== $user->location_id) {
-                    abort(403, 'Anda tidak memiliki akses ke raport ini.');
-                }
-            } elseif ($user->pjp_level === 'desa') {
-                $village = $this->entry->generus?->location?->village;
-                if (!$village || $village !== $user->scope_bidang) {
-                    abort(403, 'Anda tidak memiliki akses ke raport ini.');
-                }
-            } else {
-                abort(403, 'Anda tidak memiliki akses ke raport ini.');
-            }
-        }
-
-        // ✅ super-admin dan admin-bidang boleh lihat semua
-        // (tidak perlu kondisi tambahan, cukup tidak di-abort)
+        // Otorisasi terpusat (RaportEntryPolicy) — sama dengan preview & PDF
+        abort_unless(
+            Gate::allows('view', $this->entry),
+            403,
+            'Anda tidak memiliki akses ke raport ini.'
+        );
 
         $this->generus = $this->entry->generus;
         $this->template = $this->entry->template;

@@ -7,6 +7,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use App\Exceptions\ERaport\RaportException;
 use App\Exceptions\ERaport\RaportIncompleteException;
+use App\Services\ERaport\RaportAccess;
 use App\Services\ERaport\RaportCompletionService;
 use App\Services\ERaport\RaportEntryService;
 use App\Services\ERaport\RaportValidationService;
@@ -84,17 +85,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         // bukan lokasi user (untuk PJP desa, location_id user selalu null).
         $this->generus = Generus::findOrFail($generusId);
 
-        // Validate ownership
-        if ($user->pjp_level === 'kelompok' && $user->location_id !== $this->generus->location_id) {
-            abort(403, 'Anda tidak memiliki akses ke generus ini.');
-        }
-
-        if ($user->pjp_level === 'desa') {
-            $generusVillage = $this->generus->location?->village;
-            if (!$generusVillage || $generusVillage !== $user->scope_bidang) {
-                abort(403, 'Anda tidak memiliki akses ke generus ini.');
-            }
-        }
+        // Otorisasi terpusat: PJP hanya boleh mengisi generus dalam cakupannya.
+        // PJP tanpa level/lokasi/desa yang jelas ditolak (bukan dilewatkan).
+        abort_unless(
+            app(RaportAccess::class)->canFillGenerus($user, $this->generus),
+            403,
+            'Anda tidak memiliki akses ke generus ini.'
+        );
 
         // templateId dikirim sebagai query string (?templateId=X), bukan route segment
         $templateId = (int) request()->query('templateId', 0);
@@ -938,7 +935,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             {{-- BARIS 1: Tempat dan Tanggal Tanda Tangan (Didahulukan) --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                 <div>
-                    <flux:input wire:model.blur="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
+                    <flux:input wire:model.live.debounce.500ms="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
                         :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
@@ -946,7 +943,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
 
                 <div>
-                    <flux:input wire:model.blur="tanggal_tanda_tangan" type="date" label="Tanggal"
+                    <flux:input wire:model.live="tanggal_tanda_tangan" type="date" label="Tanggal"
                         :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tanggal_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tanggal wajib diisi</p>
@@ -1031,7 +1028,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                     {{-- Input teks muncul hanya jika pilihan "Lainnya (Isi Manual)" --}}
                     @if ($parent_name_source === 'manual')
-                        <flux:input wire:model="nama_orang_tua_wali" class="mt-2"
+                        <flux:input wire:model.live.debounce.500ms="nama_orang_tua_wali" class="mt-2"
                             placeholder="Ketik nama wali murid..." :disabled="$this->isLocked" />
                     @elseif ($parent_name_source && $nama_orang_tua_wali)
                         {{-- Preview nama yang terpilih dari dropdown --}}

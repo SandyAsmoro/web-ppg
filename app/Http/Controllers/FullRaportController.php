@@ -6,6 +6,7 @@ use App\Models\CoverSetting;
 use App\Models\Generus;
 use App\Models\Location;
 use App\Models\RaportEntry;
+use App\Services\ERaport\RaportAccess;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -36,9 +37,15 @@ class FullRaportController extends Controller
         $user = Auth::user();
 
         // ── 1. Ambil generus dengan relasi yang dibutuhkan ─────────────────
-        $generus = $this->scopedGenerus($user)
-            ->with(['location.tpaHead'])
-            ->findOrFail($generusId);
+        $generus = Generus::with(['location.tpaHead'])->findOrFail($generusId);
+
+        // Otorisasi terpusat: PJP di luar cakupan (atau tanpa level/lokasi/desa
+        // yang jelas) ditolak. Sebelumnya cakupan yang kosong berarti tanpa filter.
+        abort_unless(
+            app(RaportAccess::class)->canViewGenerus($user, $generus),
+            403,
+            'Anda tidak memiliki akses ke raport generus ini.'
+        );
 
         // ── 2. Validasi jenjang ────────────────────────────────────────────
         $allowedLevels = ['Caberawit', 'Pra-Remaja', 'Remaja'];
@@ -276,21 +283,6 @@ class FullRaportController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // SCOPING & RESOLVING
     // ─────────────────────────────────────────────────────────────────────────
-
-    private function scopedGenerus($user)
-    {
-        $query = Generus::query();
-
-        if ($user->hasRole('pjp-wilayah')) {
-            if ($user->pjp_level === 'desa' && $user->scope_bidang) {
-                $query->whereHas('location', fn ($q) => $q->where('village', $user->scope_bidang));
-            } elseif ($user->pjp_level === 'kelompok' && $user->location_id) {
-                $query->where('location_id', $user->location_id);
-            }
-        }
-
-        return $query;
-    }
 
     private function resolveCoverData($user, $generus): array
     {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\RaportEntry;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 class RaportPreviewController extends Controller
 {
@@ -98,15 +99,15 @@ class RaportPreviewController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Helper — cek akses berdasarkan role
+    | Helper — cek akses lewat RaportEntryPolicy (sama dengan detail & entry)
     |--------------------------------------------------------------------------
     */
     private function authorizeAccess(RaportEntry $entry): void
     {
-        $user = Auth::user();
-
-        if ($user->hasRole('pjp-wilayah') && $entry->pjp_id !== $user->id) {
-            abort(403, 'Anda tidak memiliki akses ke raport ini.');
-        }
+        abort_unless(
+            Gate::allows('view', $entry),
+            403,
+            'Anda tidak memiliki akses ke raport ini.'
+        );
     }
 }
