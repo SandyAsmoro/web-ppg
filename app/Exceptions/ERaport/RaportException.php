@@ -19,6 +19,11 @@ class RaportException extends RuntimeException
         return new self('Raport sudah selesai dan terkunci. Buka kembali raport untuk melakukan koreksi.');
     }
 
+    public static function unknownItem(): self
+    {
+        return new self('Materi penilaian tidak ditemukan pada template raport ini.');
+    }
+
     public static function templateMismatch(): self
     {
         return new self('Template raport tidak sesuai dengan data raport yang dibuka.');

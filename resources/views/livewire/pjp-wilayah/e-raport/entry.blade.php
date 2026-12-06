@@ -13,7 +13,6 @@ use App\Services\ERaport\RaportEntryService;
 use App\Services\ERaport\RaportValidationService;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
-use App\Models\RaportEntryValue;
 use App\Models\Generus;
 use App\Models\Teacher;
 use App\Models\TpaHead;
@@ -43,6 +42,14 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     public bool $isLocked = false; // true jika status entry sudah 'selesai'
     public bool $confirmUnlock = false; // tampilkan modal konfirmasi buka kunci
     public bool $showCompletionErrors = false; // true setelah tombol Selesaikan ditekan & ada yang kosong
+
+    // Status penyimpanan otomatis — hanya diisi server setelah hasil benar-benar diketahui
+    #[Locked]
+    public string $saveStatus = 'idle'; // idle | saved | failed
+    #[Locked]
+    public string $saveMessage = '';
+    #[Locked]
+    public string $lastSavedAt = '';
 
     private function jenjangToLevel(string $jenjang): array
     {
@@ -87,11 +94,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         // Otorisasi terpusat: PJP hanya boleh mengisi generus dalam cakupannya.
         // PJP tanpa level/lokasi/desa yang jelas ditolak (bukan dilewatkan).
-        abort_unless(
-            app(RaportAccess::class)->canFillGenerus($user, $this->generus),
-            403,
-            'Anda tidak memiliki akses ke generus ini.'
-        );
+        abort_unless(app(RaportAccess::class)->canFillGenerus($user, $this->generus), 403, 'Anda tidak memiliki akses ke generus ini.');
 
         // templateId dikirim sebagai query string (?templateId=X), bukan route segment
         $templateId = (int) request()->query('templateId', 0);
@@ -332,6 +335,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         } else {
             $this->nama_orang_tua_wali = ''; // Kosongkan agar bisa diisi manual jika milih 'manual' atau kembali ke 'pilih'
         }
+
+        // Mengubah properti dari PHP tidak memicu hook updated(), jadi simpan eksplisit.
+        $this->autosaveHeader();
     }
 
     #[Computed]
@@ -355,55 +361,84 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         return (int) round(($this->filledCount / $this->totalItems) * 100);
     }
 
-    // Autosave dipanggil tiap kali values berubah (via wire:model.live)
-    public function updatedValues(): void
+    // ─── AUTOSAVE ───────────────────────────────────────────────────────
+    // Hanya item/field yang berubah yang disimpan. Hasilnya SELALU dilaporkan
+    // ke UI (Tersimpan / Gagal) — kegagalan tidak pernah ditelan.
+
+    /** Dipanggil saat satu nilai berubah: $key = id item (values.{id}). */
+    public function updatedValues($value, $key): void
+    {
+        $this->autosaveItem($key, ['nilai' => $value]);
+    }
+
+    /** Dipanggil saat satu capaian berubah: $key = id item (capaian.{id}). */
+    public function updatedCapaian($value, $key): void
+    {
+        $this->autosaveItem($key, ['capaian_target' => $value]);
+    }
+
+    /** Field header yang ikut tersimpan otomatis. */
+    public function updated($property): void
+    {
+        if (in_array($property, ['nama_guru_kelas', 'nama_kepala_tpa', 'nama_orang_tua_wali', 'tempat_tanda_tangan', 'tanggal_tanda_tangan', 'catatan_guru'], true)) {
+            $this->autosaveHeader();
+        }
+    }
+
+    private function autosaveItem($key, array $fields): void
     {
         if ($this->isLocked) {
             return;
         }
-        $this->saveDraftSilently();
+
+        $itemId = (int) $key;
+
+        $this->runAutosave(fn() => app(RaportEntryService::class)->saveItem($this->entry, $this->template, $itemId, $fields));
     }
 
-    public function updatedCapaian(): void
+    private function autosaveHeader(): void
     {
         if ($this->isLocked) {
             return;
         }
-        $this->saveDraftSilently();
+
+        $this->runAutosave(function () {
+            $this->validateHeader();
+            app(RaportEntryService::class)->saveHeader($this->entry, $this->headerPayload());
+        });
     }
 
-    private function saveDraftSilently(): void
+    private function runAutosave(\Closure $operation): void
     {
-        // Guard sisi server: jangan menimpa raport yang sudah diselesaikan
-        // (mis. dari tab/perangkat lain). Pembenahan autosave penuh ada di task 1C.
-        if (RaportEntry::whereKey($this->entry->id)->value('status') === 'selesai') {
-            $this->isLocked = true;
-            return;
-        }
-
         try {
-            foreach ($this->template->getAllItems() as $item) {
-                $nilai = $this->values[$item->id] ?? null;
-                $capaian = $this->capaian[$item->id] ?? null;
-
-                if ($nilai !== null || $capaian !== null) {
-                    RaportEntryValue::updateOrCreate(
-                        ['entry_id' => $this->entry->id, 'template_item_id' => $item->id],
-                        [
-                            'nilai' => $nilai !== '' ? $nilai : null,
-                            'capaian_target' => $capaian !== '' ? $capaian : null,
-                        ],
-                    );
-                }
+            $operation();
+            $this->entry->refresh();
+            $this->markSaved();
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->markFailed(collect($e->errors())->flatten()->first() ?? 'Data tidak valid.');
+        } catch (RaportException $e) {
+            // Raport sudah diselesaikan dari tab/perangkat lain → kunci form.
+            if (RaportEntry::whereKey($this->entry->id)->value('status') === 'selesai') {
+                $this->isLocked = true;
             }
-
-            // Pastikan status entry setidaknya 'sedang-diisi'
-            if ($this->entry->status === 'belum-diisi') {
-                $this->entry->update(['status' => 'sedang-diisi']);
-            }
-        } catch (\Exception) {
-            // Autosave gagal tidak perlu crash — user masih bisa simpan manual
+            $this->markFailed($e->getMessage());
+        } catch (\Throwable $e) {
+            report($e);
+            $this->markFailed('Perubahan belum tersimpan. Periksa koneksi lalu klik "Coba lagi".');
         }
+    }
+
+    private function markSaved(): void
+    {
+        $this->saveStatus = 'saved';
+        $this->saveMessage = '';
+        $this->lastSavedAt = now()->format('H:i');
+    }
+
+    private function markFailed(string $message): void
+    {
+        $this->saveStatus = 'failed';
+        $this->saveMessage = $message;
     }
 
     #[Computed]
@@ -489,15 +524,20 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
             $this->entry->refresh();
             $this->successMessage = '✅ Raport berhasil disimpan!';
+            $this->markSaved();
             $this->dispatch('notify-success', 'Raport berhasil disimpan!');
 
             return true;
         } catch (\Illuminate\Validation\ValidationException $e) {
-            $this->dispatch('notify-error', collect($e->errors())->flatten()->first() ?? 'Data tidak valid.');
+            $message = collect($e->errors())->flatten()->first() ?? 'Data tidak valid.';
+            $this->markFailed($message);
+            $this->dispatch('notify-error', $message);
         } catch (RaportException $e) {
+            $this->markFailed($e->getMessage());
             $this->dispatch('notify-error', $e->getMessage());
         } catch (\Throwable $e) {
             report($e);
+            $this->markFailed('Raport gagal disimpan. Silakan coba lagi.');
             $this->dispatch('notify-error', 'Raport gagal disimpan. Silakan coba lagi.');
         } finally {
             $this->saving = false;
@@ -650,11 +690,42 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                              : 'text-zinc-500 dark:text-zinc-400' }}">
                 {{ $this->progressPercent }}%
             </span>
-            @if ($this->progressPercent > 0)
-                <span class="text-[10px] text-zinc-400 dark:text-zinc-500 shrink-0 hidden sm:block">
-                    💾 tersimpan otomatis
+            {{-- STATUS PENYIMPANAN — mencerminkan hasil nyata dari server --}}
+            <div class="shrink-0 text-[11px] text-right min-w-[7rem]" aria-live="polite" x-data x-init="window.addEventListener('beforeunload', (e) => {
+                if ($wire.saveStatus === 'failed') { e.preventDefault();
+                    e.returnValue = ''; }
+            })">
+                <span wire:offline class="text-amber-600 dark:text-amber-400">
+                    ⚠ Offline — belum tersimpan
                 </span>
-            @endif
+                <span wire:loading wire:offline.class="hidden" class="text-zinc-500 dark:text-zinc-400">
+                    ⏳ Menyimpan…
+                </span>
+                <span wire:loading.remove wire:offline.class="hidden">
+                    @if ($this->saveStatus === 'saved')
+                        <span class="text-emerald-600 dark:text-emerald-400">
+                            ✓ Tersimpan{{ $this->lastSavedAt ? ' ' . $this->lastSavedAt : '' }}
+                        </span>
+                    @elseif ($this->saveStatus === 'failed')
+                        <span class="text-red-600 dark:text-red-400">
+                            ⚠ Gagal menyimpan
+                        </span>
+                        <button type="button" wire:click="save" class="underline ml-1 text-red-600 dark:text-red-400">
+                            Coba lagi
+                        </button>
+                    @else
+                        <span class="text-zinc-400 dark:text-zinc-500">Perubahan disimpan otomatis</span>
+                    @endif
+                </span>
+            </div>
+        </div>
+    @endif
+
+    @if ($this->saveStatus === 'failed' && $this->saveMessage !== '' && !$this->isLocked)
+        <div class="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20
+                    text-red-700 dark:text-red-300 text-sm px-4 py-2"
+            role="alert">
+            {{ $this->saveMessage }}
         </div>
     @endif
 
@@ -917,7 +988,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
                 {{-- KANAN: Catatan Guru --}}
                 <div>
-                    <flux:textarea wire:model="catatan_guru" label="Catatan Guru"
+                    <flux:textarea wire:model.blur="catatan_guru" label="Catatan Guru"
                         placeholder="Catatan perkembangan generus..." :disabled="$this->isLocked" rows="6" />
                 </div>
             </div>
@@ -935,8 +1006,8 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             {{-- BARIS 1: Tempat dan Tanggal Tanda Tangan (Didahulukan) --}}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-4">
                 <div>
-                    <flux:input wire:model.live.debounce.500ms="tempat_tanda_tangan" label="Tempat" placeholder="Contoh: Kediri"
-                        :disabled="$this->isLocked" />
+                    <flux:input wire:model.live.debounce.500ms="tempat_tanda_tangan" label="Tempat"
+                        placeholder="Contoh: Kediri" :disabled="$this->isLocked" />
                     @if ($this->showCompletionErrors && empty($this->tempat_tanda_tangan))
                         <p class="text-xs text-red-500 dark:text-red-400 mt-1">⚠ Tempat wajib diisi</p>
                     @endif
@@ -1071,6 +1142,11 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 <flux:button icon="arrow-left" href="{{ route('pjp-wilayah.e-raport.list') }}" variant="ghost"
                     class="w-full sm:w-auto justify-center">
                     Kembali
+                </flux:button>
+
+                <flux:button wire:click="save" wire:loading.attr="disabled" wire:target="save"
+                    icon="arrow-down-tray" variant="ghost" class="w-full sm:w-auto justify-center">
+                    Simpan Draf
                 </flux:button>
 
                 <flux:button wire:click="markAsComplete" wire:loading.attr="disabled" wire:target="markAsComplete"

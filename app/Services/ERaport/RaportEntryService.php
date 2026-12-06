@@ -6,6 +6,7 @@ use App\Exceptions\ERaport\RaportException;
 use App\Models\RaportEntry;
 use App\Models\RaportEntryValue;
 use App\Models\RaportTemplate;
+use App\Models\RaportTemplateItem;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -63,14 +64,7 @@ class RaportEntryService
         array $capaian,
         ?string $status = null,
     ): void {
-        $attributes = [
-            'nama_guru_kelas'     => $this->nullIfBlank($header['nama_guru_kelas'] ?? null),
-            'nama_kepala_tpa'     => $this->nullIfBlank($header['nama_kepala_tpa'] ?? null),
-            'nama_orang_tua_wali' => $this->nullIfBlank($header['nama_orang_tua_wali'] ?? null),
-            'tempat_tanda_tangan' => $this->nullIfBlank($header['tempat_tanda_tangan'] ?? null),
-            'tanggal_tanda_tangan' => $this->nullIfBlank($header['tanggal_tanda_tangan'] ?? null),
-            'catatan_guru'        => $header['catatan_guru'] ?? null,
-        ];
+        $attributes = $this->headerAttributes($header);
 
         if ($status !== null) {
             $attributes['status'] = $status;
@@ -94,6 +88,100 @@ class RaportEntryService
                 ],
             );
         }
+    }
+
+    /**
+     * Autosave satu item: hanya baris nilai untuk item ini yang ditulis.
+     * $fields berisi 'nilai' dan/atau 'capaian_target'. Nilai tidak valid
+     * DITOLAK (tidak disimpan sebagai draf).
+     *
+     * @throws RaportException jika item tidak dikenal, nilai tidak valid, atau raport terkunci.
+     */
+    public function saveItem(RaportEntry $entry, RaportTemplate $template, int $itemId, array $fields): void
+    {
+        $this->assertTemplateMatches($entry, $template);
+
+        $item = RaportTemplateItem::whereKey($itemId)
+            ->whereIn('section_id', $template->sections()->select('id'))
+            ->first();
+
+        if (! $item) {
+            throw RaportException::unknownItem();
+        }
+
+        $attributes = [];
+
+        if (array_key_exists('nilai', $fields)) {
+            $nilai = $this->nullIfBlank($fields['nilai']);
+
+            $error = $this->validator->valueError($item, $nilai);
+            if ($error !== null) {
+                throw RaportException::invalidValues([$error]);
+            }
+
+            $attributes['nilai'] = $nilai === null ? null : (string) $nilai;
+        }
+
+        if (array_key_exists('capaian_target', $fields)) {
+            $attributes['capaian_target'] = $this->nullIfBlank($fields['capaian_target']);
+        }
+
+        if ($attributes === []) {
+            return;
+        }
+
+        DB::transaction(function () use ($entry, $item, $attributes) {
+            $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'selesai') {
+                throw RaportException::locked();
+            }
+
+            RaportEntryValue::updateOrCreate(
+                ['entry_id' => $locked->id, 'template_item_id' => $item->id],
+                $attributes,
+            );
+
+            if ($locked->status === 'belum-diisi') {
+                $locked->update(['status' => 'sedang-diisi']);
+            }
+        });
+    }
+
+    /**
+     * Autosave header (tanda tangan, nama guru/kepala TPA/wali, catatan).
+     *
+     * @throws RaportException jika raport terkunci.
+     */
+    public function saveHeader(RaportEntry $entry, array $header): void
+    {
+        DB::transaction(function () use ($entry, $header) {
+            $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'selesai') {
+                throw RaportException::locked();
+            }
+
+            $attributes = $this->headerAttributes($header);
+
+            if ($locked->status === 'belum-diisi') {
+                $attributes['status'] = 'sedang-diisi';
+            }
+
+            $locked->update($attributes);
+        });
+    }
+
+    private function headerAttributes(array $header): array
+    {
+        return [
+            'nama_guru_kelas'      => $this->nullIfBlank($header['nama_guru_kelas'] ?? null),
+            'nama_kepala_tpa'      => $this->nullIfBlank($header['nama_kepala_tpa'] ?? null),
+            'nama_orang_tua_wali'  => $this->nullIfBlank($header['nama_orang_tua_wali'] ?? null),
+            'tempat_tanda_tangan'  => $this->nullIfBlank($header['tempat_tanda_tangan'] ?? null),
+            'tanggal_tanda_tangan' => $this->nullIfBlank($header['tanggal_tanda_tangan'] ?? null),
+            'catatan_guru'         => $header['catatan_guru'] ?? null,
+        ];
     }
 
     public function assertTemplateMatches(RaportEntry $entry, RaportTemplate $template): void

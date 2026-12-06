@@ -88,7 +88,9 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public function templates()
     {
         return RaportTemplate::with(['sections.items', 'assignedLocations'])
-            ->when($this->search, fn($q) => $q->where('tahun_ajaran', 'like', "%{$this->search}%")->orWhere('deskripsi', 'like', "%{$this->search}%"))
+            ->when($this->search, fn($q) => $q->where(fn($w) => $w
+                ->where('tahun_ajaran', 'like', "%{$this->search}%")
+                ->orWhere('deskripsi', 'like', "%{$this->search}%")))
             ->when($this->filterJenjang, fn($q) => $q->where('jenjang', $this->filterJenjang))
             ->when($this->filterStatus, fn($q) => $q->where('status', $this->filterStatus))
             ->orderBy('created_at', 'desc')
