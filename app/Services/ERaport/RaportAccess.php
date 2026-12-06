@@ -29,6 +29,13 @@ class RaportAccess
         return strcasecmp($scope, 'Kurikulum') === 0;
     }
 
+    /** Mengelola template raport: super-admin atau admin bidang Kurikulum. */
+    public function canManageTemplates(?User $user): bool
+    {
+        return $user !== null
+            && ($user->hasRole('super-admin') || $this->isRaportAdmin($user));
+    }
+
     /** Apakah lokasi (kelompok) berada dalam cakupan PJP Wilayah ini. */
     public function pjpCoversLocation(User $user, ?Location $location): bool
     {

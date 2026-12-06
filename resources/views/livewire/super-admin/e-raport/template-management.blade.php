@@ -5,7 +5,10 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Computed;
 use Livewire\WithPagination;
+use App\Exceptions\ERaport\RaportException;
 use App\Models\RaportTemplate;
+use App\Services\ERaport\RaportAccess;
+use App\Services\ERaport\RaportTemplateService;
 use App\Models\RaportTemplateSection;
 use App\Models\RaportTemplateItem;
 use Illuminate\Support\Facades\Auth;
@@ -72,18 +75,35 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function mount(): void
     {
-        $user = Auth::user();
-
-        // Validasi Akses:
-        // 1. Jika bukan super-admin
-        // 2. ATAU jika role-nya admin-bidang TAPI scope_bidang-nya bukan 'kurikulum'
-        if (!$user->hasRole('super-admin')) {
-            if (!$user->hasRole('admin-bidang') || $user->scope_bidang !== 'Kurikulum') {
-                abort(403, 'Anda tidak memiliki akses ke halaman ini.');
-            }
-        }
+        $this->authorizeManage();
     }
 
+    /**
+     * Setiap aksi yang mengubah data memeriksa ulang hak akses, karena aksi
+     * Livewire dapat dipanggil langsung tanpa melalui mount().
+     */
+    private function authorizeManage(): void
+    {
+        abort_unless(
+            app(RaportAccess::class)->canManageTemplates(Auth::user()),
+            403,
+            'Anda tidak memiliki akses ke halaman ini.'
+        );
+    }
+
+    /** Jalankan operasi service; kegagalan proteksi ditampilkan ke pengguna. */
+    private function attempt(\Closure $operation): bool
+    {
+        try {
+            $operation();
+
+            return true;
+        } catch (RaportException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+
+            return false;
+        }
+    }
     #[Computed]
     public function templates()
     {
@@ -99,12 +119,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function createTemplate()
     {
+        $this->authorizeManage();
         $this->resetForm();
         $this->modalOpen = true;
     }
-
     public function editTemplate($id)
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($id);
         $this->templateId = $id;
         $this->jenjang = $template->jenjang;
@@ -114,9 +136,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->templateStatus = $template->status;
         $this->modalOpen = true;
     }
-
     public function saveTemplate()
     {
+        $this->authorizeManage();
+
         $this->validate([
             'jenjang' => 'required|in:CB-PAUD,CB-A,CB-B,CB-C,PRA-RMJ,RMJ',
             'semester' => 'required|integer|min:1',
@@ -124,14 +147,21 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         ]);
 
         if ($this->templateId) {
-            $template = RaportTemplate::findOrFail($this->templateId);
-            $template->update([
-                'jenjang' => $this->jenjang,
-                'semester' => $this->semester,
-                'tahun_ajaran' => $this->tahun_ajaran,
-                'deskripsi' => $this->deskripsi,
-                'updated_by' => Auth::id(),
-            ]);
+            // Template yang sudah digunakan raport tidak dapat diubah (ditolak service)
+            $saved = $this->attempt(fn () => app(RaportTemplateService::class)->updateTemplate(
+                RaportTemplate::findOrFail($this->templateId),
+                [
+                    'jenjang' => $this->jenjang,
+                    'semester' => $this->semester,
+                    'tahun_ajaran' => $this->tahun_ajaran,
+                    'deskripsi' => $this->deskripsi,
+                ],
+                Auth::id(),
+            ));
+
+            if (! $saved) {
+                return;
+            }
 
             $message = 'Template diperbarui';
         } else {
@@ -163,12 +193,47 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->resetForm();
     }
 
+    /** Buat versi baru (draft) dari template — sumber tidak diubah. */
+    public function duplicateTemplate($id)
+    {
+        $this->authorizeManage();
+
+        $copy = null;
+        $ok = $this->attempt(function () use ($id, &$copy) {
+            $copy = app(RaportTemplateService::class)->duplicate(RaportTemplate::findOrFail($id), Auth::id());
+        });
+
+        if (! $ok || ! $copy) {
+            return;
+        }
+
+        $this->dispatch('notify', type: 'success', message: 'Template diduplikasi sebagai draft baru. Sesuaikan lalu publikasikan.');
+
+        // Langsung buka form edit salinan agar tahun ajaran/semester bisa disesuaikan
+        $this->editTemplate($copy->id);
+    }
     public function publishTemplate($id)
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($id);
 
         if ($template->sections()->with('items')->get()->flatMap->items->isEmpty()) {
             $this->dispatch('notify', type: 'error', message: 'Template harus memiliki minimal satu item materi');
+            return;
+        }
+
+        // Hindari dua template aktif untuk jenjang + semester + tahun ajaran yang sama
+        // (mis. setelah duplikasi): salah satu harus dinonaktifkan lebih dulu.
+        $konflik = RaportTemplate::where('status', 'aktif')
+            ->where('id', '!=', $template->id)
+            ->where('jenjang', $template->jenjang)
+            ->where('semester', $template->semester)
+            ->where('tahun_ajaran', $template->tahun_ajaran)
+            ->exists();
+
+        if ($konflik) {
+            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu atau ubah tahun ajaran/semester versi baru.");
             return;
         }
 
@@ -179,9 +244,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
         $this->dispatch('notify', type: 'success', message: 'Template dipublikasikan');
     }
-
     public function deactivateTemplate($id)
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($id);
         $template->update([
             'status' => 'nonaktif',
@@ -190,9 +256,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
         $this->dispatch('notify', type: 'success', message: 'Template dinonaktifkan');
     }
-
     public function retractToDraft($id)
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($id);
 
         if ($template->status !== 'aktif') {
@@ -200,10 +267,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             return;
         }
 
-        // Blokir jika sudah ada entry selesai — data sudah terlanjur dipakai
-        $hasFinished = $template->entries()->where('status', 'selesai')->exists();
-        if ($hasFinished) {
-            $this->dispatch('notify', type: 'error', message: 'Template tidak dapat ditarik ke draft karena sudah ada raport yang selesai.');
+        // Blokir jika sudah ada entry raport apa pun (termasuk yang masih diisi):
+        // template yang sudah dipakai tidak boleh dibuka kembali untuk diedit.
+        if (app(RaportTemplateService::class)->isUsed($template)) {
+            $this->dispatch('notify', type: 'error', message: 'Template tidak dapat ditarik ke draft karena sudah digunakan oleh raport. Gunakan "Duplikat" untuk membuat versi baru.');
             return;
         }
 
@@ -214,9 +281,10 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
         $this->dispatch('notify', type: 'success', message: 'Template berhasil ditarik ke draft dan dapat diedit kembali.');
     }
-
     public function reactivateTemplate($id)
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($id);
 
         if ($template->status !== 'nonaktif') {
@@ -242,40 +310,29 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function confirmDelete($id)
     {
+        $this->authorizeManage();
+
         $this->deleteId = $id;
         $this->deleteHasEntryConfirmed = false;
         $this->deleteModalOpen = true;
     }
-
     public function deleteTemplate()
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($this->deleteId);
 
-        // Draft: boleh langsung hapus
-        // Nonaktif tanpa entry: boleh langsung hapus
-        // Nonaktif dengan entry: butuh konfirmasi dua langkah
-        // Aktif: tidak boleh dihapus
+        // Aturan (di service): template aktif atau yang sudah digunakan raport tidak dapat dihapus.
+        $deleted = $this->attempt(fn () => app(RaportTemplateService::class)->deleteTemplate($template));
 
-        if ($template->status === 'aktif') {
-            $this->dispatch('notify', type: 'error', message: 'Template aktif tidak dapat dihapus. Nonaktifkan terlebih dahulu.');
-            $this->deleteModalOpen = false;
-            return;
-        }
-
-        $jumlahEntry = $template->entries()->count();
-
-        if ($jumlahEntry > 0 && !$this->deleteHasEntryConfirmed) {
-            $this->deleteHasEntryConfirmed = true;
-            return; // Modal tetap terbuka, tampilan berubah ke peringatan
-        }
-
-        $template->delete();
-        $this->dispatch('notify', type: 'success', message: 'Template dan semua data terkait berhasil dihapus');
         $this->deleteModalOpen = false;
         $this->deleteHasEntryConfirmed = false;
         $this->deleteId = null;
-    }
 
+        if ($deleted) {
+            $this->dispatch('notify', type: 'success', message: 'Template berhasil dihapus');
+        }
+    }
     public function cancelDelete()
     {
         $this->deleteModalOpen = false;
@@ -292,15 +349,18 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function createItem($sectionId)
     {
+        $this->authorizeManage();
+
         $this->editingItemId = null;
         $this->itemSectionId = $sectionId;
         $this->nama_materi = '';
         $this->tipe_nilai = 'angka';
         $this->itemModalOpen = true;
     }
-
     public function editItem($itemId)
     {
+        $this->authorizeManage();
+
         $item = RaportTemplateItem::findOrFail($itemId);
         $this->editingItemId = $itemId;
         $this->itemSectionId = $item->section_id;
@@ -308,77 +368,74 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         $this->tipe_nilai = $item->tipe_nilai;
         $this->itemModalOpen = true;
     }
-
     public function saveItem()
     {
+        $this->authorizeManage();
+
         $this->validate([
             'nama_materi' => 'required|string|max:255',
             'tipe_nilai' => 'required|in:angka,huruf',
         ]);
 
+        $service = app(RaportTemplateService::class);
+
         if ($this->editingItemId) {
-            $item = RaportTemplateItem::findOrFail($this->editingItemId);
-            $item->update([
-                'nama_materi' => $this->nama_materi,
-                'tipe_nilai' => $this->tipe_nilai,
-            ]);
+            $saved = $this->attempt(fn () => $service->updateItem(
+                RaportTemplateItem::findOrFail($this->editingItemId),
+                ['nama_materi' => $this->nama_materi, 'tipe_nilai' => $this->tipe_nilai],
+            ));
             $message = 'Item materi diperbarui';
         } else {
-            // Get max sort_order for this section
-            $maxSort = RaportTemplateItem::where('section_id', $this->itemSectionId)->max('sort_order') ?? 0;
-
-            RaportTemplateItem::create([
-                'section_id' => $this->itemSectionId,
-                'nama_materi' => $this->nama_materi,
-                'tipe_nilai' => $this->tipe_nilai,
-                'sort_order' => $maxSort + 1,
-            ]);
+            $saved = $this->attempt(fn () => $service->createItem(
+                RaportTemplateSection::findOrFail($this->itemSectionId),
+                $this->nama_materi,
+                $this->tipe_nilai,
+            ));
             $message = 'Item materi ditambahkan';
+        }
+
+        if (! $saved) {
+            $this->itemModalOpen = false;
+            $this->resetItemForm();
+            return;
         }
 
         $this->dispatch('notify', type: 'success', message: $message);
         $this->itemModalOpen = false;
         $this->resetItemForm();
     }
-
     public function confirmDeleteItem($itemId)
     {
+        $this->authorizeManage();
+
         $this->deleteItemId = $itemId;
         $this->deleteItemModalOpen = true;
     }
-
     public function deleteItem()
     {
-        $item = RaportTemplateItem::findOrFail($this->deleteItemId);
-        $item->delete();
-        $this->dispatch('notify', type: 'success', message: 'Item materi dihapus');
-        $this->deleteItemModalOpen = false;
-    }
+        $this->authorizeManage();
 
+        $item = RaportTemplateItem::findOrFail($this->deleteItemId);
+        $deleted = $this->attempt(fn () => app(RaportTemplateService::class)->deleteItem($item));
+
+        $this->deleteItemModalOpen = false;
+
+        if ($deleted) {
+            $this->dispatch('notify', type: 'success', message: 'Item materi dihapus');
+        }
+    }
     public function moveItemUp($itemId)
     {
-        $item = RaportTemplateItem::findOrFail($itemId);
-        $prevItem = RaportTemplateItem::where('section_id', $item->section_id)->where('sort_order', '<', $item->sort_order)->orderByDesc('sort_order')->first();
+        $this->authorizeManage();
 
-        if ($prevItem) {
-            $tempSort = $item->sort_order;
-            $item->update(['sort_order' => $prevItem->sort_order]);
-            $prevItem->update(['sort_order' => $tempSort]);
-        }
+        $this->attempt(fn () => app(RaportTemplateService::class)->moveItem(RaportTemplateItem::findOrFail($itemId), 'up'));
     }
-
     public function moveItemDown($itemId)
     {
-        $item = RaportTemplateItem::findOrFail($itemId);
-        $nextItem = RaportTemplateItem::where('section_id', $item->section_id)->where('sort_order', '>', $item->sort_order)->orderBy('sort_order')->first();
+        $this->authorizeManage();
 
-        if ($nextItem) {
-            $tempSort = $item->sort_order;
-            $item->update(['sort_order' => $nextItem->sort_order]);
-            $nextItem->update(['sort_order' => $tempSort]);
-        }
+        $this->attempt(fn () => app(RaportTemplateService::class)->moveItem(RaportTemplateItem::findOrFail($itemId), 'down'));
     }
-
     public function resetForm()
     {
         $this->templateId = null;
@@ -401,6 +458,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function openAssignModal(int $templateId): void
     {
+        $this->authorizeManage();
+
         $this->assignTemplateId = $templateId;
         $template = RaportTemplate::with('assignedLocations')->findOrFail($templateId);
         $this->selectedLocationIds = $template->assignedLocations->pluck('id')->map(fn($id) => (string) $id)->toArray();
@@ -409,6 +468,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
 
     public function saveAssignment(): void
     {
+        $this->authorizeManage();
+
         $template = RaportTemplate::findOrFail($this->assignTemplateId);
         $template->assignedLocations()->sync($this->selectedLocationIds);
 
@@ -563,6 +624,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                                     variant="ghost" title="Lihat / Kelola Items" />
                                 <flux:button wire:click="editTemplate({{ $template->id }})" size="sm"
                                     icon="pencil" variant="ghost" title="Edit Template" />
+                                <flux:button wire:click="duplicateTemplate({{ $template->id }})" size="sm"
+                                    icon="document-duplicate" variant="ghost" title="Duplikat sebagai versi baru (draft)" />
                                 <flux:button wire:click="openAssignModal({{ $template->id }})" size="sm"
                                     icon="map-pin" variant="ghost"
                                     class="{{ $template->assignedLocations->isNotEmpty() ? 'text-blue-600 dark:text-blue-400' : 'text-zinc-400 dark:text-zinc-500' }}"
@@ -757,6 +820,12 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                             transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
                         <flux:icon.pencil class="size-3.5 shrink-0" /> Edit
                     </button>
+                    <button wire:click="duplicateTemplate({{ $template->id }})"
+                        class="min-h-11 px-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-200
+                            text-zinc-600 text-xs font-semibold flex items-center justify-center gap-1.5
+                            transition-colors dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                        <flux:icon.document-duplicate class="size-3.5 shrink-0" /> Duplikat
+                    </button>
                     <button wire:click="openAssignModal({{ $template->id }})"
                         class="min-h-11 px-3 rounded-lg bg-zinc-50 hover:bg-zinc-100 active:bg-zinc-200
                             text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors
@@ -938,47 +1007,42 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     </flux:modal>
 
     {{-- MODAL DELETE TEMPLATE --}}
+    @php
+        $deleteEntryCount = $deleteId ? \App\Models\RaportTemplate::find($deleteId)?->entries()->count() : 0;
+    @endphp
     <flux:modal wire:model="deleteModalOpen" class="min-w-[20rem] max-w-sm">
         <div class="space-y-4">
             <div>
-                @if ($deleteHasEntryConfirmed)
-                    <h2 class="font-bold text-red-600 dark:text-red-400">⚠️ Konfirmasi Hapus Semua Data</h2>
+                @if ($deleteEntryCount > 0)
+                    <h2 class="font-bold text-red-600 dark:text-red-400">Template tidak dapat dihapus</h2>
                     <div
                         class="mt-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
                         <p class="text-sm font-semibold text-red-700 dark:text-red-400">
-                            Template ini memiliki
-                            {{ $deleteId ? \App\Models\RaportTemplate::find($deleteId)?->entries()->count() : 0 }}
-                            data nilai rapor generus yang sudah diisi.
+                            Template ini sudah digunakan oleh {{ $deleteEntryCount }} raport generus.
                         </p>
                         <p class="text-sm text-red-600 dark:text-red-400 mt-1">
-                            Semua nilai rapor generus akan ikut terhapus permanen dan tidak dapat dipulihkan.
+                            Agar data raport historis tidak hilang, template yang sudah digunakan tidak dapat
+                            diubah atau dihapus. Gunakan tombol Duplikat untuk membuat versi baru, lalu
+                            nonaktifkan template lama jika sudah tidak dipakai.
                         </p>
                     </div>
                 @else
                     <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Template Raport?</h2>
-                    @if ($deleteId && \App\Models\RaportTemplate::find($deleteId)?->entries()->count() > 0)
-                        <div
-                            class="mt-2 p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg">
-                            <p class="text-sm text-amber-700 dark:text-amber-400">
-                                Template ini memiliki data nilai generus. Lanjutkan untuk melihat peringatan lebih
-                                lanjut.
-                            </p>
-                        </div>
-                    @else
-                        <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                            Template beserta semua section dan item materi akan dihapus permanen.
-                            Tindakan ini tidak dapat dibatalkan.
-                        </p>
-                    @endif
+                    <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
+                        Template beserta semua section dan item materi akan dihapus permanen.
+                        Tindakan ini tidak dapat dibatalkan.
+                    </p>
                 @endif
             </div>
             <div class="flex gap-2 justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
                 <flux:button type="button" wire:click="cancelDelete()" variant="ghost">
-                    Batal
+                    {{ $deleteEntryCount > 0 ? 'Tutup' : 'Batal' }}
                 </flux:button>
-                <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
-                    {{ $deleteHasEntryConfirmed ? 'Ya, Hapus Semua Data' : 'Hapus' }}
-                </flux:button>
+                @if ($deleteEntryCount === 0)
+                    <flux:button type="button" wire:click="deleteTemplate()" variant="danger">
+                        Hapus
+                    </flux:button>
+                @endif
             </div>
         </div>
     </flux:modal>
