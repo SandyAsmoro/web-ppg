@@ -55,6 +55,15 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     #[Locked]
     public string $lastSavedAt = '';
 
+    /**
+     * Bagian yang terakhir gagal disimpan: kunci => pesan.
+     * Kunci: 'item:{id}', 'header', 'save'. Sebuah kunci hanya hilang ketika
+     * bagian itu sendiri berhasil tersimpan, sehingga keberhasilan item lain
+     * tidak menutupi kegagalan yang belum diperbaiki.
+     */
+    #[Locked]
+    public array $saveFailures = [];
+
     private function jenjangToLevel(string $jenjang): array
     {
         return match ($jenjang) {
@@ -397,7 +406,10 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         $itemId = (int) $key;
 
-        $this->runAutosave(fn() => app(RaportEntryService::class)->saveItem($this->entry, $this->template, $itemId, $fields));
+        $this->runAutosave(
+            fn() => app(RaportEntryService::class)->saveItem($this->entry, $this->template, $itemId, $fields),
+            "item:{$itemId}",
+        );
     }
 
     private function autosaveHeader(): void
@@ -409,38 +421,61 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $this->runAutosave(function () {
             $this->validateHeader();
             app(RaportEntryService::class)->saveHeader($this->entry, $this->headerPayload());
-        });
+        }, 'header');
     }
 
-    private function runAutosave(\Closure $operation): void
+    /**
+     * Jalankan satu operasi autosave dan perbarui status penyimpanan.
+     * $key mengidentifikasi bagian yang disimpan (lihat $saveFailures).
+     */
+    private function runAutosave(\Closure $operation, string $key): void
     {
         try {
             $operation();
             $this->entry->refresh();
-            $this->markSaved();
+
+            // Bagian ini berhasil: hapus kegagalannya (dan kegagalan simpan-penuh yang umum).
+            unset($this->saveFailures[$key], $this->saveFailures['save']);
+            $this->refreshSaveStatus();
         } catch (\Illuminate\Validation\ValidationException $e) {
-            $this->markFailed(collect($e->errors())->flatten()->first() ?? 'Data tidak valid.');
+            $this->markFailed(collect($e->errors())->flatten()->first() ?? 'Data tidak valid.', $key);
         } catch (RaportException $e) {
             // Raport sudah diselesaikan dari tab/perangkat lain → kunci form.
             if (RaportEntry::whereKey($this->entry->id)->value('status') === 'selesai') {
                 $this->isLocked = true;
             }
-            $this->markFailed($e->getMessage());
+            $this->markFailed($e->getMessage(), $key);
         } catch (\Throwable $e) {
             report($e);
-            $this->markFailed('Perubahan belum tersimpan. Periksa koneksi lalu klik "Coba lagi".');
+            $this->markFailed('Perubahan belum tersimpan. Periksa koneksi lalu klik "Coba lagi".', $key);
         }
     }
 
-    private function markSaved(): void
+    /** Status mengikuti kegagalan yang tersisa: Tersimpan hanya jika tidak ada lagi. */
+    private function refreshSaveStatus(): void
     {
-        $this->saveStatus = 'saved';
-        $this->saveMessage = '';
-        $this->lastSavedAt = now()->format('H:i');
+        if ($this->saveFailures === []) {
+            $this->saveStatus = 'saved';
+            $this->saveMessage = '';
+            $this->lastSavedAt = now()->format('H:i');
+
+            return;
+        }
+
+        $this->saveStatus = 'failed';
+        $this->saveMessage = (string) reset($this->saveFailures);
     }
 
-    private function markFailed(string $message): void
+    /** Simpan penuh berhasil: semua bagian tersimpan, kegagalan lama dibersihkan. */
+    private function markSaved(): void
     {
+        $this->saveFailures = [];
+        $this->refreshSaveStatus();
+    }
+
+    private function markFailed(string $message, string $key = 'save'): void
+    {
+        $this->saveFailures[$key] = $message;
         $this->saveStatus = 'failed';
         $this->saveMessage = $message;
     }
@@ -622,6 +657,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         $this->isLocked = false;
         $this->confirmUnlock = false;
         $this->reopenReason = '';
+        $this->saveFailures = [];
+        $this->saveStatus = 'idle';
+        $this->saveMessage = '';
         $this->dispatch('notify-success', 'Raport dibuka kembali. Silakan lakukan koreksi.');
     }
 
@@ -911,7 +949,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                     <div>
                                         <flux:input type="number" min="70" max="100"
                                             placeholder="Nilai (70-100)" :disabled="$this->isLocked" class="w-full"
-                                            @wheel.prevent wire:model.blur="values.{{ $item->id }}"
+                                            @wheel.prevent wire:model.live.debounce.500ms="values.{{ $item->id }}"
                                             x-model="$wire.values[{{ $item->id }}]" @input="onNilaiChange" />
                                         <div class="flex items-center gap-2 mt-1">
                                             <span x-show="predikat !== ''" x-text="predikat"
