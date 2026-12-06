@@ -53,6 +53,11 @@ class RaportEntry extends Model
         return $this->hasMany(RaportEntryValue::class, 'entry_id');
     }
 
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(RaportAuditLog::class, 'raport_entry_id');
+    }
+
     public function scopeSelesai($query)
     {
         return $query->where('status', 'selesai');

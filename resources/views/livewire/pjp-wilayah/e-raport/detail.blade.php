@@ -285,6 +285,9 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
             @endif
         </div>
 
+        {{-- RIWAYAT PERUBAHAN (read-only) --}}
+        <x-raport-audit-history :entry="$this->entry" />
+
         {{-- METADATA --}}
         <div
             class="bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-4 text-xs text-zinc-600 dark:text-zinc-400 space-y-1">

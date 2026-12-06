@@ -5,10 +5,12 @@ use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use App\Exceptions\ERaport\RaportCorrectionException;
 use App\Exceptions\ERaport\RaportException;
 use App\Exceptions\ERaport\RaportIncompleteException;
 use App\Services\ERaport\RaportAccess;
 use App\Services\ERaport\RaportCompletionService;
+use App\Services\ERaport\RaportCorrectionService;
 use App\Services\ERaport\RaportEntryService;
 use App\Services\ERaport\RaportValidationService;
 use App\Models\RaportEntry;
@@ -17,6 +19,7 @@ use App\Models\Generus;
 use App\Models\Teacher;
 use App\Models\TpaHead;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 
 new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class extends Component {
     public $generusId;
@@ -41,6 +44,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     #[Locked]
     public bool $isLocked = false; // true jika status entry sudah 'selesai'
     public bool $confirmUnlock = false; // tampilkan modal konfirmasi buka kunci
+    public string $reopenReason = '';   // alasan koreksi (wajib)
     public bool $showCompletionErrors = false; // true setelah tombol Selesaikan ditekan & ada yang kosong
 
     // Status penyimpanan otomatis — hanya diisi server setelah hasil benar-benar diketahui
@@ -582,19 +586,62 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         }
     }
 
-    // Buka kunci untuk koreksi — status kembali ke sedang-diisi
+    // Buka kunci untuk koreksi — SATU-SATUNYA jalur lewat RaportCorrectionService:
+    // otorisasi, alasan wajib, perubahan status, dan audit log dalam satu transaksi.
     public function unlockForEdit(): void
     {
-        $this->entry->update(['status' => 'sedang-diisi']);
+        $this->authorizeReopen();
+
+        $this->validate(
+            ['reopenReason' => ['required', 'string', 'max:1000']],
+            [
+                'reopenReason.required' => 'Alasan koreksi wajib diisi.',
+                'reopenReason.max' => 'Alasan koreksi maksimal 1000 karakter.',
+            ],
+        );
+
+        try {
+            app(RaportCorrectionService::class)->reopen(Auth::user(), $this->entry, $this->reopenReason);
+        } catch (RaportCorrectionException $e) {
+            // Mis. sudah dibuka pengguna lain: selaraskan tampilan dengan keadaan sebenarnya.
+            $this->entry->refresh();
+            $this->isLocked = $this->entry->status === 'selesai';
+            $this->confirmUnlock = false;
+            $this->reopenReason = '';
+            $this->dispatch('notify-error', $e->getMessage());
+
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('notify-error', 'Raport gagal dibuka kembali. Tidak ada perubahan yang tersimpan, silakan coba lagi.');
+
+            return;
+        }
+
+        $this->entry->refresh();
         $this->isLocked = false;
         $this->confirmUnlock = false;
+        $this->reopenReason = '';
         $this->dispatch('notify-success', 'Raport dibuka kembali. Silakan lakukan koreksi.');
     }
 
-    // Tampilkan modal konfirmasi buka kunci
+    // Tampilkan modal konfirmasi buka kunci (hanya untuk pengguna berwenang)
     public function requestUnlock(): void
     {
+        $this->authorizeReopen();
+
+        $this->reopenReason = '';
+        $this->resetErrorBag('reopenReason');
         $this->confirmUnlock = true;
+    }
+
+    private function authorizeReopen(): void
+    {
+        abort_unless(
+            Gate::allows('reopen', $this->entry),
+            403,
+            'Anda tidak memiliki hak untuk membuka kembali raport ini.'
+        );
     }
 
     public function getNilaiDescription(string $tipe, ?string $nilai): string
@@ -752,11 +799,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     </p>
                 </div>
             </div>
+            @can('reopen', $this->entry)
             <flux:button wire:click="requestUnlock" icon="pencil-square" variant="ghost"
                 class="w-full sm:w-auto justify-center text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-600
                        hover:bg-emerald-100 dark:hover:bg-emerald-900/40 shrink-0">
                 Edit / Koreksi
             </flux:button>
+            @endcan
         </div>
     @endif
 
@@ -769,26 +818,34 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     <flux:icon.lock-open class="size-5 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
-                    <h2 class="font-bold text-zinc-900 dark:text-white">Buka Kunci Raport?</h2>
+                    <h2 class="font-bold text-zinc-900 dark:text-white">Buka Kembali Raport?</h2>
                     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                        Status raport akan dikembalikan ke <strong>Sedang Diisi</strong>.
-                        Anda dapat mengoreksi nilai lalu menekan "Selesaikan" kembali.
+                        Raport yang sudah diselesaikan akan dibuka kembali agar dapat diperbaiki.
+                        Status menjadi <strong>Sedang Diisi</strong>; tindakan ini dicatat dalam riwayat.
                     </p>
                 </div>
             </div>
+            <flux:textarea wire:model="reopenReason" label="Alasan Koreksi" rows="3" maxlength="1000"
+                placeholder="Jelaskan apa yang perlu dikoreksi…" />
+            @error('reopenReason')
+                <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
+            @enderror
             <div
                 class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
                 <flux:button wire:click="$set('confirmUnlock', false)" variant="ghost"
                     class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
-                <flux:button wire:click="unlockForEdit" variant="primary" icon="lock-open"
-                    class="w-full sm:w-auto justify-center">
-                    Ya, Buka untuk Koreksi
+                <flux:button wire:click="unlockForEdit" wire:loading.attr="disabled" wire:target="unlockForEdit"
+                    variant="primary" icon="lock-open" class="w-full sm:w-auto justify-center">
+                    Konfirmasi Buka Kembali
                 </flux:button>
             </div>
         </div>
     </flux:modal>
+
+    {{-- RIWAYAT PERUBAHAN (read-only) --}}
+    <x-raport-audit-history :entry="$this->entry" />
 
     {{-- FORM CONTAINER --}}
     <div class="space-y-6">

@@ -3,6 +3,7 @@
 namespace App\Services\ERaport;
 
 use App\Exceptions\ERaport\RaportIncompleteException;
+use App\Models\RaportAuditLog;
 use App\Models\RaportEntry;
 use App\Models\RaportTemplate;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,7 @@ class RaportCompletionService
     public function __construct(
         private RaportEntryService $entries,
         private RaportValidationService $validator,
+        private RaportAuditService $audit,
     ) {
     }
 
@@ -49,7 +51,26 @@ class RaportCompletionService
                 throw new RaportIncompleteException($errors);
             }
 
+            $previousStatus = $locked->status;
+
+            // Apakah penyelesaian ini menutup koreksi? (pembukaan terakhir belum diikuti penyelesaian)
+            $lastLog = RaportAuditLog::where('raport_entry_id', $locked->id)->latest('id')->first();
+            $afterCorrection = $lastLog?->action === RaportAuditLog::ACTION_REOPENED;
+
             $this->entries->persist($locked, $items, $header, $values, $capaian, 'selesai');
+
+            $this->audit->record(
+                $locked,
+                RaportAuditLog::ACTION_COMPLETED,
+                $userId,
+                $previousStatus,
+                'selesai',
+                null,
+                [
+                    'after_correction' => $afterCorrection,
+                    'reopen_log_id' => $afterCorrection ? $lastLog->id : null,
+                ],
+            );
 
             Log::info('e-raport.completed', [
                 'entry_id'   => $locked->id,

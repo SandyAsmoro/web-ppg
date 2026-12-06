@@ -9,6 +9,9 @@ use App\Models\RaportTemplate;
 use App\Models\Generus;
 use App\Models\Location;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use App\Exceptions\ERaport\RaportCorrectionException;
+use App\Services\ERaport\RaportCorrectionService;
 
 new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class extends Component {
     // null  = tampilkan daftar template
@@ -26,6 +29,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public $deleteEntryModalOpen = false;
     public $unlockEntryId = null;
     public $unlockModalOpen = false;
+    public string $unlockReason = '';
 
     // ── HELPER: mapping jenjang template → kondisi query generus ────────────
     private function applyJenjangFilter($query, string $jenjang)
@@ -235,30 +239,51 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     {
         $entry = RaportEntry::findOrFail($entryId);
 
-        // Validasi ownership wilayah (kelompok / desa)
-        if (!$this->canManageEntry($entry)) {
+        // Hak koreksi diperiksa lewat Policy (terpisah dari hak melihat/mengelola)
+        if (!Gate::allows('reopen', $entry)) {
             $this->dispatch('notify', type: 'error', message: 'Anda tidak memiliki akses untuk mengedit data ini.');
             return;
         }
 
         $this->unlockEntryId = $entryId;
+        $this->unlockReason = '';
+        $this->resetErrorBag('unlockReason');
         $this->unlockModalOpen = true;
     }
 
+    // Jalur pembukaan ini memakai service yang sama dengan halaman entry:
+    // otorisasi, alasan wajib, perubahan status, dan audit log dalam satu transaksi.
     public function unlockAndEdit()
     {
         $entry = RaportEntry::findOrFail($this->unlockEntryId);
 
         // Double-check server side
-        if (!$this->canManageEntry($entry)) {
-            abort(403);
-        }
+        abort_unless(Gate::allows('reopen', $entry), 403);
 
-        // Kembalikan status ke sedang-diisi
-        $entry->update(['status' => 'sedang-diisi']);
+        $this->validate(
+            ['unlockReason' => ['required', 'string', 'max:1000']],
+            [
+                'unlockReason.required' => 'Alasan koreksi wajib diisi.',
+                'unlockReason.max' => 'Alasan koreksi maksimal 1000 karakter.',
+            ],
+        );
+
+        try {
+            app(RaportCorrectionService::class)->reopen(Auth::user(), $entry, $this->unlockReason);
+        } catch (RaportCorrectionException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->cancelUnlock();
+            return;
+        } catch (\Throwable $e) {
+            report($e);
+            $this->dispatch('notify', type: 'error', message: 'Raport gagal dibuka kembali. Tidak ada perubahan yang tersimpan.');
+            $this->cancelUnlock();
+            return;
+        }
 
         $this->unlockModalOpen = false;
         $this->unlockEntryId = null;
+        $this->unlockReason = '';
 
         // Redirect ke halaman entry
         return redirect()->route('pjp-wilayah.e-raport.entry', [
@@ -271,6 +296,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     {
         $this->unlockModalOpen = false;
         $this->unlockEntryId = null;
+        $this->unlockReason = '';
     }
 }; ?>
 
@@ -694,11 +720,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                 <div>
                     <h2 class="font-bold text-zinc-900 dark:text-white">Edit Raport yang Sudah Selesai?</h2>
                     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                        Status raport akan dikembalikan ke <strong>Sedang Diisi</strong>.
-                        Anda dapat mengoreksi nilai lalu menekan "Selesaikan" kembali.
+                        Raport yang sudah diselesaikan akan dibuka kembali agar dapat diperbaiki.
+                        Status menjadi <strong>Sedang Diisi</strong>; tindakan ini dicatat dalam riwayat.
                     </p>
                 </div>
             </div>
+            <flux:textarea wire:model="unlockReason" label="Alasan Koreksi" rows="3" maxlength="1000"
+                placeholder="Jelaskan apa yang perlu dikoreksi…" />
+            @error('unlockReason')
+                <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
+            @enderror
             <div
                 class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
                 <flux:button type="button" wire:click="cancelUnlock()" variant="ghost"
@@ -707,7 +738,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                 </flux:button>
                 <flux:button type="button" wire:click="unlockAndEdit()" variant="primary" icon="pencil-square"
                     class="w-full sm:w-auto justify-center">
-                    Ya, Edit Raport
+                    Konfirmasi Buka Kembali
                 </flux:button>
             </div>
         </div>

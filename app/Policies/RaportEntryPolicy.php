@@ -33,4 +33,20 @@ class RaportEntryPolicy
     {
         return $this->access->pjpCoversLocation($user, $entry->location);
     }
+
+    /**
+     * Membuka kembali raport yang sudah selesai (koreksi).
+     * Sengaja terpisah dari view/fill: hak melihat atau mengelola template
+     * (mis. Admin Bidang Kurikulum) tidak otomatis memberi hak koreksi.
+     */
+    public function reopen(User $user, RaportEntry $entry): bool
+    {
+        return $this->access->pjpCoversLocation($user, $entry->location);
+    }
+
+    /** Melihat riwayat audit raport: sama dengan cakupan melihat raport. */
+    public function viewHistory(User $user, RaportEntry $entry): bool
+    {
+        return $this->view($user, $entry);
+    }
 }
