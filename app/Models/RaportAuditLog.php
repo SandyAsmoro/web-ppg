@@ -14,6 +14,7 @@ class RaportAuditLog extends Model
 {
     public const ACTION_REOPENED = 'reopened';
     public const ACTION_COMPLETED = 'completed';
+    public const ACTION_PERIOD_FORCE_CLOSED = 'period_force_closed';
 
     public $timestamps = false;
 

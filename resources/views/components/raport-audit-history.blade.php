@@ -16,6 +16,7 @@
         $actionLabel = fn (string $a) => match ($a) {
             'reopened' => 'Dibuka kembali untuk koreksi',
             'completed' => 'Diselesaikan',
+            'period_force_closed' => 'Periode akademik ditutup paksa',
             default => $a,
         };
     @endphp

@@ -29,6 +29,20 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public $deleteEntryModalOpen = false;
     public $unlockEntryId = null;
     public $unlockModalOpen = false;
+
+    /** Filter periode: id periode akademik, 'legacy' (tanpa periode), atau '' (semua). */
+    public string $periodFilter = '';
+
+    public function mount(): void
+    {
+        $active = app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod();
+        $this->periodFilter = (string) ($active?->id ?? '');
+    }
+
+    public function updatedPeriodFilter(): void
+    {
+        $this->selectedTemplateId = null;
+    }
     public string $unlockReason = '';
 
     // ── HELPER: mapping jenjang template → kondisi query generus ────────────
@@ -51,8 +65,24 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     {
         $user = Auth::user();
         $locationId = $user->location_id;
+        $calendar = app(\App\Services\ERaport\AcademicCalendarService::class);
 
         return RaportTemplate::active()
+            ->when($this->periodFilter !== '' && $this->periodFilter !== 'legacy', function ($q) use ($calendar) {
+                // Template untuk periode terpilih: tahun ajaran sama dan semester materi sesuai ganjil-genap.
+                $period = \App\Models\AcademicPeriod::with('academicYear')->find((int) $this->periodFilter);
+                if (! $period) {
+                    $q->whereRaw('1 = 0');
+
+                    return;
+                }
+                $q->where('tahun_ajaran', $period->academicYear->name)
+                    ->whereIn('semester', \App\Services\ERaport\AcademicSemesterMap::materialSemestersFor((int) $period->semester));
+            })
+            ->when($this->periodFilter === 'legacy', function ($q) {
+                // Template lama: tahun ajaran belum tercatat sebagai tahun ajaran akademik.
+                $q->whereNotIn('tahun_ajaran', \App\Models\AcademicYear::query()->select('name'));
+            })
             ->where(function ($query) use ($locationId) {
                 // Template universal: tidak punya assignment lokasi sama sekali
                 $query
@@ -153,6 +183,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
     public function startFilling(int $generusId): void
     {
+        if (app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod() === null) {
+            $this->dispatch('notify', type: 'error', message: 'Belum ada periode akademik aktif, sehingga raport baru belum dapat dibuat.');
+
+            return;
+        }
+
         redirect()->route('pjp-wilayah.e-raport.entry', [
             'generusId' => $generusId,
             'templateId' => $this->selectedTemplateId,
@@ -306,6 +342,32 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     {{-- VIEW 1: DAFTAR TEMPLATE AKTIF                                       --}}
     {{-- ════════════════════════════════════════════════════════════════════ --}}
     @if (!$this->selectedTemplateId)
+
+        {{-- PERIODE AKADEMIK AKTIF + FILTER --}}
+        @php $activePeriod = app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod(); @endphp
+        @if (! $activePeriod)
+            <div class="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20
+                        text-amber-800 dark:text-amber-300 text-sm px-4 py-3" role="status">
+                Belum ada periode akademik aktif. Raport baru belum dapat dibuat sampai admin kurikulum
+                mengaktifkan tahun ajaran dan periode.
+            </div>
+        @else
+            <div class="text-sm text-zinc-600 dark:text-zinc-300">
+                Periode aktif: <strong>{{ $activePeriod->name }}</strong> · TA {{ $activePeriod->academicYear->name }}
+            </div>
+        @endif
+
+        <div class="max-w-xs">
+            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400" for="periodFilter">Tampilkan periode</label>
+            <select id="periodFilter" wire:model.live="periodFilter"
+                class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm px-3 py-2">
+                <option value="">Semua periode</option>
+                @if ($activePeriod)
+                    <option value="{{ $activePeriod->id }}">Periode aktif ({{ $activePeriod->name }} · {{ $activePeriod->academicYear->name }})</option>
+                @endif
+                <option value="legacy">Data lama (tanpa periode akademik)</option>
+            </select>
+        </div>
 
         {{-- HEADER --}}
         <div>

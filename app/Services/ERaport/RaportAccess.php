@@ -36,6 +36,15 @@ class RaportAccess
             && ($user->hasRole('super-admin') || $this->isRaportAdmin($user));
     }
 
+    /**
+     * Mengelola kalender akademik (tahun ajaran & periode). Sama dengan hak
+     * mengelola template: super-admin atau admin bidang Kurikulum. PJP tidak.
+     */
+    public function canManageAcademicCalendar(?User $user): bool
+    {
+        return $this->canManageTemplates($user);
+    }
+
     /** Apakah lokasi (kelompok) berada dalam cakupan PJP Wilayah ini. */
     public function pjpCoversLocation(User $user, ?Location $location): bool
     {

@@ -299,6 +299,13 @@
                             <td class="sep">:</td>
                             <td>{{ $template->tahun_ajaran }}</td>
                         </tr>
+                        @if ($entry->academicPeriod)
+                        <tr>
+                            <td class="lbl">Periode Akademik</td>
+                            <td class="sep">:</td>
+                            <td>{{ $entry->academicPeriod->name }} ({{ $entry->academicPeriod->academicYear->name }})</td>
+                        </tr>
+                        @endif
                     </table>
                 </td>
             </tr>

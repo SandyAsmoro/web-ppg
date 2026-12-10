@@ -10,6 +10,7 @@ class RaportEntry extends Model
 {
     protected $fillable = [
         'template_id',
+        'academic_period_id',
         'generus_id',
         'location_id',
         'status',
@@ -51,6 +52,11 @@ class RaportEntry extends Model
     public function values(): HasMany
     {
         return $this->hasMany(RaportEntryValue::class, 'entry_id');
+    }
+
+    public function academicPeriod(): BelongsTo
+    {
+        return $this->belongsTo(AcademicPeriod::class, 'academic_period_id');
     }
 
     public function auditLogs(): HasMany

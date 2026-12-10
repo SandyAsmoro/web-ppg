@@ -135,6 +135,7 @@ Route::middleware(['auth', 'verified', 'role:super-admin'])
         // --- E-Raport ---
         Route::prefix('e-raport')->name('e-raport.')->group(function () {
             Volt::route('template', 'super-admin.e-raport.template-management')->name('index');
+            Volt::route('academic-years', 'super-admin.e-raport.academic-years')->name('academic-years');
             Volt::route('publish', 'admin-bidang.e-raport.template-publish')->name('publish');
             Volt::route('status', 'admin-bidang.e-raport.entry-status')->name('entry.status');
             Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');
@@ -227,6 +228,7 @@ Route::middleware(['auth', 'verified', 'role:admin-bidang'])
         // --- E-Raport (Admin Bidang Kurikulum) ---
         Route::prefix('e-raport')->name('e-raport.')->group(function () {
             Volt::route('template', 'super-admin.e-raport.template-management')->name('index');
+            Volt::route('academic-years', 'super-admin.e-raport.academic-years')->name('academic-years');
             Volt::route('publish', 'admin-bidang.e-raport.template-publish')->name('publish');
             Volt::route('status', 'admin-bidang.e-raport.entry-status')->name('entry.status');
             Volt::route('detail/{entryId}', 'pjp-wilayah.e-raport.detail')->name('entry.detail');

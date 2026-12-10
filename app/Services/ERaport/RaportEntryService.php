@@ -4,6 +4,8 @@ namespace App\Services\ERaport;
 
 use App\Exceptions\ERaport\RaportException;
 use App\Models\RaportEntry;
+use App\Models\Generus;
+use App\Models\User;
 use App\Models\RaportEntryValue;
 use App\Models\RaportTemplate;
 use App\Models\RaportTemplateItem;
@@ -12,8 +14,39 @@ use Illuminate\Support\Facades\DB;
 
 class RaportEntryService
 {
-    public function __construct(private RaportValidationService $validator)
+    public function __construct(
+        private RaportValidationService $validator,
+        private AcademicCalendarService $calendar,
+    ) {
+    }
+
+    /**
+     * Ambil atau buat entry raport untuk generus pada template ini.
+     * Entry BARU wajib terikat ke periode akademik aktif yang sesuai dengan
+     * template (tahun ajaran dan ganjil-genap). Entry yang sudah ada dikembalikan
+     * apa adanya, tidak dipindahkan ke periode lain.
+     *
+     * @throws \App\Exceptions\ERaport\AcademicCalendarException
+     */
+    public function findOrCreateEntry(Generus $generus, RaportTemplate $template, User $pjp): RaportEntry
     {
+        $existing = RaportEntry::where('template_id', $template->id)->where('generus_id', $generus->id)->first();
+        if ($existing) {
+            return $existing;
+        }
+
+        $period = $this->calendar->requireActivePeriod();
+        $this->calendar->assertTemplateMatchesPeriod($template, $period);
+
+        return RaportEntry::firstOrCreate(
+            ['template_id' => $template->id, 'generus_id' => $generus->id],
+            [
+                'academic_period_id' => $period->id,
+                'location_id' => $generus->location_id,
+                'pjp_id' => $pjp->id,
+                'status' => 'sedang-diisi',
+            ],
+        );
     }
 
     /**

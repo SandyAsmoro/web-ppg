@@ -9,6 +9,8 @@ use App\Exceptions\ERaport\RaportCorrectionException;
 use App\Exceptions\ERaport\RaportException;
 use App\Exceptions\ERaport\RaportIncompleteException;
 use App\Services\ERaport\RaportAccess;
+use App\Services\ERaport\AcademicCalendarService;
+use App\Exceptions\ERaport\AcademicCalendarException;
 use App\Services\ERaport\RaportCompletionService;
 use App\Services\ERaport\RaportCorrectionService;
 use App\Services\ERaport\RaportEntryService;
@@ -78,6 +80,21 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     }
 
     // Kebalikan: dari kolom generus → kode jenjang template
+    /** Template aktif, sesuai jenjang, dan cocok dengan periode akademik aktif. */
+    private function matchingTemplates(AcademicCalendarService $calendar, string $jenjang)
+    {
+        $period = $calendar->activePeriod();
+        if (! $period) {
+            abort(422, 'Belum ada periode akademik aktif, sehingga raport belum dapat dibuat.');
+        }
+
+        return RaportTemplate::active()
+            ->where('jenjang', $jenjang)
+            ->get()
+            ->filter(fn (RaportTemplate $t) => $calendar->templateMatchesPeriod($t, $period))
+            ->values();
+    }
+
     private function generusToJenjang(Generus $generus): string
     {
         if ($generus->level === 'Caberawit') {
@@ -122,31 +139,30 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             }
         }
 
-        // Load template — prioritaskan templateId dari query param,
-        // fallback ke template aktif yang cocok dengan jenjang generus
+        $calendar = app(AcademicCalendarService::class);
+
+        // Template: dari templateId (divalidasi terhadap periode aktif di backend),
+        // atau otomatis HANYA jika tepat satu template aktif yang cocok. Ambigu = ditolak.
         if ($templateId) {
-            $this->template = RaportTemplate::where('id', $templateId)->where('status', 'aktif')->firstOrFail();
+            $this->template = RaportTemplate::where('id', $templateId)->where('status', 'aktif')->first();
         } else {
-            $jenjangKode = $this->generusToJenjang($this->generus);
-            $this->template = RaportTemplate::active()->where('jenjang', $jenjangKode)->first();
+            $candidates = $this->matchingTemplates($calendar, $this->generusToJenjang($this->generus));
+            if ($candidates->count() > 1) {
+                abort(422, 'Lebih dari satu template raport cocok untuk periode aktif. Pilih template dari daftar raport.');
+            }
+            $this->template = $candidates->first();
         }
 
         if (!$this->template) {
-            abort(404, 'Template raport aktif untuk jenjang ini tidak ditemukan.');
+            abort(422, 'Template raport aktif untuk periode akademik ini tidak ditemukan.');
         }
 
-        // Load or create entry
-        $this->entry = RaportEntry::firstOrCreate(
-            [
-                'template_id' => $this->template->id,
-                'generus_id' => $this->generusId,
-            ],
-            [
-                'location_id' => $this->generus->location_id,
-                'pjp_id' => $user->id,
-                'status' => 'sedang-diisi',
-            ],
-        );
+        // Entry baru wajib terikat ke periode aktif yang sesuai; ditentukan backend, bukan browser.
+        try {
+            $this->entry = app(RaportEntryService::class)->findOrCreateEntry($this->generus, $this->template, $user);
+        } catch (AcademicCalendarException $e) {
+            abort(422, $e->getMessage());
+        }
 
         // Load existing values
         $this->loadExistingValues();

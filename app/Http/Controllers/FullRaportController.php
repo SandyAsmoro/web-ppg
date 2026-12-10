@@ -6,7 +6,10 @@ use App\Models\CoverSetting;
 use App\Models\Generus;
 use App\Models\Location;
 use App\Models\RaportEntry;
+use App\Models\AcademicPeriod;
+use App\Services\ERaport\AcademicCalendarService;
 use App\Services\ERaport\RaportAccess;
+use Illuminate\Http\Request;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -32,7 +35,7 @@ class FullRaportController extends Controller
      *   composer require setasign/fpdf
      *   (setasign/fpdi sudah terinstall — fpdf adalah backend PDF writer-nya)
      */
-    public function downloadPdf(int $generusId): mixed
+    public function downloadPdf(Request $request, int $generusId): mixed
     {
         $user = Auth::user();
 
@@ -54,11 +57,14 @@ class FullRaportController extends Controller
         }
 
         // ── 3. Ambil raport entry terbaru yang sudah selesai ───────────────
-        $entry = RaportEntry::with(['template.sections.items', 'values'])
-            ->where('generus_id', $generus->id)
-            ->where('status', 'selesai')
-            ->latest()
-            ->first();
+        // Periode bisa diminta lewat ?periode=ID; jika tidak, periode aktif / terbaru.
+        $periodId = $request->query('periode');
+        if ($periodId !== null) {
+            $periodId = (int) $periodId;
+            abort_unless(AcademicPeriod::whereKey($periodId)->exists(), 404, 'Periode akademik tidak ditemukan.');
+        }
+
+        $entry = app(AcademicCalendarService::class)->entryForFullRaport($generus, $periodId ?: null);
 
         // ── 4. Siapkan aset gambar ─────────────────────────────────────────
         $assetPaths = $this->resolveAssets();

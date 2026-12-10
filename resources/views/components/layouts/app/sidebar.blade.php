@@ -192,6 +192,10 @@
                             :current="request()->routeIs('admin.e-raport.index')" wire:navigate>
                             Template Raport
                         </flux:navlist.item>
+                        <flux:navlist.item icon="calendar" :href="route('admin.e-raport.academic-years')"
+                            :current="request()->routeIs('admin.e-raport.academic-years')" wire:navigate>
+                            Tahun Ajaran
+                        </flux:navlist.item>
                         <flux:navlist.item icon="chart-bar" :href="route('admin.e-raport.entry.status')"
                             :current="request()->routeIs('admin.e-raport.entry.status')" wire:navigate>
                             Status Pengisian
@@ -387,6 +391,10 @@
                             <flux:navlist.item icon="document-duplicate" :href="route('bidang.e-raport.index')"
                                 :current="request()->routeIs('bidang.e-raport.index')" wire:navigate>
                                 Template Raport
+                            </flux:navlist.item>
+                            <flux:navlist.item icon="calendar" :href="route('bidang.e-raport.academic-years')"
+                                :current="request()->routeIs('bidang.e-raport.academic-years')" wire:navigate>
+                                Tahun Ajaran
                             </flux:navlist.item>
                             <flux:navlist.item icon="chart-bar" :href="route('bidang.e-raport.entry.status')"
                                 :current="request()->routeIs('bidang.e-raport.entry.status')" wire:navigate>
