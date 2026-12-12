@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__.'/Support/ActivePeriodFixture.php';
+
 use App\Exceptions\ERaport\RaportException;
 use App\Models\Generus;
 use App\Models\Location;
@@ -29,9 +31,11 @@ function autosaveFixture(string $status = 'belum-diisi'): array
     $angka = RaportTemplateItem::create(['section_id' => $sA->id, 'nama_materi' => 'Hafalan', 'tipe_nilai' => 'angka', 'sort_order' => 1]);
     $huruf = RaportTemplateItem::create(['section_id' => $sB->id, 'nama_materi' => 'Akhlak', 'tipe_nilai' => 'huruf', 'sort_order' => 2]);
 
+    $period = activePeriodForTemplate($template);
+
     $entry = RaportEntry::create([
         'template_id' => $template->id, 'generus_id' => $generus->id, 'location_id' => $location->id,
-        'status' => $status, 'pjp_id' => $pjp->id,
+        'status' => $status, 'pjp_id' => $pjp->id, 'academic_period_id' => $period->id,
     ]);
 
     return compact('pjp', 'template', 'entry', 'angka', 'huruf', 'location');

@@ -73,6 +73,10 @@ class RaportEntryService
         return DB::transaction(function () use ($entry, $items, $header, $values, $capaian) {
             $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
 
+            // Tahun ajaran nonaktif (atau data legacy tanpa periode) mengunci
+            // entry terlepas dari status 'selesai'-nya sendiri.
+            $this->calendar->assertEntryEditable($locked);
+
             if ($locked->status === 'selesai') {
                 throw RaportException::locked();
             }
@@ -166,6 +170,10 @@ class RaportEntryService
         DB::transaction(function () use ($entry, $item, $attributes) {
             $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
 
+            // Tahun ajaran nonaktif (atau data legacy tanpa periode) mengunci
+            // entry terlepas dari status 'selesai'-nya sendiri.
+            $this->calendar->assertEntryEditable($locked);
+
             if ($locked->status === 'selesai') {
                 throw RaportException::locked();
             }
@@ -190,6 +198,10 @@ class RaportEntryService
     {
         DB::transaction(function () use ($entry, $header) {
             $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
+
+            // Tahun ajaran nonaktif (atau data legacy tanpa periode) mengunci
+            // entry terlepas dari status 'selesai'-nya sendiri.
+            $this->calendar->assertEntryEditable($locked);
 
             if ($locked->status === 'selesai') {
                 throw RaportException::locked();

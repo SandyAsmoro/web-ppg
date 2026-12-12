@@ -67,22 +67,45 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         $locationId = $user->location_id;
         $calendar = app(\App\Services\ERaport\AcademicCalendarService::class);
 
-        return RaportTemplate::active()
-            ->when($this->periodFilter !== '' && $this->periodFilter !== 'legacy', function ($q) use ($calendar) {
-                // Template untuk periode terpilih: tahun ajaran sama dan semester materi sesuai ganjil-genap.
-                $period = \App\Models\AcademicPeriod::with('academicYear')->find((int) $this->periodFilter);
-                if (! $period) {
-                    $q->whereRaw('1 = 0');
+        $isYearFilter = str_starts_with($this->periodFilter, 'year:');
 
-                    return;
-                }
-                $q->where('tahun_ajaran', $period->academicYear->name)
-                    ->whereIn('semester', \App\Services\ERaport\AcademicSemesterMap::materialSemestersFor((int) $period->semester));
-            })
-            ->when($this->periodFilter === 'legacy', function ($q) {
-                // Template lama: tahun ajaran belum tercatat sebagai tahun ajaran akademik.
-                $q->whereNotIn('tahun_ajaran', \App\Models\AcademicYear::query()->select('name'));
-            })
+        $query = RaportTemplate::query();
+
+        if ($isYearFilter) {
+            // Filter historis per TAHUN AJARAN (boleh aktif maupun nonaktif):
+            // tampilkan template APA PUN statusnya (aktif/nonaktif), supaya
+            // raport historis tidak hilang hanya karena template-nya sudah
+            // dinonaktifkan. Hanya dipakai PJP untuk MELIHAT, bukan membuat
+            // raport baru — pembuatan/pengeditan tetap dijaga di backend
+            // lewat AcademicCalendarService::assertEntryEditable().
+            $yearId = (int) substr($this->periodFilter, 5);
+            $year = \App\Models\AcademicYear::find($yearId);
+
+            $query->when(
+                $year,
+                fn ($q) => $q->where('tahun_ajaran', $year->name),
+                fn ($q) => $q->whereRaw('1 = 0'),
+            );
+        } else {
+            $query->active()
+                ->when($this->periodFilter !== '' && $this->periodFilter !== 'legacy', function ($q) use ($calendar) {
+                    // Template untuk periode terpilih: tahun ajaran sama dan semester materi sesuai ganjil-genap.
+                    $period = \App\Models\AcademicPeriod::with('academicYear')->find((int) $this->periodFilter);
+                    if (! $period) {
+                        $q->whereRaw('1 = 0');
+
+                        return;
+                    }
+                    $q->where('tahun_ajaran', $period->academicYear->name)
+                        ->whereIn('semester', \App\Services\ERaport\AcademicSemesterMap::materialSemestersFor((int) $period->semester));
+                })
+                ->when($this->periodFilter === 'legacy', function ($q) {
+                    // Template lama: tahun ajaran belum tercatat sebagai tahun ajaran akademik.
+                    $q->whereNotIn('tahun_ajaran', \App\Models\AcademicYear::query()->select('name'));
+                });
+        }
+
+        return $query
             ->where(function ($query) use ($locationId) {
                 // Template universal: tidak punya assignment lokasi sama sekali
                 $query
@@ -258,6 +281,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             abort(403);
         }
 
+        // Raport dari tahun ajaran nonaktif (atau data legacy) tidak boleh dihapus.
+        try {
+            app(\App\Services\ERaport\AcademicCalendarService::class)->assertEntryEditable($entry);
+        } catch (\App\Exceptions\ERaport\AcademicCalendarException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->deleteEntryModalOpen = false;
+            $this->deleteEntryId = null;
+            return;
+        }
+
         $entry->delete();
 
         $this->dispatch('notify', type: 'success', message: 'Data raport generus berhasil dihapus');
@@ -359,6 +392,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         <div class="max-w-xs">
             <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400" for="periodFilter">Tampilkan periode</label>
+            @php $allYears = app(\App\Services\ERaport\AcademicCalendarService::class)->allYears(); @endphp
             <select id="periodFilter" wire:model.live="periodFilter"
                 class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm px-3 py-2">
                 <option value="">Semua periode</option>
@@ -366,6 +400,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     <option value="{{ $activePeriod->id }}">Periode aktif ({{ $activePeriod->name }} · {{ $activePeriod->academicYear->name }})</option>
                 @endif
                 <option value="legacy">Data lama (tanpa periode akademik)</option>
+                @if ($allYears->isNotEmpty())
+                    <optgroup label="Tahun Ajaran (riwayat)">
+                        @foreach ($allYears as $year)
+                            <option value="year:{{ $year->id }}">
+                                {{ $year->name }} ({{ $year->status === 'active' ? 'Aktif' : 'Nonaktif' }})
+                            </option>
+                        @endforeach
+                    </optgroup>
+                @endif
             </select>
         </div>
 

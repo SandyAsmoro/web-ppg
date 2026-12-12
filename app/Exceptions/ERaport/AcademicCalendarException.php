@@ -31,6 +31,22 @@ class AcademicCalendarException extends RaportException
         return new self("Periode akademik {$semester} tidak valid. Hanya Semester 1 dan Semester 2.");
     }
 
+    public static function entryNotEditable(): self
+    {
+        return new self(
+            'Raport ini berasal dari tahun ajaran yang sudah tidak aktif. '
+            .'Data hanya dapat dilihat dan tidak dapat diubah.'
+        );
+    }
+
+    public static function entryLegacy(): self
+    {
+        return new self(
+            'Raport ini adalah data historis tanpa periode akademik, sehingga tidak dapat diubah. '
+            .'Data hanya dapat dilihat.'
+        );
+    }
+
     public static function concurrentChange(): self
     {
         return new self('Perubahan bersamaan terdeteksi: status aktif sudah diubah oleh pengguna lain. Muat ulang halaman lalu coba lagi.');

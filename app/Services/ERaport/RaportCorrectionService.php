@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\Gate;
  */
 class RaportCorrectionService
 {
-    public function __construct(private RaportAuditService $audit)
-    {
+    public function __construct(
+        private RaportAuditService $audit,
+        private AcademicCalendarService $calendar,
+    ) {
     }
 
     /**
@@ -34,6 +36,10 @@ class RaportCorrectionService
             $locked = RaportEntry::whereKey($entry->getKey())->lockForUpdate()->firstOrFail();
 
             Gate::forUser($user)->authorize('reopen', $locked);
+
+            // Tahun ajaran nonaktif (atau data legacy tanpa periode) tidak
+            // dapat dibuka kembali untuk koreksi, apa pun alasannya.
+            $this->calendar->assertEntryEditable($locked);
 
             $reason = $this->normalizeReason($reason);
 

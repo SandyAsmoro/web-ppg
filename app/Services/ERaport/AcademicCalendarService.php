@@ -510,6 +510,42 @@ class AcademicCalendarService
         return $latestPeriod ?? $base()->whereNull('academic_period_id')->orderByDesc('id')->first();
     }
 
+    /** Semua tahun ajaran (aktif maupun nonaktif), terbaru dulu — untuk filter riwayat. */
+    public function allYears(): \Illuminate\Support\Collection
+    {
+        return AcademicYear::orderByDesc('start_date')->get();
+    }
+
+    /**
+     * Apakah entry ini masih boleh diubah (autosave, selesaikan, koreksi,
+     * hapus)? Hanya true jika entry terikat periode akademik DAN tahun
+     * ajaran periode itu masih berstatus aktif. Entry legacy (tanpa
+     * academic_period_id sama sekali) SELALU dianggap tidak dapat diedit —
+     * data legacy tidak pernah diam-diam dianggap tahun ajaran aktif.
+     */
+    public function isEntryEditable(RaportEntry $entry): bool
+    {
+        if (! $entry->academic_period_id) {
+            return false;
+        }
+
+        $entry->loadMissing('academicPeriod.academicYear');
+
+        return (bool) $entry->academicPeriod?->academicYear?->isActive();
+    }
+
+    /** @throws AcademicCalendarException */
+    public function assertEntryEditable(RaportEntry $entry): void
+    {
+        if ($this->isEntryEditable($entry)) {
+            return;
+        }
+
+        throw $entry->academic_period_id
+            ? AcademicCalendarException::entryNotEditable()
+            : AcademicCalendarException::entryLegacy();
+    }
+
     // ─── internal ───────────────────────────────────────────────────────
 
     private function authorize(User $actor): void

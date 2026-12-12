@@ -256,6 +256,15 @@ new #[Layout('components.layouts.app')] #[Title('Status Pengisian Raport')] clas
             abort(403);
         }
 
+        // Raport dari tahun ajaran nonaktif (atau data legacy) tidak boleh dihapus.
+        try {
+            app(\App\Services\ERaport\AcademicCalendarService::class)->assertEntryEditable($entry);
+        } catch (\App\Exceptions\ERaport\AcademicCalendarException $e) {
+            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            $this->deleteEntryModalOpen = false;
+            return;
+        }
+
         $entry->delete();
 
         $this->dispatch('notify', type: 'success', message: 'Data raport generus berhasil dihapus');

@@ -15,6 +15,7 @@ class RaportCompletionService
         private RaportEntryService $entries,
         private RaportValidationService $validator,
         private RaportAuditService $audit,
+        private AcademicCalendarService $calendar,
     ) {
     }
 
@@ -45,6 +46,12 @@ class RaportCompletionService
             if ($locked->status === 'selesai') {
                 return false;
             }
+
+            // Baru ditegakkan DI SINI (bukan sebelum shortcut di atas): retry
+            // idempoten atas raport yang sudah selesai tetap diam-diam no-op
+            // meski tahun ajarannya kini sudah nonaktif. Tegak lurus hanya
+            // saat benar-benar akan mengubah data.
+            $this->calendar->assertEntryEditable($locked);
 
             $errors = $this->validator->completionErrors($items, $values, $header);
             if ($errors !== []) {

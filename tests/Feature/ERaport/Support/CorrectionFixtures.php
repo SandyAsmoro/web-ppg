@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__.'/ActivePeriodFixture.php';
+
 use App\Models\Generus;
 use App\Models\Location;
 use App\Models\RaportEntry;
@@ -45,9 +47,11 @@ if (! function_exists('corrFixture')) {
         $section = RaportTemplateSection::create(['template_id' => $template->id, 'section' => 'alim-faqih', 'sort_order' => 0]);
         $item = RaportTemplateItem::create(['section_id' => $section->id, 'nama_materi' => 'Hafalan', 'tipe_nilai' => 'angka', 'sort_order' => 1]);
 
+        $period = activePeriodForTemplate($template);
+
         $entry = RaportEntry::create([
             'template_id' => $template->id, 'generus_id' => $generus->id, 'location_id' => $k1->id,
-            'status' => $status, 'pjp_id' => $creator->id,
+            'status' => $status, 'pjp_id' => $creator->id, 'academic_period_id' => $period->id,
         ]);
 
         RaportEntryValue::create(['entry_id' => $entry->id, 'template_item_id' => $item->id, 'nilai' => '85']);

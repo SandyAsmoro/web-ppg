@@ -45,6 +45,12 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     public $successMessage = '';
     #[Locked]
     public bool $isLocked = false; // true jika status entry sudah 'selesai'
+
+    // true jika raport ini berasal dari tahun ajaran nonaktif atau data
+    // legacy tanpa periode akademik — mengunci form TERLEPAS dari status
+    // 'selesai'-nya sendiri, dan menyembunyikan tombol Edit/Koreksi.
+    public bool $yearReadOnly = false;
+    public bool $yearReadOnlyLegacy = false; // true khusus untuk data legacy (pesan berbeda)
     public bool $confirmUnlock = false; // tampilkan modal konfirmasi buka kunci
     public string $reopenReason = '';   // alasan koreksi (wajib)
     public bool $showCompletionErrors = false; // true setelah tombol Selesaikan ditekan & ada yang kosong
@@ -143,7 +149,19 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         // Template: dari templateId (divalidasi terhadap periode aktif di backend),
         // atau otomatis HANYA jika tepat satu template aktif yang cocok. Ambigu = ditolak.
-        if ($templateId) {
+        //
+        // PENGECUALIAN: jika entry UNTUK TEMPLATE INI sudah ada (raport historis),
+        // template dimuat apa adanya terlepas dari status aktif/nonaktifnya —
+        // raport historis harus tetap bisa dibuka untuk dilihat meski template
+        // atau periode akademiknya sudah tidak aktif.
+        $existingEntry = $templateId
+            ? RaportEntry::where('template_id', $templateId)->where('generus_id', $generusId)->first()
+            : null;
+
+        if ($existingEntry) {
+            $this->template = RaportTemplate::find($templateId);
+            $this->entry = $existingEntry;
+        } elseif ($templateId) {
             $this->template = RaportTemplate::where('id', $templateId)->where('status', 'aktif')->first();
         } else {
             $candidates = $this->matchingTemplates($calendar, $this->generusToJenjang($this->generus));
@@ -157,11 +175,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             abort(422, 'Template raport aktif untuk periode akademik ini tidak ditemukan.');
         }
 
-        // Entry baru wajib terikat ke periode aktif yang sesuai; ditentukan backend, bukan browser.
-        try {
-            $this->entry = app(RaportEntryService::class)->findOrCreateEntry($this->generus, $this->template, $user);
-        } catch (AcademicCalendarException $e) {
-            abort(422, $e->getMessage());
+        if (!$this->entry) {
+            // Entry baru wajib terikat ke periode aktif yang sesuai; ditentukan backend, bukan browser.
+            try {
+                $this->entry = app(RaportEntryService::class)->findOrCreateEntry($this->generus, $this->template, $user);
+            } catch (AcademicCalendarException $e) {
+                abort(422, $e->getMessage());
+            }
         }
 
         // Load existing values
@@ -184,6 +204,14 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
         // Cek status kuncian form
         $this->isLocked = $this->entry->status === 'selesai';
+
+        // Tahun ajaran nonaktif / data legacy → form terkunci TOTAL, tidak
+        // peduli status 'selesai'-nya sendiri, dan TANPA tombol Edit/Koreksi.
+        if (!$calendar->isEntryEditable($this->entry)) {
+            $this->yearReadOnly = true;
+            $this->yearReadOnlyLegacy = !$this->entry->academic_period_id;
+            $this->isLocked = true;
+        }
     }
 
     private function loadExistingValues()
@@ -837,8 +865,30 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         </flux:toast>
     @endif
 
-    {{-- BANNER STATUS SELESAI --}}
-    @if ($this->isLocked)
+    {{-- BANNER TAHUN AJARAN NONAKTIF / DATA LEGACY (read-only, tanpa Edit/Koreksi) --}}
+    @if ($this->yearReadOnly)
+        <div
+            class="flex items-start gap-3
+            bg-zinc-100 dark:bg-zinc-800
+            border border-zinc-300 dark:border-zinc-600
+            rounded-xl p-4 shadow-sm" role="status">
+            <span class="text-2xl shrink-0">🔒</span>
+            <div>
+                <p class="font-semibold text-zinc-800 dark:text-zinc-200">
+                    {{ $this->yearReadOnlyLegacy ? 'Data Historis' : 'Tahun Ajaran Tidak Aktif' }}
+                </p>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                    @if ($this->yearReadOnlyLegacy)
+                        Raport ini adalah data historis tanpa periode akademik.
+                    @else
+                        Raport ini berasal dari tahun ajaran yang sudah tidak aktif.
+                    @endif
+                    Data hanya dapat dilihat dan tidak dapat diubah.
+                </p>
+            </div>
+        </div>
+    {{-- BANNER STATUS SELESAI (raport aktif yang sudah diselesaikan — tidak berubah) --}}
+    @elseif ($this->isLocked)
         <div
             class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4
             bg-emerald-50 dark:bg-emerald-900/20

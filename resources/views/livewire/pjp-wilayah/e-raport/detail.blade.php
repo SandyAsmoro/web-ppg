@@ -15,6 +15,9 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
     public $generus;
     public $template;
 
+    public bool $yearReadOnly = false;
+    public bool $yearReadOnlyLegacy = false;
+
     public function mount($entryId)
     {
         $this->entry = RaportEntry::findOrFail($entryId);
@@ -27,6 +30,8 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
 
         $this->generus = $this->entry->generus;
         $this->template = $this->entry->template;
+        $this->yearReadOnly = ! app(\App\Services\ERaport\AcademicCalendarService::class)->isEntryEditable($this->entry);
+        $this->yearReadOnlyLegacy = ! $this->entry->academic_period_id;
     }
 
     #[Computed]
@@ -119,6 +124,26 @@ new #[Layout('components.layouts.app')] #[Title('Detail Raport')] class extends 
             </flux:button>
         </div>
     </div>
+
+    @if ($this->yearReadOnly)
+        <div class="flex items-start gap-3 bg-zinc-100 dark:bg-zinc-800
+                    border border-zinc-300 dark:border-zinc-600 rounded-xl p-4 shadow-sm" role="status">
+            <span class="text-2xl shrink-0">🔒</span>
+            <div>
+                <p class="font-semibold text-zinc-800 dark:text-zinc-200">
+                    {{ $this->yearReadOnlyLegacy ? 'Data Historis' : 'Tahun Ajaran Tidak Aktif' }}
+                </p>
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                    @if ($this->yearReadOnlyLegacy)
+                        Raport ini adalah data historis tanpa periode akademik.
+                    @else
+                        Raport ini berasal dari tahun ajaran yang sudah tidak aktif.
+                    @endif
+                    Data hanya dapat dilihat dan tidak dapat diubah.
+                </p>
+            </div>
+        </div>
+    @endif
 
     {{-- STATUS BADGE --}}
     <div class="flex items-center gap-2">
