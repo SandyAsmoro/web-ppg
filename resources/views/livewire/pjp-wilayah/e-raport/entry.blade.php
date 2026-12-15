@@ -1282,7 +1282,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             </div>
         </div>
 
-        <pre class="text-xs text-red-400">{{ json_encode(
+        {{-- <pre class="text-xs text-red-400">{{ json_encode(
             app(\App\Services\ERaport\RaportValidationService::class)->completionErrors(
                 $this->template->getAllItems(),
                 $this->values,
@@ -1295,7 +1295,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 ],
             ),
             JSON_PRETTY_PRINT,
-        ) }}</pre>
+        ) }}</pre> --}}
 
         {{-- ACTION BUTTONS --}}
         <div class="flex flex-col sm:flex-row gap-3 justify-end">
@@ -1305,10 +1305,10 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     Kembali
                 </flux:button>
 
-                <flux:button wire:click="save" wire:loading.attr="disabled" wire:target="save"
+                {{-- <flux:button wire:click="save" wire:loading.attr="disabled" wire:target="save"
                     icon="arrow-down-tray" variant="ghost" class="w-full sm:w-auto justify-center">
                     Simpan Draf
-                </flux:button>
+                </flux:button> --}}
 
                 <flux:button wire:click="markAsComplete" wire:loading.attr="disabled" wire:target="markAsComplete"
                     icon="check-circle" variant="primary" class="w-full sm:w-auto justify-center"
