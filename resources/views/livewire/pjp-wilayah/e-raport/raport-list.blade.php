@@ -378,13 +378,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         {{-- PERIODE AKADEMIK AKTIF + FILTER --}}
         @php $activePeriod = app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod(); @endphp
-        @if (! $activePeriod)
-            <div class="rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-900/20
-                        text-amber-800 dark:text-amber-300 text-sm px-4 py-3" role="status">
-                Belum ada periode akademik aktif. Raport baru belum dapat dibuat sampai admin kurikulum
-                mengaktifkan tahun ajaran dan periode.
-            </div>
-        @else
+        @if ($activePeriod)
             <div class="text-sm text-zinc-600 dark:text-zinc-300">
                 Periode aktif: <strong>{{ $activePeriod->name }}</strong> · TA {{ $activePeriod->academicYear->name }}
             </div>

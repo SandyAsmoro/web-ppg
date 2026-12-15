@@ -130,13 +130,15 @@ it('daftar raport dapat difilter ke periode lain, semua periode, atau data lama'
     expect($ids())->toBe(collect([$odd->id, $even->id, $legacy->id])->sort()->values()->all());
 });
 
-it('daftar raport menampilkan peringatan dan menolak memulai raport baru tanpa periode aktif', function () {
+it('daftar raport tanpa banner peringatan tetap menolak memulai raport baru tanpa periode aktif', function () {
     $admin = acadAdmin();
     $setup = acadSetup();
     $template = acadTemplate($admin);
 
+    // Banner "Belum ada periode akademik aktif" sengaja dihilangkan dari
+    // tampilan (atas permintaan pengguna); penolakan tetap ditegakkan backend.
     Volt::actingAs($setup['pjp'])->test(PERIOD_LIST)
-        ->assertSee('Belum ada periode akademik aktif')
+        ->assertDontSee('Belum ada periode akademik aktif')
         ->set('selectedTemplateId', $template->id)
         ->call('startFilling', $setup['generus']->id)
         ->assertNoRedirect()
