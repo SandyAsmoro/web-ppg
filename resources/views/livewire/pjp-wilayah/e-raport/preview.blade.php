@@ -164,15 +164,7 @@
 <body class="antialiased text-gray-900 bg-zinc-100 flex flex-col h-screen overflow-hidden">
 
 @php
-    $jenjangLabel = match($template->jenjang) {
-        'CB-PAUD' => 'Caberawit PAUD',
-        'CB-A'    => 'Caberawit A',
-        'CB-B'    => 'Caberawit B',
-        'CB-C'    => 'Caberawit C',
-        'PRA-RMJ' => 'Pra Remaja',
-        'RMJ'     => 'Remaja',
-        default   => $template->jenjang,
-    };
+    $jenjangLabel = $template->jenjang_label;
     $semesterLabel = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
 @endphp
 

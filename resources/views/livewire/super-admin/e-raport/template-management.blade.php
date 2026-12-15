@@ -12,6 +12,7 @@ use App\Services\ERaport\RaportTemplateService;
 use App\Models\RaportTemplateSection;
 use App\Models\RaportTemplateItem;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] class extends Component {
     use WithPagination;
@@ -49,14 +50,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     public $selectedLocationIds = [];
 
     // Jenjang & Semester mapping
-    private $jenjangSemesterMap = [
-        'CB-PAUD' => 4,
-        'CB-A' => 4,
-        'CB-B' => 4,
-        'CB-C' => 4,
-        'PRA-RMJ' => 6,
-        'RMJ' => 6,
-    ];
+    // private $jenjangSemesterMap = [
+    //     'CB-PAUD' => 4,
+    //     'CB-A' => 4,
+    //     'CB-B' => 4,
+    //     'CB-C' => 4,
+    //     'PRA-RMJ' => 6,
+    //     'RMJ' => 6,
+    // ];
 
     public function updatedSearch()
     {
@@ -140,8 +141,14 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
     {
         $this->authorizeManage();
 
+        // $this->validate([
+        //     'jenjang' => 'required|in:CB-PAUD,CB-A,CB-B,CB-C,PRA-RMJ,RMJ',
+        //     'semester' => 'required|integer|min:1',
+        //     'tahun_ajaran' => 'required|string|max:20',
+        // ]);
+
         $this->validate([
-            'jenjang' => 'required|in:CB-PAUD,CB-A,CB-B,CB-C,PRA-RMJ,RMJ',
+            'jenjang' => ['required', Rule::in(RaportTemplate::allJenjangValues())],
             'semester' => 'required|integer|min:1',
             'tahun_ajaran' => 'required|string|max:20',
         ]);
@@ -232,8 +239,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             ->where('tahun_ajaran', $template->tahun_ajaran)
             ->exists();
 
+        // if ($konflik) {
+        //     $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu atau ubah tahun ajaran/semester versi baru.");
+        //     return;
+        // }
+
         if ($konflik) {
-            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu atau ubah tahun ajaran/semester versi baru.");
+            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang_label} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu atau ubah tahun ajaran/semester versi baru.");
             return;
         }
 
@@ -295,8 +307,13 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         // ✅ Cek apakah sudah ada template aktif untuk jenjang + semester yang sama
         $konflik = RaportTemplate::where('status', 'aktif')->where('jenjang', $template->jenjang)->where('semester', $template->semester)->where('tahun_ajaran', $template->tahun_ajaran)->exists();
 
+        // if ($konflik) {
+        //     $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu sebelum mengaktifkan yang lain.");
+        //     return;
+        // }
+
         if ($konflik) {
-            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu sebelum mengaktifkan yang lain.");
+            $this->dispatch('notify', type: 'error', message: "Sudah ada template aktif untuk {$template->jenjang_label} Semester {$template->semester} TA {$template->tahun_ajaran}. Nonaktifkan dulu atau ubah tahun ajaran/semester versi baru.");
             return;
         }
 
@@ -488,13 +505,31 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         return \App\Models\Location::orderBy('name')->get();
     }
 
+    // public function getSemesterOptions()
+    // {
+    //     if (!$this->jenjang) {
+    //         return [];
+    //     }
+
+    //     $max = $this->jenjangSemesterMap[$this->jenjang] ?? 0;
+    //     return range(1, $max);
+    // }
+
     public function getSemesterOptions()
     {
-        if (!$this->jenjang) {
+        if (! $this->jenjang) {
             return [];
         }
 
-        $max = $this->jenjangSemesterMap[$this->jenjang] ?? 0;
+        $group = RaportTemplate::groupForJenjang($this->jenjang);
+
+        $max = match ($group) {
+            'Caberawit'  => 4,
+            'Pra-Remaja' => 6,
+            'Remaja'     => 6,
+            default      => 0,
+        };
+
         return range(1, $max);
     }
 }; ?>
@@ -524,7 +559,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
         <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass" placeholder="Cari tahun ajaran..."
             class="w-full sm:flex-1" />
 
-        <flux:select wire:model.live="filterJenjang" placeholder="Semua Jenjang" class="w-full sm:w-48">
+        {{-- <flux:select wire:model.live="filterJenjang" placeholder="Semua Jenjang" class="w-full sm:w-48">
             <option value="">Semua Jenjang</option>
             <option value="CB-PAUD">CB-PAUD</option>
             <option value="CB-A">CB-A</option>
@@ -532,6 +567,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             <option value="CB-C">CB-C</option>
             <option value="PRA-RMJ">PRA-RMJ</option>
             <option value="RMJ">RMJ</option>
+        </flux:select> --}}
+
+        <flux:select wire:model.live="filterJenjang" placeholder="Semua Jenjang" class="w-full sm:w-56">
+            <option value="">Semua Jenjang</option>
+            @foreach (\App\Models\RaportTemplate::JENJANG_GROUPS as $group => $classes)
+                <optgroup label="{{ $group }}">
+                    @foreach ($classes as $class)
+                        <option value="{{ $class }}">{{ $group }} - {{ $class }}</option>
+                    @endforeach
+                </optgroup>
+            @endforeach
         </flux:select>
 
         <flux:select wire:model.live="filterStatus" placeholder="Semua Status" class="w-full sm:w-48">
@@ -577,7 +623,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                             <td class="px-4 py-3 min-w-0">
                                 <div class="flex items-center gap-2 flex-wrap">
                                     <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                        {{ $template->jenjang }}
+                                        {{-- {{ $template->jenjang }} --}}
+                                        {{ $template->jenjang_label }}
                                     </span>
                                     @if ($template->assignedLocations->isNotEmpty())
                                         <span
@@ -755,7 +802,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                {{ $template->jenjang }}
+                                {{-- {{ $template->jenjang }} --}}
+                                {{ $template->jenjang_label }}
                             </span>
                             @if ($template->assignedLocations->isNotEmpty())
                                 <span
@@ -972,7 +1020,7 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <flux:select wire:model.live="jenjang" label="Jenjang" required>
+                {{-- <flux:select wire:model.live="jenjang" label="Jenjang" required>
                     <option value="">Pilih Jenjang</option>
                     <option value="CB-PAUD">CB-PAUD</option>
                     <option value="CB-A">CB-A</option>
@@ -980,6 +1028,17 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                     <option value="CB-C">CB-C</option>
                     <option value="PRA-RMJ">PRA-RMJ</option>
                     <option value="RMJ">RMJ</option>
+                </flux:select> --}}
+
+                <flux:select wire:model.live="jenjang" label="Jenjang" required>
+                    <option value="">Pilih Jenjang</option>
+                    @foreach (\App\Models\RaportTemplate::JENJANG_GROUPS as $group => $classes)
+                        <optgroup label="{{ $group }}">
+                            @foreach ($classes as $class)
+                                <option value="{{ $class }}">{{ $group }} - {{ $class }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
                 </flux:select>
 
                 <flux:select wire:model="semester" label="Semester" required>
@@ -1092,7 +1151,8 @@ new #[Layout('components.layouts.app')] #[Title('Manajemen Template Raport')] cl
                         <flux:icon.document-text class="size-5 text-zinc-400 shrink-0" />
                         <div>
                             <p class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                                {{ $assignedTemplate->jenjang }} — Semester {{ $assignedTemplate->semester }}
+                                {{-- {{ $assignedTemplate->jenjang }} — Semester {{ $assignedTemplate->semester }} --}}
+                                {{ $assignedTemplate->jenjang_label }} — Semester {{ $assignedTemplate->semester }}
                                 <span class="font-normal text-zinc-500">TA
                                     {{ $assignedTemplate->tahun_ajaran }}</span>
                             </p>

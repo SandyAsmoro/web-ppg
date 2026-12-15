@@ -72,21 +72,53 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     #[Locked]
     public array $saveFailures = [];
 
-    private function jenjangToLevel(string $jenjang): array
-    {
-        return match ($jenjang) {
-            'CB-PAUD' => ['level' => 'Caberawit', 'caberawit_level' => 'PAUD'],
-            'CB-A' => ['level' => 'Caberawit', 'caberawit_level' => 'A'],
-            'CB-B' => ['level' => 'Caberawit', 'caberawit_level' => 'B'],
-            'CB-C' => ['level' => 'Caberawit', 'caberawit_level' => 'C'],
-            'PRA-RMJ' => ['level' => 'Pra-Remaja', 'caberawit_level' => null],
-            'RMJ' => ['level' => 'Remaja', 'caberawit_level' => null],
-            default => ['level' => $jenjang, 'caberawit_level' => null],
-        };
-    }
+    // private function jenjangToLevel(string $jenjang): array
+    // {
+    //     return match ($jenjang) {
+    //         'CB-PAUD' => ['level' => 'Caberawit', 'caberawit_level' => 'PAUD'],
+    //         'CB-A' => ['level' => 'Caberawit', 'caberawit_level' => 'A'],
+    //         'CB-B' => ['level' => 'Caberawit', 'caberawit_level' => 'B'],
+    //         'CB-C' => ['level' => 'Caberawit', 'caberawit_level' => 'C'],
+    //         'PRA-RMJ' => ['level' => 'Pra-Remaja', 'caberawit_level' => null],
+    //         'RMJ' => ['level' => 'Remaja', 'caberawit_level' => null],
+    //         default => ['level' => $jenjang, 'caberawit_level' => null],
+    //     };
+    // }
 
     // Kebalikan: dari kolom generus → kode jenjang template
     /** Template aktif, sesuai jenjang, dan cocok dengan periode akademik aktif. */
+    // private function matchingTemplates(AcademicCalendarService $calendar, string $jenjang)
+    // {
+    //     $period = $calendar->activePeriod();
+    //     if (! $period) {
+    //         abort(422, 'Belum ada periode akademik aktif, sehingga raport belum dapat dibuat.');
+    //     }
+
+    //     return RaportTemplate::active()
+    //         ->where('jenjang', $jenjang)
+    //         ->get()
+    //         ->filter(fn (RaportTemplate $t) => $calendar->templateMatchesPeriod($t, $period))
+    //         ->values();
+    // }
+
+    // private function generusToJenjang(Generus $generus): string
+    // {
+    //     if ($generus->level === 'Caberawit') {
+    //         return match ($generus->caberawit_level) {
+    //             'PAUD' => 'CB-PAUD',
+    //             'A' => 'CB-A',
+    //             'B' => 'CB-B',
+    //             'C' => 'CB-C',
+    //             default => 'CB-' . $generus->caberawit_level,
+    //         };
+    //     }
+    //     return match ($generus->level) {
+    //         'Pra-Remaja' => 'PRA-RMJ',
+    //         'Remaja' => 'RMJ',
+    //         default => $generus->level,
+    //     };
+    // }
+
     private function matchingTemplates(AcademicCalendarService $calendar, string $jenjang)
     {
         $period = $calendar->activePeriod();
@@ -103,20 +135,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
     private function generusToJenjang(Generus $generus): string
     {
-        if ($generus->level === 'Caberawit') {
-            return match ($generus->caberawit_level) {
-                'PAUD' => 'CB-PAUD',
-                'A' => 'CB-A',
-                'B' => 'CB-B',
-                'C' => 'CB-C',
-                default => 'CB-' . $generus->caberawit_level,
-            };
-        }
-        return match ($generus->level) {
-            'Pra-Remaja' => 'PRA-RMJ',
-            'Remaja' => 'RMJ',
-            default => $generus->level,
-        };
+        return RaportTemplate::jenjangFromGenerus($generus);
     }
 
     public function mount(int $generusId): void
@@ -787,7 +806,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 Form Pengisian Raport
             </h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                {{ $this->generus->name }} ({{ $this->template->jenjang }}) - Semester {{ $this->template->semester }}
+                {{ $this->generus->name }} ({{ $this->template->jenjang_label }}) - Semester {{ $this->template->semester }}
             </p>
         </div>
 
@@ -966,7 +985,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 </div>
                 <div>
                     <label class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">Jenjang</label>
-                    <p class="text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">{{ $this->template->jenjang }}</p>
+                    <p class="text-zinc-900 dark:text-zinc-100 text-sm sm:text-base">{{ $this->template->jenjang_label }}</p>
                 </div>
                 <div>
                     <label class="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">Tahun Ajaran</label>

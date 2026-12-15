@@ -244,8 +244,12 @@ class FullRaportController extends Controller
             : null;
         $tglCetak = Carbon::now()->isoFormat('DD MMMM YYYY');
 
-        $kelas = ($generus->level === 'Caberawit' && $generus->caberawit_level)
-            ? 'Caberawit ' . $generus->caberawit_level
+        // $kelas = ($generus->level === 'Caberawit' && $generus->caberawit_level)
+        //     ? 'Caberawit ' . $generus->caberawit_level
+        //     : ($generus->level ?? '-');
+
+        $kelas = $generus->caberawit_level
+            ? ($generus->level . ' (' . $generus->caberawit_level . ')')
             : ($generus->level ?? '-');
 
         $namaAyah = '-';

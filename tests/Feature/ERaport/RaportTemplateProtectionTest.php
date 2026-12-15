@@ -30,7 +30,7 @@ function tplUser(string $role, array $attributes = []): User
 function tplMake(User $creator, array $attributes = []): array
 {
     $template = RaportTemplate::create(array_merge([
-        'jenjang' => 'CB-A', 'semester' => 1, 'tahun_ajaran' => '2026/2027',
+        'jenjang' => 'SD Kelas 1', 'semester' => 1, 'tahun_ajaran' => '2026/2027',
         'deskripsi' => 'Template uji', 'status' => 'draft', 'created_by' => $creator->id,
     ], $attributes));
 
@@ -239,7 +239,7 @@ it('duplikasi menghasilkan template draft baru dengan struktur lengkap', functio
     expect($copy->id)->not->toBe($t['template']->id)
         ->and($copy->status)->toBe('draft')
         ->and($copy->created_by)->toBe($other->id)
-        ->and($copy->jenjang)->toBe('CB-A')
+        ->and($copy->jenjang)->toBe('SD Kelas 1')
         ->and($copy->semester)->toBe(1)
         ->and($copy->deskripsi)->toBe('Template uji');
 
@@ -350,7 +350,7 @@ it('aksi Livewire langsung ditolak untuk pengguna tanpa hak akses meski komponen
     $attempt(fn ($c) => $c->call('confirmDelete', $draft['template']->id));
     $attempt(fn ($c) => $c->set('deleteId', $draft['template']->id)->call('deleteTemplate'));
     $attempt(fn ($c) => $c->set('deleteItemId', $draft['i1']->id)->call('deleteItem'));
-    $attempt(fn ($c) => $c->set('templateId', $draft['template']->id)->set('jenjang', 'CB-A')->set('semester', 1)
+    $attempt(fn ($c) => $c->set('templateId', $draft['template']->id)->set('jenjang', 'SD Kelas 1')->set('semester', 1)
         ->set('tahun_ajaran', '2099/2100')->call('saveTemplate'));
     $attempt(fn ($c) => $c->call('duplicateTemplate', $draft['template']->id));
     $attempt(fn ($c) => $c->call('moveItemDown', $draft['i1']->id));

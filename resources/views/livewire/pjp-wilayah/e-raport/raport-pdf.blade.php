@@ -6,7 +6,7 @@
     <style>
         body, p, h1, h2, h3, h4, h5, h6, table, th, td, div {
             box-sizing: border-box;
-            margin: 0; 
+            margin: 0;
             padding: 0;
         }
 
@@ -71,20 +71,20 @@
             border-collapse: collapse;
             margin-top: 4pt;
         }
-        
+
         /* Tambahan: Tarik semua isi kolom footer ke tengah vertikal */
         .footer-table td {
-            vertical-align: middle; 
+            vertical-align: middle;
         }
-        
+
         .footer-line-td {
             width: 38%;
         }
-        
+
         /* Tambahan: Garis dipindah ke div, diberi sedikit margin agar pas di tengah font Arial */
         .footer-line {
             border-top: 1pt solid #9ca3af;
-            margin-top: 1pt; 
+            margin-top: 1pt;
         }
 
         .footer-text-td {
@@ -107,10 +107,10 @@
             right: 0;
             bottom: 5mm;
             font-family: Arial, Helvetica, sans-serif;
-            font-size: 8pt; 
+            font-size: 8pt;
             color: #9ca3af;
         }
-        
+
         .pagenum:before {
             content: counter(page);
         }
@@ -126,7 +126,7 @@
             margin-bottom: 10pt; font-size: 10.5pt;
         }
         .info-wrap > tbody > tr > td { vertical-align: top; }
-        
+
         /* Class khusus untuk Info Kiri (Nama & Kelas) */
         .info-kiri { width: 100%; border-collapse: collapse; }
         .info-kiri td { padding: 1.5pt 0; vertical-align: top; }
@@ -168,17 +168,17 @@
         /* ── BLOK KETERANGAN BAWAH ───────────────────────── */
         .blok-bawah { page-break-inside: avoid; }
         .blok-ket-wrap { width: 100%; border-collapse: collapse; margin-top: 5pt; }
-        
+
         .td-kiri-dinamis {
             border: 1pt solid #4b5563;
-            padding: 6pt 8pt; 
-            vertical-align: top; 
+            padding: 6pt 8pt;
+            vertical-align: top;
             background-color: #fff;
         }
 
         .box-kanan {
             border: 1pt solid #4b5563;
-            padding: 6pt 8pt; 
+            padding: 6pt 8pt;
             background-color: #fff;
         }
 
@@ -220,15 +220,7 @@
 <body>
 
 @php
-    $jenjangLabel = match($template->jenjang) {
-        'CB-PAUD' => 'Caberawit PAUD',
-        'CB-A'    => 'Caberawit A',
-        'CB-B'    => 'Caberawit B',
-        'CB-C'    => 'Caberawit C',
-        'PRA-RMJ' => 'Pra Remaja',
-        'RMJ'     => 'Remaja',
-        default   => $template->jenjang,
-    };
+    $jenjangLabel = $template->jenjang_label;
     $semesterLabel = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam'][$template->semester] ?? $template->semester;
 
     $logoBase64 = '';

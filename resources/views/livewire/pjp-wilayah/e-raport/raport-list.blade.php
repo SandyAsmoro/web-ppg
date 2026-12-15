@@ -46,17 +46,22 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public string $unlockReason = '';
 
     // ── HELPER: mapping jenjang template → kondisi query generus ────────────
+    // private function applyJenjangFilter($query, string $jenjang)
+    // {
+    //     return match ($jenjang) {
+    //         'CB-PAUD' => $query->where('level', 'Caberawit')->where('caberawit_level', 'PAUD'),
+    //         'CB-A' => $query->where('level', 'Caberawit')->where('caberawit_level', 'A'),
+    //         'CB-B' => $query->where('level', 'Caberawit')->where('caberawit_level', 'B'),
+    //         'CB-C' => $query->where('level', 'Caberawit')->where('caberawit_level', 'C'),
+    //         'PRA-RMJ' => $query->where('level', 'Pra-Remaja'),
+    //         'RMJ' => $query->where('level', 'Remaja'),
+    //         default => $query->where('level', $jenjang),
+    //     };
+    // }
+
     private function applyJenjangFilter($query, string $jenjang)
     {
-        return match ($jenjang) {
-            'CB-PAUD' => $query->where('level', 'Caberawit')->where('caberawit_level', 'PAUD'),
-            'CB-A' => $query->where('level', 'Caberawit')->where('caberawit_level', 'A'),
-            'CB-B' => $query->where('level', 'Caberawit')->where('caberawit_level', 'B'),
-            'CB-C' => $query->where('level', 'Caberawit')->where('caberawit_level', 'C'),
-            'PRA-RMJ' => $query->where('level', 'Pra-Remaja'),
-            'RMJ' => $query->where('level', 'Remaja'),
-            default => $query->where('level', $jenjang),
-        };
+        return RaportTemplate::filterGenerusByJenjang($query, $jenjang);
     }
 
     // ── COMPUTED: daftar template aktif ─────────────────────────────────────
@@ -490,7 +495,8 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         </div>
 
                         <h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-0.5">
-                            {{ $template->jenjang }}
+                            {{-- {{ $template->jenjang }} --}}
+                            {{ $template->jenjang_label }}
                             <span class="text-zinc-500 font-normal">— Semester {{ $template->semester }}</span>
                         </h3>
 
@@ -563,7 +569,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             </button>
             <span>/</span>
             <span class="font-medium text-zinc-900 dark:text-zinc-100">
-                {{ $this->selectedTemplate?->jenjang }} — Semester {{ $this->selectedTemplate?->semester }}
+                {{ $this->selectedTemplate?->jenjang_label }} — Semester {{ $this->selectedTemplate?->semester }}
                 @if ($this->selectedTemplate?->deskripsi)
                     <span class="text-zinc-400 font-normal"> · {{ $this->selectedTemplate->deskripsi }}</span>
                 @endif
@@ -575,7 +581,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             <div>
                 <div class="flex flex-wrap items-center gap-2 mb-0.5">
                     <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
-                        {{ $this->selectedTemplate?->jenjang }} — Semester {{ $this->selectedTemplate?->semester }}
+                        {{ $this->selectedTemplate?->jenjang_label }} — Semester {{ $this->selectedTemplate?->semester }}
                     </h1>
                     @if ($this->selectedTemplate?->assignedLocations->isNotEmpty())
                         <flux:badge color="blue" size="sm">📌 Khusus</flux:badge>
@@ -702,7 +708,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                                 Tidak ada generus cocok dengan "{{ $this->search }}".
                                             @else
                                                 Belum ada generus jenjang
-                                                <strong>{{ $this->selectedTemplate?->jenjang }}</strong>
+                                                <strong>{{ $this->selectedTemplate?->jenjang_label }}</strong>
                                                 {{ $isDesaPjp ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                                             @endif
                                         </p>
@@ -724,7 +730,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         <div class="flex-1">
                             <p class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item['generus']->name }}</p>
                             <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                                {{ $item['generus']->level }}
+                                {{ $item['generus']->caberawit_level ?? $item['generus']->level }}
                                 @if ($isDesaPjp)
                                     · {{ $item['generus']->location->name ?? '-' }}
                                 @endif
@@ -768,7 +774,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             Tidak ada generus cocok dengan "{{ $this->search }}".
                         @else
                             Belum ada generus jenjang
-                            <strong>{{ $this->selectedTemplate?->jenjang }}</strong>
+                            <strong>{{ $this->selectedTemplate?->jenjang_label }}</strong>
                             {{ $isDesaPjp ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                         @endif
                     </p>

@@ -200,9 +200,11 @@ it('halaman entry tanpa periode aktif ditolak dan tidak membuat raport', functio
 it('tanpa templateId, template dipilih otomatis hanya jika tepat satu yang cocok dengan periode', function () {
     $admin = acadAdmin();
     acadActivate($admin, acadYear($admin), 1);
-    $setup = acadSetup();                                   // Caberawit kelas A → CB-A
-    $odd = acadTemplate($admin, ['semester' => 1]);
-    $even = acadTemplate($admin, ['semester' => 2]);        // tidak cocok dengan Semester 1
+    $setup = acadSetup();
+    $setup['generus']->update(['caberawit_level' => 'SD Kelas 1']);
+
+    $odd = acadTemplate($admin, ['jenjang' => 'SD Kelas 1', 'semester' => 1]);
+    $even = acadTemplate($admin, ['jenjang' => 'SD Kelas 1', 'semester' => 2]); // tidak cocok dengan Semester 1
 
     Volt::actingAs($setup['pjp'])->test(PERIOD_ENTRY, ['generusId' => $setup['generus']->id])->assertOk();
 
@@ -213,8 +215,10 @@ it('tanpa templateId, beberapa template yang cocok tidak dipilih otomatis (ambig
     $admin = acadAdmin();
     acadActivate($admin, acadYear($admin), 1);
     $setup = acadSetup();
-    acadTemplate($admin, ['semester' => 1]);
-    acadTemplate($admin, ['semester' => 3]);                // keduanya cocok dengan Semester 1
+    $setup['generus']->update(['caberawit_level' => 'SD Kelas 1']);
+
+    acadTemplate($admin, ['jenjang' => 'SD Kelas 1', 'semester' => 1]);
+    acadTemplate($admin, ['jenjang' => 'SD Kelas 1', 'semester' => 3]); // keduanya cocok dengan Semester 1
 
     Volt::actingAs($setup['pjp'])->test(PERIOD_ENTRY, ['generusId' => $setup['generus']->id])->assertStatus(422);
 
