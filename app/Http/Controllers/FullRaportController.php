@@ -42,29 +42,61 @@ class FullRaportController extends Controller
         // ── 1. Ambil generus dengan relasi yang dibutuhkan ─────────────────
         $generus = Generus::with(['location.tpaHead'])->findOrFail($generusId);
 
-        // Otorisasi terpusat: PJP di luar cakupan (atau tanpa level/lokasi/desa
-        // yang jelas) ditolak. Sebelumnya cakupan yang kosong berarti tanpa filter.
-        abort_unless(
-            app(RaportAccess::class)->canViewGenerus($user, $generus),
-            403,
-            'Anda tidak memiliki akses ke raport generus ini.'
-        );
+        // Otorisasi terpusat (RaportAccess). Dengan ?tahun_ajaran, PJP lama
+        // boleh mengunduh raport yang dibuat di wilayahnya.
+        $access      = app(RaportAccess::class);
+        $canViewNow  = $access->canViewGenerus($user, $generus);
+        $denied      = 'Anda tidak memiliki akses ke raport generus ini.';
 
-        // ── 2. Validasi jenjang ────────────────────────────────────────────
-        $allowedLevels = ['Caberawit', 'Pra-Remaja', 'Remaja'];
-        if (! in_array($generus->level, $allowedLevels)) {
+        // ── 2. Ambil raport sesuai tahun ajaran ────────────────────────────
+        // ?tahun_ajaran=2025/2026 → semua semester pada tahun itu.
+        // Tanpa parameter: perilaku lama (?periode=ID, periode aktif / terbaru).
+        $calendar    = app(AcademicCalendarService::class);
+        $tahunAjaran = trim((string) $request->query('tahun_ajaran', ''));
+
+        if ($tahunAjaran !== '') {
+            $yearEntries = RaportEntry::with(['template', 'values', 'academicPeriod.academicYear', 'location.tpaHead'])
+                ->where('generus_id', $generus->id)
+                ->whereHas('template', fn ($q) => $q->where('tahun_ajaran', $tahunAjaran))
+                ->get()
+                ->sortBy(fn (RaportEntry $e) => $e->template->semester)
+                ->values();
+
+            $yearEntries = $access->viewableEntries($user, $generus, $yearEntries);
+            abort_if(! $canViewNow && $yearEntries->isEmpty(), 403, $denied);
+
+            // Tahun lalu tanpa raport tidak boleh diisi data santri saat ini.
+            $isActiveYear = $tahunAjaran === $calendar->activePeriod()?->academicYear?->name;
+            abort_if($yearEntries->isEmpty() && ! $isActiveYear, 404, 'Tidak ada raport pada tahun ajaran tersebut.');
+
+            $raportEntries = $yearEntries->where('status', 'selesai')->values();
+            $kelasEntry    = $yearEntries->last();
+
+            // Cover & identitas mengikuti kelompok saat raport dibuat.
+            // Hanya di memori, data generus tidak disimpan.
+            if ((! $isActiveYear || ! $canViewNow) && $kelasEntry?->location) {
+                $generus->setAttribute('location_id', $kelasEntry->location_id);
+                $generus->setRelation('location', $kelasEntry->location);
+            }
+        } else {
+            abort_unless($canViewNow, 403, $denied);
+
+            $periodId = $request->query('periode');
+            if ($periodId !== null) {
+                $periodId = (int) $periodId;
+                abort_unless(AcademicPeriod::whereKey($periodId)->exists(), 404, 'Periode akademik tidak ditemukan.');
+            }
+
+            $kelasEntry    = $calendar->entryForFullRaport($generus, $periodId ?: null);
+            $raportEntries = collect([$kelasEntry])->filter();
+        }
+
+        // ── 3. Validasi jenjang ────────────────────────────────────────────
+        // Hanya untuk santri tanpa raport: riwayat santri yang sudah naik
+        // jenjang harus tetap bisa diunduh.
+        if (! $kelasEntry && ! in_array($generus->level, ['Caberawit', 'Pra-Remaja', 'Remaja'])) {
             abort(403, 'Full Raport hanya tersedia untuk jenjang Caberawit, Pra Remaja, dan Remaja.');
         }
-
-        // ── 3. Ambil raport entry terbaru yang sudah selesai ───────────────
-        // Periode bisa diminta lewat ?periode=ID; jika tidak, periode aktif / terbaru.
-        $periodId = $request->query('periode');
-        if ($periodId !== null) {
-            $periodId = (int) $periodId;
-            abort_unless(AcademicPeriod::whereKey($periodId)->exists(), 404, 'Periode akademik tidak ditemukan.');
-        }
-
-        $entry = app(AcademicCalendarService::class)->entryForFullRaport($generus, $periodId ?: null);
 
         // ── 4. Siapkan aset gambar ─────────────────────────────────────────
         $assetPaths = $this->resolveAssets();
@@ -72,8 +104,8 @@ class FullRaportController extends Controller
         // ── 5. Generate tiap bagian sebagai PDF binary string ──────────────
         $parts = [];
         $parts[] = $this->buildCoverPdf($generus, $assetPaths);
-        $parts[] = $this->buildBiodataPdf($generus, $assetPaths['logoPath']);
-        if ($entry) {
+        $parts[] = $this->buildBiodataPdf($generus, $assetPaths['logoPath'], $kelasEntry?->template->jenjang_label);
+        foreach ($raportEntries as $entry) {
             $parts[] = $this->buildRaportPdf($entry, $generus, $assetPaths['logoPath']);
         }
 
@@ -81,7 +113,9 @@ class FullRaportController extends Controller
         $mergedPdf = $this->mergePdfs($parts);
 
         // ── 7. Kembalikan sebagai download ─────────────────────────────────
-        $filename = 'Full_Raport_' . Str::slug($generus->name) . '.pdf';
+        $filename = 'Full_Raport_' . Str::slug($generus->name)
+            . ($tahunAjaran !== '' ? '_' . Str::slug(str_replace('/', '-', $tahunAjaran)) : '')
+            . '.pdf';
 
         return response($mergedPdf, 200, [
             'Content-Type'        => 'application/pdf',
@@ -122,10 +156,10 @@ class FullRaportController extends Controller
         ->output();
     }
 
-    private function buildBiodataPdf(Generus $generus, string $logoPath): string
+    private function buildBiodataPdf(Generus $generus, string $logoPath, ?string $kelas = null): string
     {
         return Pdf::loadView('pjp-wilayah.e-raport.biodata-pdf', array_merge(
-            $this->buildBiodataData($generus),
+            $this->buildBiodataData($generus, $kelas),
             ['logoPath' => $logoPath]
         ))
         ->setPaper('a4', 'portrait')
@@ -231,7 +265,7 @@ class FullRaportController extends Controller
     // DATA BUILDERS
     // ─────────────────────────────────────────────────────────────────────────
 
-    private function buildBiodataData(Generus $generus): array
+    private function buildBiodataData(Generus $generus, ?string $kelasRaport = null): array
     {
         $tpaHead = $generus->location?->tpaHead;
 
@@ -248,13 +282,16 @@ class FullRaportController extends Controller
         //     ? 'Caberawit ' . $generus->caberawit_level
         //     : ($generus->level ?? '-');
 
-        $kelas = $generus->caberawit_level
+        // Kelas saat raport dibuat; data santri saat ini hanya sebagai cadangan.
+        $kelas = $kelasRaport ?: ($generus->caberawit_level
             ? ($generus->level . ' (' . $generus->caberawit_level . ')')
-            : ($generus->level ?? '-');
+            : ($generus->level ?? '-'));
 
-        $namaAyah = '-';
-        $namaIbu  = '-';
-        if ($generus->parent_name) {
+        // Sama dengan BiodataPreviewController: father_name / mother_name,
+        // parent_name hanya untuk data lama.
+        $namaAyah = $generus->father_name ?: '-';
+        $namaIbu  = $generus->mother_name ?: '-';
+        if (! $generus->father_name && ! $generus->mother_name && $generus->parent_name) {
             $parts    = preg_split('/[&\/]|[Dd]an/', $generus->parent_name, 2);
             $namaAyah = trim($parts[0] ?? '-') ?: '-';
             $namaIbu  = trim($parts[1] ?? '-') ?: '-';

@@ -1,5 +1,6 @@
 <?php
 
+use Flux\Flux;
 use Livewire\Volt\Component;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -212,7 +213,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public function startFilling(int $generusId): void
     {
         if (app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod() === null) {
-            $this->dispatch('notify', type: 'error', message: 'Belum ada periode akademik aktif, sehingga raport baru belum dapat dibuat.');
+            Flux::toast(text: 'Belum ada periode akademik aktif, sehingga raport baru belum dapat dibuat.', variant: 'danger');
 
             return;
         }
@@ -235,7 +236,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     public function statusColor(string $status): string
     {
         return match ($status) {
-            'selesai' => 'lime',
+            'selesai' => 'green',
             'sedang-diisi' => 'blue',
             default => 'zinc',
         };
@@ -269,7 +270,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         // PJP hanya bisa hapus entry di wilayahnya sendiri (kelompok / desa)
         if (!$this->canManageEntry($entry)) {
-            $this->dispatch('notify', type: 'error', message: 'Anda tidak memiliki akses untuk menghapus data ini.');
+            Flux::toast(text: 'Anda tidak memiliki akses untuk menghapus data ini.', variant: 'danger');
             return;
         }
 
@@ -290,15 +291,16 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         try {
             app(\App\Services\ERaport\AcademicCalendarService::class)->assertEntryEditable($entry);
         } catch (\App\Exceptions\ERaport\AcademicCalendarException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            Flux::toast(text: $e->getMessage(), variant: 'danger');
             $this->deleteEntryModalOpen = false;
             $this->deleteEntryId = null;
             return;
         }
 
         $entry->delete();
+        unset($this->generusData);
 
-        $this->dispatch('notify', type: 'success', message: 'Data raport generus berhasil dihapus');
+        Flux::toast(text: 'Data raport generus berhasil dihapus', variant: 'success');
         $this->deleteEntryModalOpen = false;
         $this->deleteEntryId = null;
     }
@@ -315,7 +317,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
 
         // Hak koreksi diperiksa lewat Policy (terpisah dari hak melihat/mengelola)
         if (!Gate::allows('reopen', $entry)) {
-            $this->dispatch('notify', type: 'error', message: 'Anda tidak memiliki akses untuk mengedit data ini.');
+            Flux::toast(text: 'Anda tidak memiliki akses untuk mengedit data ini.', variant: 'danger');
             return;
         }
 
@@ -345,12 +347,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         try {
             app(RaportCorrectionService::class)->reopen(Auth::user(), $entry, $this->unlockReason);
         } catch (RaportCorrectionException $e) {
-            $this->dispatch('notify', type: 'error', message: $e->getMessage());
+            Flux::toast(text: $e->getMessage(), variant: 'danger');
             $this->cancelUnlock();
             return;
         } catch (\Throwable $e) {
             report($e);
-            $this->dispatch('notify', type: 'error', message: 'Raport gagal dibuka kembali. Tidak ada perubahan yang tersimpan.');
+            Flux::toast(text: 'Raport gagal dibuka kembali. Tidak ada perubahan yang tersimpan.', variant: 'danger');
             $this->cancelUnlock();
             return;
         }
@@ -374,51 +376,48 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
     }
 }; ?>
 
-<div class="flex h-full w-full flex-1 flex-col gap-4 md:gap-6">
+<div class="flex h-full w-full flex-1 flex-col gap-6">
 
     {{-- ════════════════════════════════════════════════════════════════════ --}}
     {{-- VIEW 1: DAFTAR TEMPLATE AKTIF                                       --}}
     {{-- ════════════════════════════════════════════════════════════════════ --}}
     @if (!$this->selectedTemplateId)
 
-        {{-- PERIODE AKADEMIK AKTIF + FILTER --}}
-        @php $activePeriod = app(\App\Services\ERaport\AcademicCalendarService::class)->activePeriod(); @endphp
-        @if ($activePeriod)
-            <div class="text-sm text-zinc-600 dark:text-zinc-300">
-                Periode aktif: <strong>{{ $activePeriod->name }}</strong> · TA {{ $activePeriod->academicYear->name }}
-            </div>
-        @endif
-
-        <div class="max-w-xs">
-            <label class="text-xs font-medium text-zinc-600 dark:text-zinc-400" for="periodFilter">Tampilkan periode</label>
-            @php $allYears = app(\App\Services\ERaport\AcademicCalendarService::class)->allYears(); @endphp
-            <select id="periodFilter" wire:model.live="periodFilter"
-                class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm px-3 py-2">
-                <option value="">Semua periode</option>
-                @if ($activePeriod)
-                    <option value="{{ $activePeriod->id }}">Periode aktif ({{ $activePeriod->name }} · {{ $activePeriod->academicYear->name }})</option>
-                @endif
-                <option value="legacy">Data lama (tanpa periode akademik)</option>
-                @if ($allYears->isNotEmpty())
-                    <optgroup label="Tahun Ajaran (riwayat)">
-                        @foreach ($allYears as $year)
-                            <option value="year:{{ $year->id }}">
-                                {{ $year->name }} ({{ $year->status === 'active' ? 'Aktif' : 'Nonaktif' }})
-                            </option>
-                        @endforeach
-                    </optgroup>
-                @endif
-            </select>
-        </div>
+        @php
+            $calendar = app(\App\Services\ERaport\AcademicCalendarService::class);
+            $activePeriod = $calendar->activePeriod();
+            $allYears = $calendar->allYears();
+        @endphp
 
         {{-- HEADER --}}
         <div>
-            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">
-                Data Raport Kelompok
-            </h1>
-            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                Pilih template raport untuk melihat daftar generus.
-            </p>
+            <h1 class="text-xl md:text-2xl font-bold text-zinc-800 dark:text-zinc-100">Data Raport Kelompok</h1>
+            <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">Pilih template raport untuk melihat daftar generus.</p>
+        </div>
+
+        {{-- FILTER PERIODE --}}
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+            <flux:select wire:model.live="periodFilter" label="Tampilkan periode" class="w-full sm:w-80">
+                <flux:select.option value="">Semua periode</flux:select.option>
+                @if ($activePeriod)
+                    <flux:select.option value="{{ $activePeriod->id }}">Periode aktif ({{ $activePeriod->name }} · {{ $activePeriod->academicYear->name }})</flux:select.option>
+                @endif
+                <flux:select.option value="legacy">Data lama (tanpa periode akademik)</flux:select.option>
+                @if ($allYears->isNotEmpty())
+                    <optgroup label="Tahun Ajaran (riwayat)">
+                        @foreach ($allYears as $year)
+                            <flux:select.option value="year:{{ $year->id }}">
+                                {{ $year->name }} ({{ $year->status === 'active' ? 'Aktif' : 'Nonaktif' }})
+                            </flux:select.option>
+                        @endforeach
+                    </optgroup>
+                @endif
+            </flux:select>
+            @if ($activePeriod)
+                <p class="text-sm text-zinc-600 dark:text-zinc-300">
+                    Periode aktif: <strong>{{ $activePeriod->name }}</strong>, TA {{ $activePeriod->academicYear->name }}
+                </p>
+            @endif
         </div>
 
         {{-- GRID TEMPLATE CARDS - Mobile: 1 col, sm: 2 col, lg: 3 col --}}
@@ -426,7 +425,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             <div
                 class="flex flex-col items-center justify-center gap-3 px-4 py-16 md:py-20
                 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
-                <flux:icon.document-text class="size-10 text-zinc-300 dark:text-zinc-700" />
+                <flux:icon.document-text class="size-10 sm:size-12 text-zinc-400 dark:text-zinc-600 opacity-40" />
                 <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                     Belum ada template raport yang dipublikasikan.
                 </p>
@@ -475,29 +474,30 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         $pct = $totalGenerus > 0 ? round(($totalSelesai / $totalGenerus) * 100) : 0;
                     @endphp
 
-                    <button wire:click="selectTemplate({{ $template->id }})"
+                    <button type="button" wire:key="template-{{ $template->id }}" wire:click="selectTemplate({{ $template->id }})"
                         class="group text-left bg-white dark:bg-zinc-900
                                border border-zinc-200 dark:border-zinc-700
-                               hover:border-blue-400 dark:hover:border-blue-500
-                               hover:shadow-md rounded-xl p-4 md:p-6 shadow-sm
+                               hover:border-primary dark:hover:border-blue-400
+                               active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-primary
+                               hover:shadow-md rounded-xl p-4 sm:p-5 shadow-sm
                                transition-all duration-200 cursor-pointer w-full">
 
                         <div class="flex items-start justify-between mb-3">
                             <div class="flex flex-wrap gap-1.5">
-                                <flux:badge color="lime" size="sm">✅ Aktif</flux:badge>
+                                <flux:badge color="green" size="sm">Aktif</flux:badge>
                                 @if ($template->assignedLocations->isNotEmpty())
-                                    <flux:badge color="blue" size="sm">📌 Khusus</flux:badge>
+                                    <flux:badge color="purple" size="sm">Khusus</flux:badge>
                                 @endif
                             </div>
                             <flux:icon.chevron-right
-                                class="size-4 text-zinc-400 group-hover:text-blue-500
+                                class="size-4 text-zinc-400 group-hover:text-primary dark:text-zinc-500 dark:group-hover:text-blue-400
                                        group-hover:translate-x-0.5 transition-all" />
                         </div>
 
                         <h3 class="text-base md:text-lg font-bold text-zinc-900 dark:text-zinc-100 mb-0.5">
                             {{-- {{ $template->jenjang }} --}}
                             {{ $template->jenjang_label }}
-                            <span class="text-zinc-500 font-normal">— Semester {{ $template->semester }}</span>
+                            <span class="text-zinc-500 dark:text-zinc-400 font-normal">— Semester {{ $template->semester }}</span>
                         </h3>
 
                         <p class="text-sm text-zinc-500 dark:text-zinc-400 {{ $template->deskripsi ? 'mb-1' : 'mb-3' }}">
@@ -505,7 +505,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         </p>
 
                         @if ($template->deskripsi)
-                            <p class="text-xs font-medium text-blue-600 dark:text-blue-400 mb-3 leading-snug">
+                            <p class="text-xs font-medium text-primary dark:text-blue-400 mb-3 leading-snug">
                                 {{ $template->deskripsi }}
                             </p>
                         @endif
@@ -513,24 +513,12 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         {{-- Badge breakdown status --}}
                         @if ($totalGenerus > 0)
                             <div class="flex flex-wrap gap-1.5 mb-3">
-                                <span
-                                    class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
-                                             bg-lime-50 text-lime-700 dark:bg-lime-900/30 dark:text-lime-400 border border-lime-200 dark:border-lime-800">
-                                    ✅ {{ $totalSelesai }} selesai
-                                </span>
+                                <flux:badge size="sm" color="green">{{ $totalSelesai }} selesai</flux:badge>
                                 @if ($totalSedang > 0)
-                                    <span
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
-                                                 bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
-                                        🔄 {{ $totalSedang }} sedang
-                                    </span>
+                                    <flux:badge size="sm" color="blue">{{ $totalSedang }} sedang diisi</flux:badge>
                                 @endif
                                 @if ($totalBelum > 0)
-                                    <span
-                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold
-                                                 bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700">
-                                        ⏳ {{ $totalBelum }} belum
-                                    </span>
+                                    <flux:badge size="sm" color="zinc">{{ $totalBelum }} belum diisi</flux:badge>
                                 @endif
                             </div>
                         @endif
@@ -547,7 +535,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                             </div>
                             @if ($totalGenerus > 0)
                                 <div class="w-full bg-zinc-100 dark:bg-zinc-800 rounded-full h-1.5">
-                                    <div class="bg-lime-500 h-1.5 rounded-full transition-all"
+                                    <div class="bg-emerald-500 dark:bg-emerald-400 h-1.5 rounded-full transition-all"
                                         style="width: {{ $pct }}%"></div>
                                 </div>
                             @endif
@@ -564,14 +552,14 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- BREADCRUMB --}}
         <div class="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
             <button wire:click="backToTemplates"
-                class="hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors min-h-11 flex items-center">
+                class="hover:text-primary dark:hover:text-zinc-200 transition-colors min-h-11 flex items-center">
                 Data Raport Kelompok
             </button>
             <span>/</span>
             <span class="font-medium text-zinc-900 dark:text-zinc-100">
                 {{ $this->selectedTemplate?->jenjang_label }} — Semester {{ $this->selectedTemplate?->semester }}
                 @if ($this->selectedTemplate?->deskripsi)
-                    <span class="text-zinc-400 font-normal"> · {{ $this->selectedTemplate->deskripsi }}</span>
+                    <span class="text-zinc-400 dark:text-zinc-500 font-normal"> · {{ $this->selectedTemplate->deskripsi }}</span>
                 @endif
             </span>
         </div>
@@ -584,7 +572,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                         {{ $this->selectedTemplate?->jenjang_label }} — Semester {{ $this->selectedTemplate?->semester }}
                     </h1>
                     @if ($this->selectedTemplate?->assignedLocations->isNotEmpty())
-                        <flux:badge color="blue" size="sm">📌 Khusus</flux:badge>
+                        <flux:badge color="purple" size="sm">Khusus</flux:badge>
                     @endif
                 </div>
                 <p class="text-sm text-zinc-500 dark:text-zinc-400 {{ $this->selectedTemplate?->deskripsi ? 'mt-0' : 'mt-1' }}">
@@ -592,7 +580,7 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                     {{ Auth::user()->pjp_level === 'desa' ? 'di wilayah desa Anda.' : 'di kelompok Anda.' }}
                 </p>
                 @if ($this->selectedTemplate?->deskripsi)
-                    <p class="text-xs font-medium text-blue-600 dark:text-blue-400 mt-0.5">
+                    <p class="text-xs font-medium text-primary dark:text-blue-400 mt-0.5">
                         {{ $this->selectedTemplate->deskripsi }}
                     </p>
                 @endif
@@ -606,9 +594,9 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- SEARCH & FILTER --}}
         <div
             class="flex flex-col sm:flex-row gap-3
-            bg-white dark:bg-zinc-900 p-4 md:p-6 rounded-xl
+            bg-white dark:bg-zinc-900 p-4 rounded-xl
             border border-zinc-200 dark:border-zinc-700 shadow-sm">
-            <flux:input wire:model.live.debounce.300ms="search" icon="magnifying-glass"
+            <flux:input wire:model.live.debounce.400ms="search" icon="magnifying-glass"
                 placeholder="Cari nama generus..." class="w-full sm:flex-1" />
 
             @if (Auth::user()->pjp_level === 'desa')
@@ -625,38 +613,22 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         {{-- TABLE DESKTOP --}}
         <div class="hidden md:block overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
             <div class="overflow-x-auto">
-                <table class="w-full table-fixed text-left text-sm text-zinc-600 dark:text-zinc-400">
+                <table class="w-full table-fixed text-left text-sm divide-y divide-zinc-200 dark:divide-zinc-700">
                     @php $isDesaPjp = Auth::user()->pjp_level === 'desa'; @endphp
-                    <colgroup>
-                        @if ($isDesaPjp)
-                            <col style="width: 6%">  {{-- No --}}
-                            <col style="width: 28%"> {{-- Nama Generus --}}
-                            <col style="width: 20%"> {{-- Kelompok --}}
-                            <col style="width: 18%"> {{-- Status Raport --}}
-                            <col style="width: 28%"> {{-- Aksi --}}
-                        @else
-                            <col style="width: 8%">  {{-- No --}}
-                            <col style="width: 42%"> {{-- Nama Generus --}}
-                            <col style="width: 22%"> {{-- Status Raport --}}
-                            <col style="width: 28%"> {{-- Aksi: bisa berisi hingga 3 tombol ikon 44px --}}
-                        @endif
-                    </colgroup>
-                    <thead
-                        class="bg-zinc-50 dark:bg-zinc-800 text-xs uppercase font-semibold
-                                  text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-700">
+                    <thead class="bg-zinc-50 dark:bg-zinc-800">
                         <tr>
-                            <th class="px-4 py-3">No</th>
-                            <th class="px-4 py-3">Nama Generus</th>
+                            <th class="w-16 px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">No</th>
+                            <th class="px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Nama Generus</th>
                             @if ($isDesaPjp)
-                                <th class="px-4 py-3">Kelompok</th>
+                                <th class="w-1/5 px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Kelompok</th>
                             @endif
-                            <th class="px-4 py-3">Status Raport</th>
-                            <th class="px-4 py-3 text-center">Aksi</th>
+                            <th class="w-36 px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Status Raport</th>
+                            <th class="w-48 text-right px-4 py-3 text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Aksi</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700 bg-white dark:bg-zinc-900">
+                    <tbody class="divide-y divide-zinc-100 dark:divide-zinc-800 bg-white dark:bg-zinc-900">
                         @forelse ($this->generusData as $item)
-                            <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
+                            <tr wire:key="row-{{ $item['generus']->id }}" class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors">
                                 <td class="px-4 py-3 text-sm font-medium text-zinc-500 dark:text-zinc-400">
                                     {{ $loop->iteration }}
                                 </td>
@@ -669,40 +641,42 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                                     </td>
                                 @endif
                                 <td class="px-4 py-3 whitespace-nowrap">
-                                    <flux:badge :color="$this->statusColor($item['status'])">
+                                    <flux:badge size="sm" :color="$this->statusColor($item['status'])">
                                         {{ $this->statusLabel($item['status']) }}
                                     </flux:badge>
                                 </td>
-                                <td class="px-4 py-3 text-center space-x-1 flex justify-center items-center whitespace-nowrap">
+                                <td class="px-4 py-3">
+                                    <div class="flex items-center justify-end gap-1">
                                     @if ($item['status'] !== 'selesai')
                                         <flux:button wire:click="startFilling({{ $item['generus']->id }})"
                                             icon="pencil" variant="ghost" class="min-h-11 min-w-11"
-                                            title="Isi Raport" />
+                                            title="Isi Raport" aria-label="Isi Raport" />
                                     @endif
                                     @if ($item['entry'])
                                         <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)"
                                             icon="eye" variant="ghost" class="min-h-11 min-w-11"
-                                            title="Lihat Detail" wire:navigate />
+                                            title="Lihat Detail" aria-label="Lihat Detail" wire:navigate />
                                         @if ($item['status'] === 'selesai' && $this->canManageEntry($item['entry']))
                                             <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
                                                 icon="pencil-square" variant="ghost"
                                                 class="min-h-11 min-w-11 text-amber-600 dark:text-amber-400"
-                                                title="Edit Raport" />
+                                                title="Edit Raport" aria-label="Edit Raport" />
                                         @endif
                                         @if ($this->canManageEntry($item['entry']))
                                             <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})"
                                                 icon="trash" variant="ghost"
-                                                class="min-h-11 min-w-11 text-red-600 dark:text-red-400"
-                                                title="Hapus Data Raport" />
+                                                class="min-h-11 min-w-11 text-danger-600 dark:text-danger-400"
+                                                title="Hapus Data Raport" aria-label="Hapus Data Raport" />
                                         @endif
                                     @endif
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="{{ $isDesaPjp ? 5 : 4 }}" class="px-4 py-12 text-center">
                                     <div class="flex flex-col items-center gap-2">
-                                        <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
+                                        <flux:icon.users class="size-10 sm:size-12 text-zinc-400 dark:text-zinc-600 opacity-40" />
                                         <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                                             @if ($this->search)
                                                 Tidak ada generus cocok dengan "{{ $this->search }}".
@@ -722,53 +696,53 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         </div>
 
         {{-- MOBILE CARDS VIEW --}}
-        <div class="md:hidden space-y-3">
+        <div class="md:hidden grid grid-cols-1 gap-4">
             @forelse ($this->generusData as $item)
-                <div
-                    class="bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg p-4 shadow-sm">
-                    <div class="flex items-start justify-between mb-3">
-                        <div class="flex-1">
-                            <p class="font-semibold text-zinc-900 dark:text-zinc-100">{{ $item['generus']->name }}</p>
-                            <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                <div wire:key="card-{{ $item['generus']->id }}" class="flex flex-col p-4 sm:p-5 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
+                    <div class="flex items-center gap-3">
+                        <div class="size-10 shrink-0 rounded-full bg-primary/10 dark:bg-primary/30 flex items-center justify-center text-sm font-bold text-primary dark:text-blue-300">
+                            {{ mb_strtoupper(mb_substr($item['generus']->name, 0, 1)) }}
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-sm text-zinc-800 dark:text-zinc-100 truncate">{{ $item['generus']->name }}</p>
+                            <p class="text-xs text-zinc-400 dark:text-zinc-500 truncate">
                                 {{ $item['generus']->caberawit_level ?? $item['generus']->level }}
                                 @if ($isDesaPjp)
                                     · {{ $item['generus']->location->name ?? '-' }}
                                 @endif
                             </p>
                         </div>
-                        <flux:badge :color="$this->statusColor($item['status'])">
+                        <flux:badge size="sm" class="shrink-0" :color="$this->statusColor($item['status'])">
                             {{ $this->statusLabel($item['status']) }}
                         </flux:badge>
                     </div>
-                    <div class="flex gap-2">
+                    <div class="grid grid-cols-2 gap-2 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
                         @if ($item['status'] !== 'selesai')
-                            <flux:button wire:click="startFilling({{ $item['generus']->id }})" icon="pencil"
-                                class="flex-1 justify-center" size="sm">
-                                Isi
-                            </flux:button>
+                            <button type="button" wire:click="startFilling({{ $item['generus']->id }})" class="min-h-11 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 bg-primary/10 hover:bg-primary/20 text-primary dark:bg-primary/20 dark:hover:bg-primary/30 dark:text-blue-300">
+                                <flux:icon.pencil class="size-3.5 shrink-0" /> Isi
+                            </button>
                         @endif
                         @if ($item['entry'])
-                            <flux:button :href="route('pjp-wilayah.e-raport.detail', $item['entry']->id)" icon="eye"
-                                class="flex-1 justify-center" size="sm" variant="ghost" wire:navigate>
-                                Lihat
-                            </flux:button>
+                            <a href="{{ route('pjp-wilayah.e-raport.detail', $item['entry']->id) }}" wire:navigate class="min-h-11 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 bg-zinc-50 hover:bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:hover:bg-zinc-700 dark:text-zinc-300">
+                                <flux:icon.eye class="size-3.5 shrink-0" /> Detail
+                            </a>
                             @if ($item['status'] === 'selesai' && $this->canManageEntry($item['entry']))
-                                <flux:button wire:click="confirmUnlockEntry({{ $item['entry']->id }})"
-                                    icon="pencil-square" size="sm" variant="ghost"
-                                    class="text-amber-600 dark:text-amber-400" title="Edit" />
+                                <button type="button" wire:click="confirmUnlockEntry({{ $item['entry']->id }})" class="min-h-11 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 bg-amber-50 hover:bg-amber-100 text-amber-600 dark:bg-amber-900/20 dark:hover:bg-amber-900/40 dark:text-amber-400">
+                                    <flux:icon.pencil-square class="size-3.5 shrink-0" /> Edit
+                                </button>
                             @endif
                             @if ($this->canManageEntry($item['entry']))
-                                <flux:button wire:click="confirmDeleteEntry({{ $item['entry']->id }})" icon="trash"
-                                    size="sm" variant="ghost" class="text-red-600 dark:text-red-400"
-                                    title="Hapus" />
+                                <button type="button" wire:click="confirmDeleteEntry({{ $item['entry']->id }})" class="min-h-11 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors active:scale-95 bg-danger-50 hover:bg-danger-100 text-danger-600 dark:bg-danger-900/20 dark:hover:bg-danger-900/40 dark:text-danger-400">
+                                    <flux:icon.trash class="size-3.5 shrink-0" /> Hapus
+                                </button>
                             @endif
                         @endif
                     </div>
                 </div>
             @empty
                 <div
-                    class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-lg border border-zinc-200 dark:border-zinc-700">
-                    <flux:icon.users class="size-8 text-zinc-300 dark:text-zinc-700" />
+                    class="flex flex-col items-center justify-center gap-2 py-12 bg-white dark:bg-zinc-900 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm px-4 text-center">
+                    <flux:icon.users class="size-10 sm:size-12 text-zinc-400 dark:text-zinc-600 opacity-40" />
                     <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
                         @if ($this->search)
                             Tidak ada generus cocok dengan "{{ $this->search }}".
@@ -789,11 +763,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         <div class="space-y-4 p-5 sm:p-6">
             <div class="flex items-start gap-3">
                 <div
-                    class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-danger-100 dark:bg-danger-900/30">
-                    <flux:icon.trash class="size-5 text-danger-600 dark:text-danger-400" />
+                    class="shrink-0 mt-0.5 flex size-10 items-center justify-center rounded-full bg-danger-100 dark:bg-danger-900/30">
+                    <flux:icon.exclamation-triangle class="size-5 text-danger-600 dark:text-danger-400" />
                 </div>
                 <div>
-                    <h2 class="font-bold text-zinc-900 dark:text-white">Hapus Data Raport Generus?</h2>
+                    <h2 class="text-base font-semibold text-zinc-800 dark:text-zinc-100">Hapus Data Raport Generus?</h2>
                     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                         Semua nilai yang sudah diisi untuk generus ini akan terhapus permanen.
                         Tindakan ini tidak dapat dibatalkan.
@@ -801,14 +775,15 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
                 </div>
             </div>
             <div
-                class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
                 <flux:button type="button" wire:click="cancelDeleteEntry()" variant="ghost"
                     class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
                 <flux:button type="button" wire:click="deleteEntry()" variant="danger"
-                    class="w-full sm:w-auto justify-center">
-                    Hapus
+                    wire:loading.attr="disabled" wire:target="deleteEntry" class="w-full sm:w-auto justify-center">
+                    <span wire:loading.remove wire:target="deleteEntry">Ya, Hapus</span>
+                    <span wire:loading wire:target="deleteEntry">Menghapus...</span>
                 </flux:button>
             </div>
         </div>
@@ -819,11 +794,11 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
         <div class="space-y-4 p-5 sm:p-6">
             <div class="flex items-start gap-3">
                 <div
-                    class="shrink-0 mt-0.5 flex size-9 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
+                    class="shrink-0 mt-0.5 flex size-10 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/30">
                     <flux:icon.pencil-square class="size-5 text-amber-600 dark:text-amber-400" />
                 </div>
                 <div>
-                    <h2 class="font-bold text-zinc-900 dark:text-white">Edit Raport yang Sudah Selesai?</h2>
+                    <h2 class="text-base font-semibold text-zinc-800 dark:text-zinc-100">Edit Raport yang Sudah Selesai?</h2>
                     <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
                         Raport yang sudah diselesaikan akan dibuka kembali agar dapat diperbaiki.
                         Status menjadi <strong>Sedang Diisi</strong>; tindakan ini dicatat dalam riwayat.
@@ -833,17 +808,18 @@ new #[Layout('components.layouts.app')] #[Title('Data Raport Kelompok')] class e
             <flux:textarea wire:model="unlockReason" label="Alasan Koreksi" rows="3" maxlength="1000"
                 placeholder="Jelaskan apa yang perlu dikoreksi…" />
             @error('unlockReason')
-                <p class="text-sm text-red-600 dark:text-red-400" role="alert">{{ $message }}</p>
+                <p class="text-sm text-danger-600 dark:text-danger-400" role="alert">{{ $message }}</p>
             @enderror
             <div
-                class="flex flex-col-reverse sm:flex-row gap-2 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
+                class="flex flex-col-reverse sm:flex-row gap-3 sm:justify-end border-t border-zinc-200 dark:border-zinc-700 pt-4">
                 <flux:button type="button" wire:click="cancelUnlock()" variant="ghost"
                     class="w-full sm:w-auto justify-center">
                     Batal
                 </flux:button>
                 <flux:button type="button" wire:click="unlockAndEdit()" variant="primary" icon="pencil-square"
-                    class="w-full sm:w-auto justify-center">
-                    Konfirmasi Buka Kembali
+                    wire:loading.attr="disabled" wire:target="unlockAndEdit" class="w-full sm:w-auto justify-center">
+                    <span wire:loading.remove wire:target="unlockAndEdit">Buka Kembali</span>
+                    <span wire:loading wire:target="unlockAndEdit">Membuka...</span>
                 </flux:button>
             </div>
         </div>

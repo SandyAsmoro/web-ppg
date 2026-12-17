@@ -4,7 +4,9 @@ namespace App\Services\ERaport;
 
 use App\Models\Generus;
 use App\Models\Location;
+use App\Models\RaportEntry;
 use App\Models\User;
+use Illuminate\Support\Collection;
 
 /**
  * Satu-satunya tempat aturan cakupan wilayah E-Raport didefinisikan.
@@ -68,6 +70,25 @@ class RaportAccess
         return $user->hasRole('super-admin')
             || $this->isRaportAdmin($user)
             || $this->pjpCoversLocation($user, $generus->location);
+    }
+
+    /**
+     * Raport generus yang boleh dilihat/diunduh. Jika generus masih dalam
+     * cakupan: semua. Jika sudah pindah: hanya raport yang dibuat di wilayah
+     * pengguna (lokasi tersimpan pada entry).
+     *
+     * @param  Collection<int, RaportEntry>  $entries  milik $generus
+     * @return Collection<int, RaportEntry>
+     */
+    public function viewableEntries(User $user, Generus $generus, Collection $entries): Collection
+    {
+        if ($this->canViewGenerus($user, $generus)) {
+            return $entries;
+        }
+
+        return $entries
+            ->filter(fn (RaportEntry $e) => $this->pjpCoversLocation($user, $e->location))
+            ->values();
     }
 
     /** Boleh mengisi raport generus ini (hanya PJP dalam cakupannya). */

@@ -7,6 +7,8 @@ use Livewire\Attributes\Computed;
 use Livewire\WithPagination;
 use App\Models\Generus;
 use App\Models\RaportEntry;
+use App\Models\RaportTemplate;
+use App\Services\ERaport\AcademicCalendarService;
 use Illuminate\Support\Facades\Auth;
 
 new #[Layout('components.layouts.app')] #[Title('Full Raport')]
@@ -21,19 +23,35 @@ class extends Component {
     public function updatedFilterLevel(): void  { $this->resetPage(); }
     public function updatedFilterGender(): void { $this->resetPage(); }
 
-    /**
-     * Daftar generus — hanya jenjang yang didukung cover + raport.
-     */
-    #[Computed]
-    public function generuses()
+    public string $tahunAjaran = '';
+
+    public function mount(): void
     {
-        $user  = Auth::user();
-        $query = Generus::with(['location'])->whereNull('deleted_at');
+        $this->tahunAjaran = $this->activeYear() ?: (string) array_key_first(array_flip($this->years));
+    }
 
-        // Hanya jenjang yang didukung
-        $query->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja']);
+    public function updatedTahunAjaran(): void { $this->resetPage(); }
 
-        // Scope per role
+    #[Computed]
+    public function activeYear(): string
+    {
+        return (string) app(AcademicCalendarService::class)->activePeriod()?->academicYear?->name;
+    }
+
+    /** Tahun ajaran yang sudah punya raport, ditambah tahun ajaran aktif. */
+    #[Computed]
+    public function years(): array
+    {
+        return RaportTemplate::whereIn('id', RaportEntry::select('template_id'))
+            ->pluck('tahun_ajaran')
+            ->push($this->activeYear)
+            ->filter()->unique()->sortDesc()->values()->all();
+    }
+
+    private function scopeWilayah($query)
+    {
+        $user = Auth::user();
+
         if ($user->hasRole('pjp-wilayah')) {
             if ($user->pjp_level === 'kelompok' && $user->location_id) {
                 $query->where('location_id', $user->location_id);
@@ -42,38 +60,85 @@ class extends Component {
             }
         }
 
+        return $query;
+    }
+
+    private function yearEntries()
+    {
+        return RaportEntry::whereHas('template', fn ($q) => $q->where('tahun_ajaran', $this->tahunAjaran));
+    }
+
+    /**
+     * Tahun aktif: semua santri saat ini. Tahun lalu: hanya santri yang punya
+     * raport pada tahun itu, berdasarkan wilayah dan kelas saat raport dibuat.
+     */
+    #[Computed]
+    public function generuses()
+    {
+        $isActive = $this->tahunAjaran === $this->activeYear;
+        $query = Generus::with(['location'])->whereNull('deleted_at');
+
+        if ($isActive) {
+            $this->scopeWilayah($query)
+                ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja'])
+                ->when($this->filterLevel, fn ($q) => $q->where('level', $this->filterLevel));
+        } else {
+            $prefix = ['Caberawit' => 'CB', 'Pra-Remaja' => 'PRA', 'Remaja' => 'RMJ'][$this->filterLevel] ?? null;
+            $entries = $this->scopeWilayah($this->yearEntries())
+                ->when($prefix, fn ($q) => $q->whereHas('template', fn ($t) => $t->where('jenjang', 'like', "{$prefix}%")));
+
+            $query->whereIn('id', $entries->select('generus_id'));
+        }
+
         return $query
             ->when($this->search,       fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
-            ->when($this->filterLevel,  fn ($q) => $q->where('level', $this->filterLevel))
             ->when($this->filterGender, fn ($q) => $q->where('gender', $this->filterGender))
             ->orderBy('name')
             ->paginate(20);
     }
 
-    /**
-     * ID generus yang sudah punya raport entry berstatus 'selesai'.
-     * Dipakai untuk menampilkan badge dan status di tiap baris.
-     */
+    /** Raport tahun terpilih, dikelompokkan per santri. */
     #[Computed]
-    public function completedGenerusIds(): array
+    public function entriesByGenerus()
     {
-        $ids = $this->generuses->pluck('id');
-        return RaportEntry::whereIn('generus_id', $ids)
-            ->where('status', 'selesai')
-            ->pluck('generus_id')
-            ->unique()
-            ->toArray();
+        return $this->yearEntries()
+            ->with('template')
+            ->whereIn('generus_id', $this->generuses->pluck('id'))
+            ->get()
+            ->groupBy('generus_id');
+    }
+
+    /** Kelas pada tahun ajaran terpilih (bukan kelas santri sekarang). */
+    public function kelasLabel(Generus $generus): string
+    {
+        $entry = $this->entriesByGenerus->get($generus->id)?->sortByDesc('template.semester')->first();
+
+        return $entry?->template->jenjang_label
+            ?? trim($generus->level . ' ' . $generus->caberawit_level);
+    }
+
+    public function raportStatus(int $id): array
+    {
+        $entries = $this->entriesByGenerus->get($id);
+
+        return match (true) {
+            ! $entries => ['zinc', 'Belum Ada'],
+            $entries->every(fn ($e) => $e->status === 'selesai') => ['green', 'Selesai'],
+            default => ['blue', 'Sedang Diisi'],
+        };
     }
 
     /** Route download Full Raport per generus. */
     public function fullRaportRoute(int $id): string
     {
         $user = Auth::user();
-        return match (true) {
-            $user->hasRole('super-admin')  => route('admin.e-raport.full.pdf', $id),
-            $user->hasRole('admin-bidang') => route('bidang.e-raport.full.pdf', $id),
-            default                        => route('pjp-wilayah.e-raport.full.pdf', $id),
+        $name = match (true) {
+            $user->hasRole('super-admin')  => 'admin.e-raport.full.pdf',
+            $user->hasRole('admin-bidang') => 'bidang.e-raport.full.pdf',
+            default                        => 'pjp-wilayah.e-raport.full.pdf',
         };
+
+        return route($name, [$id, 'tahun_ajaran' => $this->tahunAjaran]);
     }
 }; ?>
 
@@ -86,7 +151,7 @@ class extends Component {
                 Full Raport
             </h1>
             <p class="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                Unduh Cover + Biodata + Raport dalam satu file PDF per santri.
+                Raport santri Tahun Ajaran {{ $this->tahunAjaran ?: '-' }}. Satu file PDF per santri untuk tiap tahun ajaran.
             </p>
         </div>
     </div>
@@ -111,6 +176,12 @@ class extends Component {
         p-4 rounded-xl
         border border-zinc-200 dark:border-zinc-700
         shadow-sm">
+
+        <flux:select wire:model.live="tahunAjaran" aria-label="Tahun ajaran" class="w-full sm:w-52 sm:flex-none">
+            @foreach ($this->years as $year)
+                <flux:select.option value="{{ $year }}">TA {{ $year }}</flux:select.option>
+            @endforeach
+        </flux:select>
 
         <flux:input
             wire:model.live.debounce.400ms="search"
@@ -165,7 +236,7 @@ class extends Component {
                         </th>
                         <th class="px-4 py-3 text-left text-xs font-semibold
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-                            Jenjang
+                            Kelas
                         </th>
                         <th class="px-4 py-3 text-left text-xs font-semibold
                             text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
@@ -185,7 +256,10 @@ class extends Component {
                 <tbody class="bg-white dark:bg-zinc-900
                     divide-y divide-zinc-100 dark:divide-zinc-800">
                     @forelse ($this->generuses as $item)
-                        @php $raportSelesai = in_array($item->id, $this->completedGenerusIds); @endphp
+                        @php
+                            [$warna, $status] = $this->raportStatus($item->id);
+                            $raportSelesai = $status === 'Selesai';
+                        @endphp
                         <tr class="hover:bg-zinc-50 dark:hover:bg-zinc-800/50 transition-colors duration-150">
 
                             <td class="px-4 py-3 text-xs text-zinc-400 dark:text-zinc-500">
@@ -207,14 +281,14 @@ class extends Component {
 
                             <td class="px-4 py-3 whitespace-nowrap">
                                 <flux:badge
-                                    color="{{ match($item->level) {
-                                        'Caberawit'  => 'green',
-                                        'Pra-Remaja' => 'blue',
-                                        'Remaja'     => 'purple',
+                                    color="{{ match(true) {
+                                        str_starts_with($this->kelasLabel($item), 'Caberawit') => 'green',
+                                        str_starts_with($this->kelasLabel($item), 'Pra') => 'blue',
+                                        str_starts_with($this->kelasLabel($item), 'Remaja') => 'purple',
                                         default      => 'zinc'
                                     } }}"
                                     size="sm">
-                                    {{ $item->level ?? '-' }}
+                                    {{ $this->kelasLabel($item) }}
                                 </flux:badge>
                             </td>
 
@@ -223,15 +297,7 @@ class extends Component {
                             </td>
 
                             <td class="px-4 py-3 whitespace-nowrap">
-                                @if ($raportSelesai)
-                                    <flux:badge color="green" size="sm" icon="check-circle">
-                                        Raport Selesai
-                                    </flux:badge>
-                                @else
-                                    <flux:badge color="zinc" size="sm">
-                                        Belum Ada Raport
-                                    </flux:badge>
-                                @endif
+                                <flux:badge color="{{ $warna }}" size="sm">{{ $status }}</flux:badge>
                             </td>
 
                             <td class="px-4 py-3 text-right whitespace-nowrap">
@@ -255,7 +321,7 @@ class extends Component {
                                     py-16 text-zinc-400 dark:text-zinc-600">
                                     <flux:icon.user-group class="size-12 opacity-40" />
                                     <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                                        Tidak ada data santri
+                                        Tidak ada raport santri untuk tahun ajaran ini
                                     </p>
                                 </div>
                             </td>
@@ -276,25 +342,28 @@ class extends Component {
     {{-- ── MOBILE CARD LIST ─────────────────────────────────────────────────── --}}
     <div class="md:hidden grid grid-cols-1 gap-4">
         @forelse ($this->generuses as $item)
-            @php $raportSelesai = in_array($item->id, $this->completedGenerusIds); @endphp
+            @php
+                            [$warna, $status] = $this->raportStatus($item->id);
+                            $raportSelesai = $status === 'Selesai';
+                        @endphp
             <div class="relative flex flex-col p-4
                 bg-white dark:bg-zinc-900
                 rounded-xl border border-zinc-200 dark:border-zinc-700 shadow-sm">
 
-                <div class="absolute top-4 right-4">
+                <div class="order-2 mt-2">
                     <flux:badge
-                        color="{{ match($item->level) {
-                            'Caberawit'  => 'green',
-                            'Pra-Remaja' => 'blue',
-                            'Remaja'     => 'purple',
+                        color="{{ match(true) {
+                            str_starts_with($this->kelasLabel($item), 'Caberawit') => 'green',
+                            str_starts_with($this->kelasLabel($item), 'Pra') => 'blue',
+                            str_starts_with($this->kelasLabel($item), 'Remaja') => 'purple',
                             default      => 'zinc'
                         } }}"
                         size="sm">
-                        {{ $item->level ?? '-' }}
+                        {{ $this->kelasLabel($item) }}
                     </flux:badge>
                 </div>
 
-                <div class="flex items-center gap-3 pr-24">
+                <div class="flex items-center gap-3">
                     <div class="size-10 shrink-0 rounded-full
                         bg-primary/10 flex items-center justify-center
                         text-sm font-bold text-primary">
@@ -310,18 +379,14 @@ class extends Component {
                     </div>
                 </div>
 
-                <div class="space-y-2 border-t border-zinc-100 dark:border-zinc-800 pt-3 mt-3">
+                <div class="order-3 space-y-2 border-t border-zinc-100 dark:border-zinc-800 pt-3 mt-3">
                     <div class="flex justify-between items-center gap-2">
                         <span class="text-xs text-zinc-400 dark:text-zinc-500 shrink-0">Status Raport</span>
-                        @if ($raportSelesai)
-                            <flux:badge color="green" size="sm">Selesai</flux:badge>
-                        @else
-                            <flux:badge color="zinc" size="sm">Belum Ada</flux:badge>
-                        @endif
+                        <flux:badge color="{{ $warna }}" size="sm">{{ $status }}</flux:badge>
                     </div>
                 </div>
 
-                <div class="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
+                <div class="order-4 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800">
                     <a href="{{ $this->fullRaportRoute($item->id) }}"
                         target="_blank"
                         class="flex items-center justify-center gap-2 w-full min-h-11 rounded-lg
@@ -339,7 +404,7 @@ class extends Component {
                 py-12 text-zinc-400 dark:text-zinc-600">
                 <flux:icon.user-group class="size-10 opacity-40" />
                 <p class="text-sm font-medium text-zinc-500 dark:text-zinc-400">
-                    Tidak ada data santri
+                    Tidak ada raport santri untuk tahun ajaran ini
                 </p>
             </div>
         @endforelse
