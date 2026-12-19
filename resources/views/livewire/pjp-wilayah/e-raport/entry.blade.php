@@ -24,9 +24,13 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 
 new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class extends Component {
+    #[Locked]
     public $generusId;
+    #[Locked]
     public $entry;
+    #[Locked]
     public $generus;
+    #[Locked]
     public $template;
 
     // Form Data
@@ -71,6 +75,11 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
      */
     #[Locked]
     public array $saveFailures = [];
+
+    // true jika item yang dikirim browser tidak ada di template (template berubah
+    // setelah halaman dibuka) — pengguna diminta memuat ulang halaman.
+    #[Locked]
+    public bool $needsReload = false;
 
     // private function jenjangToLevel(string $jenjang): array
     // {
@@ -235,6 +244,14 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
 
     private function loadExistingValues()
     {
+        // Isi semua id item dengan null agar values/capaian selalu berbentuk OBJEK di
+        // browser. Array kosong menjadi [] di JS sehingga update berbentuk seluruh array
+        // (kunci kosong) dan autosave menolaknya sebagai "materi tidak ditemukan".
+        foreach ($this->template->getAllItems() as $item) {
+            $this->values[$item->id] = null;
+            $this->capaian[$item->id] = null;
+        }
+
         $entryValues = $this->entry->values()->get();
 
         foreach ($entryValues as $val) {
@@ -408,8 +425,11 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             $this->nama_orang_tua_wali = $parents['ayah'];
         } elseif ($value === 'ibu') {
             $this->nama_orang_tua_wali = $parents['ibu'];
+        } elseif ($value === 'manual') {
+            // Pertahankan isi saat ini supaya bisa diedit; tidak ada yang dihapus.
+            return;
         } else {
-            $this->nama_orang_tua_wali = ''; // Kosongkan agar bisa diisi manual jika milih 'manual' atau kembali ke 'pilih'
+            $this->nama_orang_tua_wali = ''; // kembali ke "-- Pilih --"
         }
 
         // Mengubah properti dari PHP tidak memicu hook updated(), jadi simpan eksplisit.
@@ -442,13 +462,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     // ke UI (Tersimpan / Gagal) — kegagalan tidak pernah ditelan.
 
     /** Dipanggil saat satu nilai berubah: $key = id item (values.{id}). */
-    public function updatedValues($value, $key): void
+    public function updatedValues($value, $key = null): void
     {
         $this->autosaveItem($key, ['nilai' => $value]);
     }
 
     /** Dipanggil saat satu capaian berubah: $key = id item (capaian.{id}). */
-    public function updatedCapaian($value, $key): void
+    public function updatedCapaian($value, $key = null): void
     {
         $this->autosaveItem($key, ['capaian_target' => $value]);
     }
@@ -467,7 +487,27 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             return;
         }
 
-        $itemId = (int) $key;
+        // Tanpa kunci (seluruh array terkirim sekaligus): simpan semuanya lewat saveDraft.
+        if ($key === null || $key === '') {
+            $this->runAutosave(
+                fn() => app(RaportEntryService::class)->saveDraft($this->entry, $this->template, $this->headerPayload(), $this->values, $this->capaian),
+                'save',
+            );
+
+            return;
+        }
+
+        $itemId = ctype_digit((string) $key) ? (int) $key : 0;
+
+        if ($itemId === 0 || ! $this->template->getAllItems()->contains('id', $itemId)) {
+            logger()->warning('Autosave raport: item tidak dikenal', [
+                'key' => $key, 'entry' => $this->entry->id, 'template' => $this->template->id,
+            ]);
+            $this->needsReload = true;
+            $this->markFailed('Template raport berubah sejak halaman dibuka. Muat ulang halaman, lalu isi kembali.', "item:{$key}");
+
+            return;
+        }
 
         $this->runAutosave(
             fn() => app(RaportEntryService::class)->saveItem($this->entry, $this->template, $itemId, $fields),
@@ -839,10 +879,17 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                 {{ $this->progressPercent }}%
             </span>
             {{-- STATUS PENYIMPANAN — mencerminkan hasil nyata dari server --}}
-            <div class="shrink-0 text-[11px] text-right min-w-[7rem]" aria-live="polite" x-data x-init="window.addEventListener('beforeunload', (e) => {
-                if ($wire.saveStatus === 'failed') { e.preventDefault();
-                    e.returnValue = ''; }
-            })">
+            <div class="shrink-0 text-[11px] text-right min-w-[7rem]" aria-live="polite"
+                x-data="{ unsent: false, retry() { this.unsent = false; if (!this.$wire.isLocked) this.$wire.save(); } }"
+                x-init="if (!window.__raportHook) { window.__raportHook = true; Livewire.hook('request', ({ succeed, fail }) => { fail(() => window.dispatchEvent(new CustomEvent('raport-send-fail'))); succeed(() => window.dispatchEvent(new CustomEvent('raport-send-ok'))); }); }
+                    window.addEventListener('beforeunload', (e) => { if (unsent || $wire.saveStatus === 'failed') { e.preventDefault(); e.returnValue = ''; } })"
+                @raport-send-fail.window="unsent = true"
+                @raport-send-ok.window="if (unsent) retry()"
+                @online.window="if (unsent) retry()">
+                <span x-show="unsent" x-cloak class="text-red-600 dark:text-red-400">
+                    ⚠ Belum terkirim
+                    <button type="button" class="underline ml-1" @click="retry()">Kirim ulang</button>
+                </span>
                 <span wire:offline class="text-amber-600 dark:text-amber-400">
                     ⚠ Offline — belum tersimpan
                 </span>
@@ -874,6 +921,9 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                     text-red-700 dark:text-red-300 text-sm px-4 py-2"
             role="alert">
             {{ $this->saveMessage }}
+            @if ($this->needsReload)
+                <button type="button" onclick="location.reload()" class="underline font-semibold ml-2">Muat ulang halaman</button>
+            @endif
         </div>
     @endif
 
@@ -1034,7 +1084,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
                                     <div>
                                         <flux:input type="number" min="70" max="100"
                                             placeholder="Nilai (70-100)" :disabled="$this->isLocked" class="w-full"
-                                            @wheel.prevent wire:model.live.debounce.500ms="values.{{ $item->id }}"
+                                            @wheel.prevent wire:model.live.debounce.700ms="values.{{ $item->id }}"
                                             x-model="$wire.values[{{ $item->id }}]" @input="onNilaiChange" />
                                         <div class="flex items-center gap-2 mt-1">
                                             <span x-show="predikat !== ''" x-text="predikat"
@@ -1420,12 +1470,13 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
             // ── Event handler dipanggil saat nilai berubah ───────────
 
             onNilaiChange() {
-                if (this.editedManually) return; // user sudah edit manual, jangan timpa
+                if (this.$wire.isLocked || this.editedManually) return; // terkunci / sudah diedit manual
                 const generated = this.buildCapaian(this.predikat);
                 if (generated) {
                     this.capaianText = generated;
-                    // sync ke Livewire agar tersimpan saat blur/autosave
-                    this.$wire.set(`capaian.${this.itemId}`, generated);
+                    // Sinkronkan ke state Livewire TANPA request sendiri (live=false);
+                    // ikut terkirim bersama simpan nilai berikutnya.
+                    this.$wire.$set(`capaian.${this.itemId}`, generated, false);
                 }
             },
 
