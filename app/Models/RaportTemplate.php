@@ -37,6 +37,17 @@ class RaportTemplate extends Model
         ],
     ];
 
+    /**
+     * Kode template lama (kolom `jenjang` masih enum) → nilai `caberawit_level`
+     * yang dicakupnya: format lama + kelas skema baru.
+     */
+    public const LEGACY_CLASSES = [
+        'CB-PAUD' => ['PAUD', 'PAUD 1', 'PAUD 2'],
+        'CB-A'    => ['A', 'SD Kelas 1', 'SD Kelas 2'],
+        'CB-B'    => ['B', 'SD Kelas 3', 'SD Kelas 4'],
+        'CB-C'    => ['C', 'SD Kelas 5', 'SD Kelas 6'],
+    ];
+
     protected $fillable = [
         'jenjang',
         'semester',
@@ -134,15 +145,61 @@ class RaportTemplate extends Model
      */
     public static function filterGenerusByJenjang(Builder $query, string $jenjang): Builder
     {
+        // Kode lama mencakup nilai `caberawit_level` lama DAN kelas skema baru
+        // (mis. CB-PAUD = 'PAUD' lama + 'PAUD 1' + 'PAUD 2').
+        if (isset(self::LEGACY_CLASSES[$jenjang])) {
+            return $query->where('level', 'Caberawit')
+                ->whereIn('caberawit_level', self::LEGACY_CLASSES[$jenjang]);
+        }
+
         return match ($jenjang) {
-            'CB-PAUD' => $query->where('level', 'Caberawit')->where('caberawit_level', 'PAUD'),
-            'CB-A'    => $query->where('level', 'Caberawit')->where('caberawit_level', 'A'),
-            'CB-B'    => $query->where('level', 'Caberawit')->where('caberawit_level', 'B'),
-            'CB-C'    => $query->where('level', 'Caberawit')->where('caberawit_level', 'C'),
             'PRA-RMJ' => $query->where('level', 'Pra-Remaja'),
             'RMJ'     => $query->where('level', 'Remaja'),
             default   => $query->where('caberawit_level', $jenjang),
         };
+    }
+
+    /**
+     * Nilai `jenjang` template yang cocok untuk seorang generus: kelasnya
+     * (skema baru) ditambah kode template lama yang mencakup kelas itu.
+     *
+     * @return string[]
+     */
+    public static function jenjangCodesFromGenerus(Generus $generus): array
+    {
+        $codes = [self::jenjangFromGenerus($generus)];
+
+        foreach (self::LEGACY_CLASSES as $code => $classes) {
+            if ($generus->level === 'Caberawit' && in_array($generus->caberawit_level, $classes, true)) {
+                $codes[] = $code;
+            }
+        }
+
+        if ($generus->level === 'Pra-Remaja') {
+            $codes[] = 'PRA-RMJ';
+        } elseif ($generus->level === 'Remaja') {
+            $codes[] = 'RMJ';
+        }
+
+        return array_values(array_unique($codes));
+    }
+
+    /**
+     * Semua nilai `jenjang` template (baru dan kode lama) milik satu grup
+     * ('Caberawit', 'Pra-Remaja', 'Remaja').
+     *
+     * @return string[]
+     */
+    public static function jenjangValuesForGroup(string $group): array
+    {
+        $legacy = match ($group) {
+            'Caberawit'  => array_keys(self::LEGACY_CLASSES),
+            'Pra-Remaja' => ['PRA-RMJ'],
+            'Remaja'     => ['RMJ'],
+            default      => [],
+        };
+
+        return array_merge(self::JENJANG_GROUPS[$group] ?? [], $legacy);
     }
 
     /**

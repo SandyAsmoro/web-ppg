@@ -83,9 +83,9 @@ class extends Component {
                 ->whereIn('level', ['Caberawit', 'Pra-Remaja', 'Remaja'])
                 ->when($this->filterLevel, fn ($q) => $q->where('level', $this->filterLevel));
         } else {
-            $prefix = ['Caberawit' => 'CB', 'Pra-Remaja' => 'PRA', 'Remaja' => 'RMJ'][$this->filterLevel] ?? null;
+            $values = $this->filterLevel ? RaportTemplate::jenjangValuesForGroup($this->filterLevel) : [];
             $entries = $this->scopeWilayah($this->yearEntries())
-                ->when($prefix, fn ($q) => $q->whereHas('template', fn ($t) => $t->where('jenjang', 'like', "{$prefix}%")));
+                ->when($values, fn ($q) => $q->whereHas('template', fn ($t) => $t->whereIn('jenjang', $values)));
 
             $query->whereIn('id', $entries->select('generus_id'));
         }

@@ -119,7 +119,7 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
     //     };
     // }
 
-    private function matchingTemplates(AcademicCalendarService $calendar, string $jenjang)
+    private function matchingTemplates(AcademicCalendarService $calendar, array $jenjang)
     {
         $period = $calendar->activePeriod();
         if (! $period) {
@@ -127,15 +127,15 @@ new #[Layout('components.layouts.app')] #[Title('Form Pengisian Raport')] class 
         }
 
         return RaportTemplate::active()
-            ->where('jenjang', $jenjang)
+            ->whereIn('jenjang', $jenjang)
             ->get()
             ->filter(fn (RaportTemplate $t) => $calendar->templateMatchesPeriod($t, $period))
             ->values();
     }
 
-    private function generusToJenjang(Generus $generus): string
+    private function generusToJenjang(Generus $generus): array
     {
-        return RaportTemplate::jenjangFromGenerus($generus);
+        return RaportTemplate::jenjangCodesFromGenerus($generus);
     }
 
     public function mount(int $generusId): void
